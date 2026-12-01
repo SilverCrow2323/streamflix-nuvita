@@ -58,6 +58,21 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 
+
+set(SF_JANSSON_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/build/deps/jansson-vita" CACHE PATH
+    "Prefix produced by tools/build-jansson-vita.sh")
+set(SF_JANSSON_ARCHIVE "${SF_JANSSON_ROOT}/lib/libjansson.a")
+if(NOT EXISTS "${SF_JANSSON_ARCHIVE}" OR
+   NOT EXISTS "${SF_JANSSON_ROOT}/include/jansson.h")
+    message(FATAL_ERROR
+        "Missing the Vita-safe Jansson build. Run tools/build-jansson-vita.sh first.")
+endif()
+add_library(streamflix_jansson STATIC IMPORTED GLOBAL)
+set_target_properties(streamflix_jansson PROPERTIES
+    IMPORTED_LOCATION "${SF_JANSSON_ARCHIVE}"
+    INTERFACE_INCLUDE_DIRECTORIES "${SF_JANSSON_ROOT}/include"
+)
+
 add_executable(${PROJECT_NAME}.elf
     src/main.c
     src/app.c
@@ -77,7 +92,7 @@ target_compile_options(${PROJECT_NAME}.elf PRIVATE
 
 target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     vita2d
-    jansson
+    streamflix_jansson
     m
     SceCtrl_stub
     SceAppMgr_stub
