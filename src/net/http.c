@@ -171,7 +171,7 @@ SfProviderResult sf_http_get(
     }
 
     if (sceHttpAddRequestHeader(
-            template_id, "Accept", "application/json", SCE_HTTP_HEADER_ADD
+            template_id, "Accept", "*/*", SCE_HTTP_HEADER_ADD
         ) < 0) {
         goto cleanup;
     }
