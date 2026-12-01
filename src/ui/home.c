@@ -25,7 +25,7 @@ static const char *g_tabs[] = {
 
 void sf_home_init(void)
 {
-    g_font = vita2d_pgf_open_default();
+    g_font = vita2d_load_default_pgf();
     g_selected_tab = 0;
     g_selected_card = 0;
 }
@@ -102,7 +102,7 @@ void sf_home_draw(void)
 void sf_home_shutdown(void)
 {
     if (g_font != NULL) {
-        vita2d_pgf_close(g_font);
+        vita2d_free_pgf(g_font);
         g_font = NULL;
     }
 }
