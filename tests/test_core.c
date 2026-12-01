@@ -1,55 +1,65 @@
-#include <assert.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "streamflix/catalog.h"
 #include "streamflix/provider_registry.h"
 
-static void test_catalogue(void)
+#define CHECK(condition) do { \
+    if (!(condition)) { \
+        fprintf(stderr, "CHECK failed at %s:%d: %s\n", __FILE__, __LINE__, #condition); \
+        return 1; \
+    } \
+} while (0)
+
+static int test_catalogue(void)
 {
     size_t count = sf_catalog_count();
     const SfMediaItem *first;
 
-    assert(count == 3);
+    CHECK(count == 3);
     first = sf_catalog_get(0);
-    assert(first != NULL);
-    assert(strcmp(first->id, "pending-001") == 0);
-    assert(first->type == SF_MEDIA_UNKNOWN);
-    assert(sf_catalog_get(count) == NULL);
+    CHECK(first != NULL);
+    CHECK(strcmp(first->id, "pending-001") == 0);
+    CHECK(first->type == SF_MEDIA_UNKNOWN);
+    CHECK(sf_catalog_get(count) == NULL);
+    return 0;
 }
 
-static void test_provider_registry(void)
+static int test_provider_registry(void)
 {
     const SfProviderDescriptor *tmdb;
     const SfProviderDescriptor *pluto;
 
-    assert(sf_provider_registry_count() == 2);
+    CHECK(sf_provider_registry_count() == 2);
     tmdb = sf_provider_registry_find("tmdb");
     pluto = sf_provider_registry_find("pluto-tv-it");
 
-    assert(tmdb != NULL);
-    assert(strcmp(tmdb->name, "TMDb") == 0);
-    assert(tmdb->kind == SF_PROVIDER_METADATA);
-    assert(tmdb->status == SF_PROVIDER_PLANNED);
-    assert((tmdb->capabilities & SF_PROVIDER_CAP_SEARCH) != 0);
-    assert((tmdb->capabilities & SF_PROVIDER_CAP_STREAMS) == 0);
+    CHECK(tmdb != NULL);
+    CHECK(strcmp(tmdb->name, "TMDb") == 0);
+    CHECK(tmdb->kind == SF_PROVIDER_METADATA);
+    CHECK(tmdb->status == SF_PROVIDER_PLANNED);
+    CHECK((tmdb->capabilities & SF_PROVIDER_CAP_SEARCH) != 0);
+    CHECK((tmdb->capabilities & SF_PROVIDER_CAP_STREAMS) == 0);
 
-    assert(pluto != NULL);
-    assert(strcmp(pluto->language, "it") == 0);
-    assert(pluto->kind == SF_PROVIDER_LIVE_TV);
-    assert(pluto->status == SF_PROVIDER_PLANNED);
-    assert((pluto->capabilities & SF_PROVIDER_CAP_LIVE) != 0);
+    CHECK(pluto != NULL);
+    CHECK(strcmp(pluto->language, "it") == 0);
+    CHECK(pluto->kind == SF_PROVIDER_LIVE_TV);
+    CHECK(pluto->status == SF_PROVIDER_PLANNED);
+    CHECK((pluto->capabilities & SF_PROVIDER_CAP_LIVE) != 0);
 
-    assert(sf_provider_registry_find("not-a-provider") == NULL);
-    assert(sf_provider_registry_find(NULL) == NULL);
-    assert(sf_provider_registry_find("") == NULL);
-    assert(sf_provider_registry_get(sf_provider_registry_count()) == NULL);
+    CHECK(sf_provider_registry_find("not-a-provider") == NULL);
+    CHECK(sf_provider_registry_find(NULL) == NULL);
+    CHECK(sf_provider_registry_find("") == NULL);
+    CHECK(sf_provider_registry_get(sf_provider_registry_count()) == NULL);
+    return 0;
 }
 
 int main(void)
 {
-    test_catalogue();
-    test_provider_registry();
+    if (test_catalogue() != 0 || test_provider_registry() != 0) {
+        return 1;
+    }
+
     puts("Streamflix NuVita core tests: OK");
     return 0;
 }
