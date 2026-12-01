@@ -97,6 +97,7 @@ target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     streamflix_jansson
     m
     SceCtrl_stub
+    SceIofilemgr_stub
     SceNet_stub
     SceNetCtl_stub
     SceHttp_stub
