@@ -43,7 +43,8 @@ Last updated: 2026-12-02
 - [x] Add local TMDb Bearer token file support without embedding secrets.
 - [x] Add TMDb movie and TV search request functions.
 - [x] Parse movie and TV results into normalized media records.
-- [ ] Connect the search client to the Vita UI and keyboard input.
+- [x] Connect the search client to the Vita controller keyboard UI.
+- [x] Run TMDb requests on a worker thread to keep the interface responsive.
 - [ ] Add categories, pagination, title details and poster caching.
 - [ ] Validate HTTPS and API requests on physical PS Vita hardware.
 
@@ -70,6 +71,6 @@ Last updated: 2026-12-02
 - GitHub Actions host-side core tests pass, including the TMDb parser fixtures.
 - VitaSDK cross-compilation and VPK generation pass in the recorded successful workflow.
 - No physical PS Vita installation, launch, HTTPS request or playback test has been performed.
-- TMDb client functions are implemented but are not yet invoked by the search UI.
+- TMDb search is connected to the UI, but live API behavior still requires a physical-console test.
 - Pluto TV Italia remains research-only; no live provider is active.
 - No video player, stream resolver, poster cache or favorites persistence is implemented yet.
