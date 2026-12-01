@@ -3,6 +3,7 @@
 
 #include "streamflix/app.h"
 #include "streamflix/home.h"
+#include "streamflix/tmdb.h"
 
 static int g_should_exit;
 
@@ -38,5 +39,6 @@ void app_draw(void)
 void app_shutdown(void)
 {
     sf_home_shutdown();
+    sf_tmdb_shutdown();
     sceSysmoduleUnloadModule(SCE_SYSMODULE_PGF);
 }
