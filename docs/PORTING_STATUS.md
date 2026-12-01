@@ -11,8 +11,10 @@ Last updated: 2026-12-02
 - [x] Add provider directory screen with truthful planned/available status labels.
 - [x] Add placeholder catalogue model and UI integration boundary.
 - [x] Select the VitaSDK CMake toolchain before project initialization.
-- [ ] Confirm a successful VitaSDK cross-build.
-- [ ] Package a VPK with final SFO, icon and LiveArea assets.
+- [x] Add CMake targets for EBOOT/SELF and VPK generation.
+- [ ] Confirm a successful VitaSDK cross-build and VPK artifact.
+- [ ] Add final icon and LiveArea artwork.
+- [ ] Validate startup, rendering and input on physical PS Vita.
 - [ ] Validate startup, rendering and input on physical PS Vita.
 
 ## Milestone 1 — upstream parity audit and native contracts
@@ -32,6 +34,7 @@ Last updated: 2026-12-02
 - [x] Add active CTest checks for catalogue bounds, provider lookup, provider kind/status and capability flags.
 - [x] Configure CI to use `$VITASDK/share/vita.toolchain.cmake`.
 - [x] Replace the incorrect PGF font function names with the exported libvita2d API.
+- [x] Add VPK packaging to the VitaSDK build target.
 - [ ] Confirm the latest VitaSDK workflow passes.
 - [ ] Add automated static analysis and packaging checks.
 
@@ -68,6 +71,7 @@ Last updated: 2026-12-02
 - The first CI attempt selected the Ubuntu host compiler instead of the Vita cross-compiler; this was corrected by selecting the VitaSDK toolchain before CMake project initialization.
 - Host-side core tests passed in CI.
 - A later Vita cross-build exposed invalid PGF function names. The UI now uses `vita2d_load_default_pgf` and `vita2d_free_pgf`, matching the libvita2d header.
-- The corrected Vita build has not yet been confirmed.
+- The latest link fixes add the PGF system stub and math library required by libvita2d; the corrected build is awaiting CI confirmation.
+- VPK packaging is configured but has not yet produced a verified artifact.
 - No physical PS Vita test has been performed.
 - Provider registry entries remain metadata only; no provider adapter, network transport or player is active.
