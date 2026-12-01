@@ -39,7 +39,7 @@ See:
 | Leanback / Android TV UI | Native Vita UI, controller-first |
 | Android Room persistence | Bounded files below ux0:data/streamflix-nuvita/ |
 
-The provider directory displays declared capabilities and planned status. TMDb movie and TV search functions are implemented, but the search UI is not connected yet. Pluto TV Italia remains a research entry, not a working stream source.
+The provider directory displays declared capabilities and planned status. The TMDb search screen supports movie and TV queries with a controller keyboard and asynchronous HTTPS requests. A local API Read Access Token is required. Pluto TV Italia remains a research entry, not a working stream source.
 
 ## Repository layout
 
