@@ -591,6 +591,38 @@ void sf_home_update(const SceCtrlData *pad)
 
     if (g_selected_tab == 1 || g_selected_tab == 2 || g_selected_tab == 4) {
         if (g_detail_mode) {
+            if (g_tv_nav_mode == 1) {
+                if (pressed & SCE_CTRL_CIRCLE) {
+                    g_tv_nav_mode = 0;
+                    return;
+                }
+                if ((pressed & SCE_CTRL_UP) && g_selected_season > 0) {
+                    g_selected_season--;
+                }
+                if ((pressed & SCE_CTRL_DOWN) &&
+                    g_selected_season + 1 < g_season_count) {
+                    g_selected_season++;
+                }
+                if (pressed & SCE_CTRL_CROSS) {
+                    sf_tv_load_episodes();
+                }
+                return;
+            }
+            if (g_tv_nav_mode == 2) {
+                if (pressed & SCE_CTRL_CIRCLE) {
+                    g_tv_nav_mode = 1;
+                    return;
+                }
+                if ((pressed & SCE_CTRL_UP) && g_selected_episode > 0) {
+                    g_selected_episode--;
+                }
+                if ((pressed & SCE_CTRL_DOWN) &&
+                    g_selected_episode + 1 < g_episode_count) {
+                    g_selected_episode++;
+                }
+                return;
+            }
+
             if (pressed & SCE_CTRL_SQUARE) {
                 SfProviderResult favorite_result =
                     sf_favorites_toggle(&g_detail_item);
@@ -603,6 +635,11 @@ void sf_home_update(const SceCtrlData *pad)
                     snprintf(g_search_message, sizeof(g_search_message),
                         "Could not save favorites.");
                 }
+            }
+            if ((pressed & SCE_CTRL_CROSS) &&
+                g_detail_item.type == SF_MEDIA_TV_SHOW) {
+                sf_tv_load_seasons();
+                return;
             }
             if (pressed & SCE_CTRL_CIRCLE) {
                 g_detail_mode = 0;
@@ -864,6 +901,49 @@ static void sf_draw_wrapped_text(
     }
 }
 
+
+static void sf_draw_season_page(void)
+{
+    char line[160];
+    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, "STAGIONI");
+    sf_text(34, 181, SF_COLOR_WARNING, 0.62f, g_search_message);
+
+    for (size_t i = 0; i < g_season_count && i < 10; ++i) {
+        float y = 225.0f + (float)i * 29.0f;
+        if (i == g_selected_season) {
+            vita2d_draw_rectangle(34, y - 22, 892, 25, SF_COLOR_PANEL_2);
+            vita2d_draw_rectangle(34, y - 22, 4, 25, SF_COLOR_ACCENT);
+        }
+        snprintf(line, sizeof(line), "SEASON %d  %s  /  %u EPISODES  /  %u",
+            g_seasons[i].season_number,
+            g_seasons[i].name,
+            (unsigned int)g_seasons[i].episode_count,
+            (unsigned int)g_seasons[i].year);
+        sf_text(52, y, SF_COLOR_TEXT, 0.64f, line);
+    }
+}
+
+static void sf_draw_episode_page(void)
+{
+    char line[160];
+    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, "EPISODI");
+    sf_text(34, 181, SF_COLOR_WARNING, 0.62f, g_search_message);
+
+    for (size_t i = 0; i < g_episode_count && i < 10; ++i) {
+        float y = 225.0f + (float)i * 29.0f;
+        if (i == g_selected_episode) {
+            vita2d_draw_rectangle(34, y - 22, 892, 25, SF_COLOR_PANEL_2);
+            vita2d_draw_rectangle(34, y - 22, 4, 25, SF_COLOR_ACCENT);
+        }
+        snprintf(line, sizeof(line), "S%02u E%02u  %s  /  %u MIN",
+            (unsigned int)g_episodes[i].season_number,
+            (unsigned int)g_episodes[i].episode_number,
+            g_episodes[i].name,
+            (unsigned int)g_episodes[i].runtime_minutes);
+        sf_text(52, y, SF_COLOR_TEXT, 0.64f, line);
+    }
+}
+
 static void sf_draw_detail_page(void)
 {
     char line[128];
@@ -891,6 +971,10 @@ static void sf_draw_detail_page(void)
         sf_favorites_contains(item)
             ? "QUADRATO  RIMUOVI DAI PREFERITI"
             : "QUADRATO  AGGIUNGI AI PREFERITI");
+    if (item->type == SF_MEDIA_TV_SHOW) {
+        sf_text(56, 455, SF_COLOR_TEXT, 0.60f,
+            "X  APRI STAGIONI ED EPISODI");
+    }
     sf_text(56, 458, SF_COLOR_MUTED, 0.55f, g_search_message);
     sf_text(34, 484, SF_COLOR_MUTED, 0.58f,
         "La riproduzione non e ancora collegata. Premi O per tornare ai risultati.");
@@ -985,7 +1069,13 @@ void sf_home_draw(void)
     } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
                g_selected_tab == 4) {
         if (g_detail_mode) {
-            sf_draw_detail_page();
+            if (g_tv_nav_mode == 1) {
+                sf_draw_season_page();
+            } else if (g_tv_nav_mode == 2) {
+                sf_draw_episode_page();
+            } else {
+                sf_draw_detail_page();
+            }
         } else {
             sf_draw_catalog_page();
         }
