@@ -4,7 +4,7 @@
 
 Streamflix NuVita is a from-scratch PS Vita application intended to reproduce the browsing and playback experience of Streamflix Reborn as closely as the Vita hardware and available software stack allow.
 
-> **Development status:** upstream audit, native provider contracts, provider directory UI and host-side core tests are in place. VitaSDK cross-compilation and VPK packaging are under active verification. Provider networking, live catalogue data and video playback are not implemented yet.
+> **Development status:** the VitaSDK application shell builds and packages as a VPK in CI. The upstream audit, native provider contracts, TMDb HTTPS client and movie/TV JSON parsers are in place. The interactive catalogue/search UI and video playback are still under development.
 
 ## Project goals
 
@@ -19,75 +19,88 @@ Streamflix NuVita is a from-scratch PS Vita application intended to reproduce th
 
 ## Original Android source
 
-The imported Streamflix Reborn project is retained in `streamflix-reborn-android/` as a reference snapshot. It is not compiled into the Vita application.
+The imported Streamflix Reborn project is retained in streamflix-reborn-android/ as a reference snapshot. It is not compiled into the Vita application.
 
 See:
 
-- [Upstream source audit](docs/UPSTREAM_AUDIT.md)
-- [Native architecture](docs/ARCHITECTURE.md)
-- [Porting status](docs/PORTING_STATUS.md)
+- Upstream source audit: docs/UPSTREAM_AUDIT.md
+- Native architecture: docs/ARCHITECTURE.md
+- TMDb setup: docs/TMDB_SETUP.md
+- Porting status: docs/PORTING_STATUS.md
 
 ## Platform and implementation
 
 | Original app layer | NuVita direction |
 | --- | --- |
 | Kotlin / Android framework | C / VitaSDK |
-| Retrofit and provider clients | Vita-compatible HTTP transport |
-| Jsoup / JSON parsing | Small, explicit HTML and JSON parsers |
+| Retrofit and provider clients | Native Vita SceHttp/SceSsl transport |
+| Jsoup / JSON parsing | Jansson and explicit provider adapters |
 | ExoPlayer / Media3 | Reusable Vita decoder / playback backend |
 | Leanback / Android TV UI | Native Vita UI, controller-first |
-| Android Room persistence | Bounded files below `ux0:data/streamflix-nuvita/` |
+| Android Room persistence | Bounded files below ux0:data/streamflix-nuvita/ |
 
-The native shell includes a controller-driven provider directory. Its entries show their declared capabilities and explicitly remain **planned** until an adapter is implemented and tested. Host-side tests cover the provider registry and catalogue boundaries.
+The provider directory displays declared capabilities and planned status. TMDb movie and TV search functions are implemented, but the search UI is not connected yet. Pluto TV Italia remains a research entry, not a working stream source.
 
 ## Repository layout
 
-```text
-streamflix-nuvita/
-├── CMakeLists.txt
-├── README.md
-├── docs/
-├── include/streamflix/
-├── src/
-├── tests/test_core.c
-└── streamflix-reborn-android/
-    └── Original Android reference source
-```
+    streamflix-nuvita/
+    ├── CMakeLists.txt
+    ├── README.md
+    ├── docs/
+    ├── include/streamflix/
+    ├── src/
+    │   ├── net/
+    │   ├── providers/
+    │   ├── catalog/
+    │   └── ui/
+    ├── tests/test_core.c
+    ├── tools/build-jansson-vita.sh
+    └── streamflix-reborn-android/
+        └── Original Android reference source
 
 ## Build
 
 ### Host-side core tests
 
-These tests do not require VitaSDK:
+Install the host Jansson development package, then run:
 
-```sh
-cmake -S . -B build-tests -DSF_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
-cmake --build build-tests --parallel
-ctest --test-dir build-tests --output-on-failure
-```
+    sudo apt install build-essential cmake libjansson-dev
+    cmake -S . -B build-tests -DSF_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+    cmake --build build-tests --parallel
+    ctest --test-dir build-tests --output-on-failure
 
 ### PS Vita application
 
-Requires a working VitaSDK installation and CMake:
+Requires a working VitaSDK installation, CMake, curl and standard build tools:
 
-```sh
-export VITASDK=/path/to/vitasdk
-export PATH="$VITASDK/bin:$PATH"
+    export VITASDK=/path/to/vitasdk
+    export PATH="$VITASDK/bin:$PATH"
 
-cmake -S . -B build \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
-cmake --build build --parallel
-```
+    bash tools/build-jansson-vita.sh
 
-The CMake target now generates the Vita EBOOT/SELF and an installable VPK. Final icon/LiveArea artwork and physical-device validation remain open; a successful host-side test is not evidence of a working Vita build.
+    cmake -S . -B build \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
+    cmake --build build --parallel
+
+The Jansson builder pins and verifies the source archive, disables PIC for the Vita static archive, and checks for relocation types that the Vita SELF converter cannot encode. The resulting VPK is written to build/streamflix_nuvita.vpk.
+
+## TMDb configuration
+
+The native client expects the TMDb API Read Access Token in:
+
+    ux0:data/streamflix-nuvita/tmdb.token
+
+Create the directory on the Vita and store only the token in that file. Never commit the token. Full instructions and the HTTPS security behavior are in docs/TMDB_SETUP.md.
+
+The app enforces certificate, hostname, validity-period and known-CA checks, disables automatic redirects and limits response bodies. It does not fall back to insecure HTTP.
 
 ## Provider and content policy
 
 Provider adapters are intended for sources the user is authorized to access. NuVita will not implement DRM circumvention, credential theft or access-control bypasses. Unsupported JavaScript-heavy sites, CAPTCHAs and protected streams must be reported as unsupported rather than silently treated as working.
 
-The initial registry contains research-only entries for TMDb metadata and Pluto TV Italia live-TV compatibility. Both are marked **planned**, not available.
+TMDb is a metadata provider only. Pluto TV Italia is still under compatibility research. Neither is represented as a working video-stream source.
 
 ## Status
 
-See [docs/PORTING_STATUS.md](docs/PORTING_STATUS.md) for completed work, open risks and the next milestone.
+See docs/PORTING_STATUS.md for completed work, open risks and the next milestone.
