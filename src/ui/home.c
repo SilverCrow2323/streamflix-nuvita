@@ -42,7 +42,9 @@ typedef enum {
     SF_TASK_DISCOVER_MOVIES,
     SF_TASK_DISCOVER_TV,
     SF_TASK_DETAILS_MOVIE,
-    SF_TASK_DETAILS_TV
+    SF_TASK_DETAILS_TV,
+    SF_TASK_TV_SEASONS,
+    SF_TASK_TV_EPISODES
 } SfTmdbTask;
 
 static const char g_search_keys[4][10] = {
@@ -55,6 +57,13 @@ static const char g_search_keys[4][10] = {
 static char g_search_query[SF_SEARCH_QUERY_MAX];
 static SfMediaItem g_search_results[SF_SEARCH_RESULT_MAX];
 static SfMediaItem g_detail_item;
+static SfSeason g_seasons[SF_TV_SEASONS_MAX];
+static SfEpisode g_episodes[SF_TV_EPISODES_MAX];
+static size_t g_season_count;
+static size_t g_episode_count;
+static unsigned int g_selected_season;
+static unsigned int g_selected_episode;
+static int g_tv_nav_mode;
 static size_t g_search_count;
 static unsigned int g_keyboard_index;
 static int g_search_tv;
@@ -96,6 +105,13 @@ void sf_home_init(void)
     g_search_query[0] = '\0';
     memset(g_search_results, 0, sizeof(g_search_results));
     memset(&g_detail_item, 0, sizeof(g_detail_item));
+    memset(g_seasons, 0, sizeof(g_seasons));
+    memset(g_episodes, 0, sizeof(g_episodes));
+    g_season_count = 0;
+    g_episode_count = 0;
+    g_selected_season = 0;
+    g_selected_episode = 0;
+    g_tv_nav_mode = 0;
     g_search_count = 0;
     g_keyboard_index = 0;
     g_search_thread = -1;
@@ -159,6 +175,9 @@ static void sf_search_clear_results(void)
     g_search_count = 0;
     g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
     g_detail_mode = 0;
+    g_tv_nav_mode = 0;
+    g_season_count = 0;
+    g_episode_count = 0;
 }
 
 static void sf_search_add_character(char value)
@@ -244,6 +263,18 @@ static int sf_search_worker(SceSize args, void *argp)
             g_search_results[g_selected_card].id, &g_detail_item
         );
         break;
+    case SF_TASK_TV_SEASONS:
+        g_search_result = sf_tmdb_get_tv_seasons(
+            g_detail_item.id, g_seasons, SF_TV_SEASONS_MAX, &g_season_count
+        );
+        break;
+    case SF_TASK_TV_EPISODES:
+        g_search_result = sf_tmdb_get_season_episodes(
+            g_detail_item.id,
+            g_seasons[g_selected_season].season_number,
+            g_episodes, SF_TV_EPISODES_MAX, &g_episode_count
+        );
+        break;
     case SF_TASK_NONE:
     default:
         g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
@@ -255,7 +286,10 @@ static int sf_search_worker(SceSize args, void *argp)
             g_search_task == SF_TASK_DETAILS_TV) {
             sf_tmdb_clear_poster_slot(3);
             sf_tmdb_download_poster(&g_detail_item, 3);
-        } else {
+        } else if (g_search_task == SF_TASK_SEARCH_MOVIES ||
+                   g_search_task == SF_TASK_SEARCH_TV ||
+                   g_search_task == SF_TASK_DISCOVER_MOVIES ||
+                   g_search_task == SF_TASK_DISCOVER_TV) {
             unsigned int slot;
             for (slot = 0; slot < 3; ++slot) {
                 if (slot < g_search_count) {
@@ -268,7 +302,10 @@ static int sf_search_worker(SceSize args, void *argp)
     } else if (g_search_task == SF_TASK_DETAILS_MOVIE ||
                g_search_task == SF_TASK_DETAILS_TV) {
         sf_tmdb_clear_poster_slot(3);
-    } else {
+    } else if (g_search_task == SF_TASK_SEARCH_MOVIES ||
+               g_search_task == SF_TASK_SEARCH_TV ||
+               g_search_task == SF_TASK_DISCOVER_MOVIES ||
+               g_search_task == SF_TASK_DISCOVER_TV) {
         sf_tmdb_clear_poster_slot(0);
         sf_tmdb_clear_poster_slot(1);
         sf_tmdb_clear_poster_slot(2);
@@ -300,6 +337,32 @@ static void sf_search_poll(void)
                 "Title details loaded.");
         } else {
             g_detail_mode = 0;
+            snprintf(g_search_message, sizeof(g_search_message), "%s",
+                sf_search_error_text(g_search_result));
+        }
+        return;
+    }
+
+    if (completed_task == SF_TASK_TV_SEASONS) {
+        if (g_search_result == SF_PROVIDER_OK) {
+            g_tv_nav_mode = 1;
+            g_selected_season = 0;
+            snprintf(g_search_message, sizeof(g_search_message),
+                "%u seasons loaded.", (unsigned int)g_season_count);
+        } else {
+            snprintf(g_search_message, sizeof(g_search_message), "%s",
+                sf_search_error_text(g_search_result));
+        }
+        return;
+    }
+
+    if (completed_task == SF_TASK_TV_EPISODES) {
+        if (g_search_result == SF_PROVIDER_OK) {
+            g_tv_nav_mode = 2;
+            g_selected_episode = 0;
+            snprintf(g_search_message, sizeof(g_search_message),
+                "%u episodes loaded.", (unsigned int)g_episode_count);
+        } else {
             snprintf(g_search_message, sizeof(g_search_message), "%s",
                 sf_search_error_text(g_search_result));
         }
@@ -396,12 +459,34 @@ static void sf_catalog_load_details(void)
         return;
     }
     sf_free_detail_poster();
+    g_tv_nav_mode = 0;
 
     sf_start_tmdb_task(
         g_search_results[g_selected_card].type == SF_MEDIA_TV_SHOW
             ? SF_TASK_DETAILS_TV : SF_TASK_DETAILS_MOVIE,
         "Loading title details..."
     );
+}
+
+static void sf_tv_load_seasons(void)
+{
+    if (g_detail_item.type != SF_MEDIA_TV_SHOW) {
+        return;
+    }
+    memset(g_seasons, 0, sizeof(g_seasons));
+    g_season_count = 0;
+    g_tv_nav_mode = 0;
+    sf_start_tmdb_task(SF_TASK_TV_SEASONS, "Loading TV seasons...");
+}
+
+static void sf_tv_load_episodes(void)
+{
+    if (g_selected_season >= g_season_count) {
+        return;
+    }
+    memset(g_episodes, 0, sizeof(g_episodes));
+    g_episode_count = 0;
+    sf_start_tmdb_task(SF_TASK_TV_EPISODES, "Loading season episodes...");
 }
 
 static void sf_on_tab_changed(void)
