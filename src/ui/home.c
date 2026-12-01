@@ -622,12 +622,12 @@ static void sf_draw_wrapped_text(
     size_t line_number;
     const char *cursor = source;
 
-    if (cursor == NULL || cursor[0] == '\\0') {
+    if (cursor == NULL || cursor[0] == '\0') {
         sf_text(x, y, color, size, "Nessuna trama disponibile.");
         return;
     }
 
-    for (line_number = 0; line_number < max_lines && cursor[0] != '\\0';
+    for (line_number = 0; line_number < max_lines && cursor[0] != '\0';
          ++line_number) {
         char line[128];
         size_t remaining = strlen(cursor);
@@ -647,7 +647,7 @@ static void sf_draw_wrapped_text(
             length = sizeof(line) - 1;
         }
         memcpy(line, cursor, length);
-        line[length] = '\\0';
+        line[length] = '\0';
         sf_text(x, y + (float)line_number * 27.0f, color, size, line);
 
         cursor += length;
