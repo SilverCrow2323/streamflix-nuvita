@@ -4,7 +4,7 @@
 
 Streamflix NuVita is a from-scratch PS Vita application intended to reproduce the browsing and playback experience of Streamflix Reborn as closely as the Vita hardware and available software stack allow.
 
-> **Development status:** upstream audit and native provider contracts are in place. Host-side core tests are being added. VitaSDK cross-compilation is being corrected and verified. Provider networking, live catalogue data and video playback are not implemented yet.
+> **Development status:** upstream audit, native provider contracts, provider directory UI and host-side core tests are in place. VitaSDK cross-compilation is under active verification. Provider networking, live catalogue data and video playback are not implemented yet.
 
 ## Project goals
 
@@ -38,7 +38,7 @@ See:
 | Leanback / Android TV UI | Native Vita UI, controller-first |
 | Android Room persistence | Bounded files below `ux0:data/streamflix-nuvita/` |
 
-The first UI foundation uses vita2d and VitaSDK input APIs. The normalized media model and provider callback contract are in place. Host-side tests cover the provider registry and catalogue boundaries.
+The native shell includes a controller-driven provider directory. Its entries show their declared capabilities and explicitly remain **planned** until an adapter is implemented and tested. Host-side tests cover the provider registry and catalogue boundaries.
 
 ## Repository layout
 
