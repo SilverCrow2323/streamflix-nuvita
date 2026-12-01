@@ -46,6 +46,10 @@ static SfMediaItem g_search_results[SF_SEARCH_RESULT_MAX];
 static size_t g_search_count;
 static unsigned int g_keyboard_index;
 static int g_search_tv;
+static SfProviderResult g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
+static SceUID g_search_thread = -1;
+static volatile int g_search_complete;
+static int g_search_running;
 static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
 
 static size_t sf_current_list_count(void)
