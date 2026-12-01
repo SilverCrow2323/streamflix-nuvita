@@ -21,6 +21,7 @@ add_executable(${PROJECT_NAME}.elf
     src/app.c
     src/ui/home.c
     src/catalog/catalog.c
+    src/providers/provider_registry.c
 )
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE include)
