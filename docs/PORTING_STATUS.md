@@ -13,20 +13,26 @@ Last updated: 2026-12-01
 - [ ] Package a VPK with final SFO, icon and LiveArea assets.
 - [ ] Validate startup, rendering and input on physical PS Vita.
 
-## Milestone 1 — original-app parity audit
+## Milestone 1 — upstream parity audit and native contracts
 
-- [ ] Inspect the upstream Streamflix Reborn source tree and record the actual screens, navigation, provider contracts and persistence behavior.
-- [ ] Inventory provider implementations and their dependencies.
-- [ ] Record original-app assets and identify what can be recreated without copying incompatible assets.
-- [ ] Produce a screen-by-screen Vita parity matrix.
+- [x] Import the original Android source into `streamflix-reborn-android/` on the `import-originals` branch.
+- [x] Inventory the Android TV/mobile split, screens, data model, persistence and playback stack.
+- [x] Record the upstream provider contract and extractor separation.
+- [x] Add a normalized native media model.
+- [x] Add provider descriptors, capability flags, statuses and bounded adapter callbacks.
+- [x] Add a research-only provider registry for TMDb metadata and Pluto TV Italia live-TV investigation.
+- [x] Document unsupported Android-specific and browser-dependent components.
+- [ ] Verify the new C modules with VitaSDK compiler and tests.
 
-## Milestone 2 — catalogue and providers
+## Milestone 2 — native catalogue and first verified source
 
-- [ ] Finalize normalized media and provider interfaces.
 - [ ] Implement transport with certificate verification, bounded responses and cancellation.
-- [ ] Implement one provider only after confirming its API/markup and access requirements.
-- [ ] Add search, detail records and poster cache.
-- [ ] Add provider capability/error reporting.
+- [ ] Add JSON parsing and typed error reporting.
+- [ ] Implement TMDb metadata search after local API-key configuration is defined.
+- [ ] Add category rows, pagination and title details.
+- [ ] Add poster cache with storage and size limits.
+- [ ] Add provider directory UI with language, capabilities and status.
+- [ ] Keep all unverified providers marked planned or unsupported.
 
 ## Milestone 3 — playback
 
@@ -34,17 +40,18 @@ Last updated: 2026-12-01
 - [ ] Confirm HLS playlist, variant, segment, byte-range and redirect behavior.
 - [ ] Integrate a tested MP4 path, then HLS if the backend supports it.
 - [ ] Add player controls, subtitles and resume.
-- [ ] Validate on physical hardware with representative streams.
+- [ ] Validate on physical hardware with representative authorized streams.
 
 ## Known technical risks
 
-- Android/Kotlin UI and ExoPlayer cannot be transplanted directly.
+- Android/Kotlin UI, Room, Retrofit and ExoPlayer cannot be transplanted directly.
 - A Vita UI shell is not evidence that providers or playback work.
 - Modern TLS alone does not solve provider scraping, JavaScript challenges, HLS demuxing or codec compatibility.
 - HLS is not confirmed by the current public VitaMediaDeck Jellyfin feature set.
-- DRM-protected media is out of scope.
+- DRM-protected media and access-control bypasses are out of scope.
 - Provider markup and availability can change without notice.
+- The imported Android Gradle configuration expects a local `local.properties` file; API keys and private values must remain local and must not be committed.
 
 ## Verification record
 
-No VitaSDK build or physical-device test has been performed by this milestone. The repository changes are source scaffolding and documentation only.
+The upstream audit and native interfaces are committed. No VitaSDK build or physical-device test has been performed by this milestone. Provider registry entries are metadata only; no provider adapter or network transport is active.
