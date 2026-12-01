@@ -113,10 +113,8 @@ int sf_provider_registry_validate(void)
         if (!sf_provider_id_valid(provider->id) ||
             !sf_text_fits(provider->name, SF_PROVIDER_NAME_MAX - 1u, 0) ||
             !sf_language_valid(provider->language) ||
-            provider->kind < SF_PROVIDER_METADATA ||
-            provider->kind > SF_PROVIDER_ON_DEMAND ||
-            provider->status < SF_PROVIDER_PLANNED ||
-            provider->status > SF_PROVIDER_UNSUPPORTED ||
+            (unsigned int)provider->kind > (unsigned int)SF_PROVIDER_ON_DEMAND ||
+            (unsigned int)provider->status > (unsigned int)SF_PROVIDER_UNSUPPORTED ||
             provider->capabilities == 0u ||
             (provider->capabilities & ~known_capabilities) != 0u) {
             return 0;
