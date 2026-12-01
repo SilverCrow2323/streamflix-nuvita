@@ -39,6 +39,31 @@ int main(void)
     assert(sf_catalog_search("provider", matches, 0u) == 0u);
 
     {
+        struct GuardedOutput {
+            unsigned char before[16];
+            SfMediaItem output;
+            unsigned char after[16];
+        } guarded;
+        size_t index;
+
+        memset(&guarded, 0xA5, sizeof(guarded));
+        written = sf_catalog_search("pending", &guarded.output, 1u);
+        assert(written == 1u);
+        assert(strcmp(guarded.output.id, "pending-001") == 0);
+        for (index = 0u; index < sizeof(guarded.before); ++index) {
+            assert(guarded.before[index] == 0xA5u);
+            assert(guarded.after[index] == 0xA5u);
+        }
+    }
+
+    {
+        char max_query[SF_CATALOG_QUERY_MAX + 1u];
+        memset(max_query, 'x', SF_CATALOG_QUERY_MAX);
+        max_query[SF_CATALOG_QUERY_MAX] = '\0';
+        assert(sf_catalog_search(max_query, matches, 3u) == 0u);
+    }
+
+    {
         char long_provider[SF_PROVIDER_ID_MAX + 1u];
         char long_media[SF_MEDIA_ID_MAX + 1u];
         memset(long_provider, 'p', sizeof(long_provider) - 1u);
