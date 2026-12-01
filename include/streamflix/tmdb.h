@@ -5,6 +5,7 @@
 
 #include "streamflix/media.h"
 #include "streamflix/provider.h"
+#include "streamflix/tv.h"
 
 /* Parse TMDb v3 search/discover responses into bounded native media records. */
 SfProviderResult sf_tmdb_parse_movie_search(
@@ -44,6 +45,21 @@ SfProviderResult sf_tmdb_get_movie_details(
 );
 SfProviderResult sf_tmdb_get_tv_details(
     const char *media_id, SfMediaItem *item
+);
+SfProviderResult sf_tmdb_parse_tv_seasons(
+    const char *json_data, size_t json_size,
+    SfSeason *seasons, size_t capacity, size_t *written
+);
+SfProviderResult sf_tmdb_parse_season_episodes(
+    const char *json_data, size_t json_size,
+    SfEpisode *episodes, size_t capacity, size_t *written
+);
+SfProviderResult sf_tmdb_get_tv_seasons(
+    const char *tv_id, SfSeason *seasons, size_t capacity, size_t *written
+);
+SfProviderResult sf_tmdb_get_season_episodes(
+    const char *tv_id, int season_number,
+    SfEpisode *episodes, size_t capacity, size_t *written
 );
 
 SfProviderResult sf_tmdb_download_poster(
