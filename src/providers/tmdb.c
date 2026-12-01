@@ -101,6 +101,53 @@ static int sf_tmdb_url_encode(
     return 1;
 }
 
+static SfProviderResult sf_tmdb_fetch_url(
+    const char *url,
+    size_t *response_size
+)
+{
+    char token[SF_TMDB_TOKEN_MAX];
+    char auth_header[SF_TMDB_TOKEN_MAX + 16];
+    int http_status = 0;
+    int auth_size;
+    SfProviderResult result;
+
+    if (url == NULL || response_size == NULL) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+    *response_size = 0;
+
+    if (!sf_tmdb_read_token(token, sizeof(token))) {
+        return SF_PROVIDER_ERR_UNAUTHORIZED;
+    }
+
+    auth_size = snprintf(auth_header, sizeof(auth_header), "Bearer %s", token);
+    memset(token, 0, sizeof(token));
+    if (auth_size < 0 || (size_t)auth_size >= sizeof(auth_header)) {
+        memset(auth_header, 0, sizeof(auth_header));
+        return SF_PROVIDER_ERR_CAPACITY;
+    }
+
+    result = sf_http_get(
+        url,
+        auth_header,
+        g_tmdb_response,
+        sizeof(g_tmdb_response),
+        response_size,
+        &http_status
+    );
+    memset(auth_header, 0, sizeof(auth_header));
+    return result;
+}
+
+static unsigned int sf_tmdb_page(unsigned int page)
+{
+    if (page == 0) {
+        return 1;
+    }
+    return page > 500 ? 500 : page;
+}
+
 static SfProviderResult sf_tmdb_search(
     const char *endpoint,
     const char *query,
@@ -111,12 +158,9 @@ static SfProviderResult sf_tmdb_search(
     int is_tv
 )
 {
-    char token[SF_TMDB_TOKEN_MAX];
-    char auth_header[SF_TMDB_TOKEN_MAX + 16];
     char encoded_query[SF_TMDB_QUERY_MAX * 3 + 1];
     char url[SF_TMDB_URL_MAX];
     size_t response_size = 0;
-    int http_status = 0;
     int url_size;
     SfProviderResult result;
 
@@ -129,23 +173,10 @@ static SfProviderResult sf_tmdb_search(
         (items == NULL && capacity != 0)) {
         return SF_PROVIDER_ERR_PARSE;
     }
-
     if (strlen(query) >= SF_TMDB_QUERY_MAX) {
         return SF_PROVIDER_ERR_CAPACITY;
     }
-
-    if (page == 0) {
-        page = 1;
-    } else if (page > 500) {
-        page = 500;
-    }
-
-    if (!sf_tmdb_read_token(token, sizeof(token))) {
-        return SF_PROVIDER_ERR_UNAUTHORIZED;
-    }
-
     if (!sf_tmdb_url_encode(query, encoded_query, sizeof(encoded_query))) {
-        memset(token, 0, sizeof(token));
         return SF_PROVIDER_ERR_CAPACITY;
     }
 
@@ -155,32 +186,13 @@ static SfProviderResult sf_tmdb_search(
         "https://api.themoviedb.org/3/search/%s?query=%s&include_adult=false&language=it-IT&page=%u",
         endpoint,
         encoded_query,
-        page
+        sf_tmdb_page(page)
     );
     if (url_size < 0 || (size_t)url_size >= sizeof(url)) {
-        memset(token, 0, sizeof(token));
         return SF_PROVIDER_ERR_CAPACITY;
     }
 
-    url_size = snprintf(
-        auth_header, sizeof(auth_header), "Bearer %s", token
-    );
-    memset(token, 0, sizeof(token));
-    if (url_size < 0 || (size_t)url_size >= sizeof(auth_header)) {
-        memset(auth_header, 0, sizeof(auth_header));
-        return SF_PROVIDER_ERR_CAPACITY;
-    }
-
-    result = sf_http_get(
-        url,
-        auth_header,
-        g_tmdb_response,
-        sizeof(g_tmdb_response),
-        &response_size,
-        &http_status
-    );
-    memset(auth_header, 0, sizeof(auth_header));
-
+    result = sf_tmdb_fetch_url(url, &response_size);
     if (result != SF_PROVIDER_OK) {
         return result;
     }
@@ -190,18 +202,14 @@ static SfProviderResult sf_tmdb_search(
             g_tmdb_response, response_size, items, capacity, written
         );
     }
-
     return sf_tmdb_parse_movie_search(
         g_tmdb_response, response_size, items, capacity, written
     );
 }
 
 SfProviderResult sf_tmdb_search_movies(
-    const char *query,
-    unsigned int page,
-    SfMediaItem *items,
-    size_t capacity,
-    size_t *written
+    const char *query, unsigned int page,
+    SfMediaItem *items, size_t capacity, size_t *written
 )
 {
     return sf_tmdb_search(
@@ -210,16 +218,152 @@ SfProviderResult sf_tmdb_search_movies(
 }
 
 SfProviderResult sf_tmdb_search_tv(
-    const char *query,
-    unsigned int page,
-    SfMediaItem *items,
-    size_t capacity,
-    size_t *written
+    const char *query, unsigned int page,
+    SfMediaItem *items, size_t capacity, size_t *written
 )
 {
     return sf_tmdb_search(
         "tv", query, page, items, capacity, written, 1
     );
+}
+
+static SfProviderResult sf_tmdb_discover(
+    const char *endpoint,
+    unsigned int page,
+    SfMediaItem *items,
+    size_t capacity,
+    size_t *written,
+    int is_tv
+)
+{
+    char url[SF_TMDB_URL_MAX];
+    size_t response_size = 0;
+    int url_size;
+    SfProviderResult result;
+
+    if (written == NULL || (items == NULL && capacity != 0)) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+    *written = 0;
+
+    url_size = snprintf(
+        url,
+        sizeof(url),
+        "https://api.themoviedb.org/3/discover/%s?include_adult=false&language=it-IT&page=%u&sort_by=popularity.desc",
+        endpoint,
+        sf_tmdb_page(page)
+    );
+    if (url_size < 0 || (size_t)url_size >= sizeof(url)) {
+        return SF_PROVIDER_ERR_CAPACITY;
+    }
+
+    result = sf_tmdb_fetch_url(url, &response_size);
+    if (result != SF_PROVIDER_OK) {
+        return result;
+    }
+
+    if (is_tv) {
+        return sf_tmdb_parse_tv_search(
+            g_tmdb_response, response_size, items, capacity, written
+        );
+    }
+    return sf_tmdb_parse_movie_search(
+        g_tmdb_response, response_size, items, capacity, written
+    );
+}
+
+SfProviderResult sf_tmdb_discover_movies(
+    unsigned int page, SfMediaItem *items,
+    size_t capacity, size_t *written
+)
+{
+    return sf_tmdb_discover(
+        "movie", page, items, capacity, written, 0
+    );
+}
+
+SfProviderResult sf_tmdb_discover_tv(
+    unsigned int page, SfMediaItem *items,
+    size_t capacity, size_t *written
+)
+{
+    return sf_tmdb_discover(
+        "tv", page, items, capacity, written, 1
+    );
+}
+
+static int sf_tmdb_valid_id(const char *media_id)
+{
+    size_t length = 0;
+
+    if (media_id == NULL || media_id[0] == '\0') {
+        return 0;
+    }
+
+    while (media_id[length] != '\0') {
+        if (!isdigit((unsigned char)media_id[length])) {
+            return 0;
+        }
+        ++length;
+        if (length > 16) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static SfProviderResult sf_tmdb_details(
+    const char *endpoint,
+    const char *media_id,
+    SfMediaItem *item,
+    int is_tv
+)
+{
+    char url[SF_TMDB_URL_MAX];
+    size_t response_size = 0;
+    int url_size;
+    SfProviderResult result;
+
+    if (!sf_tmdb_valid_id(media_id) || item == NULL) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    url_size = snprintf(
+        url, sizeof(url),
+        "https://api.themoviedb.org/3/%s/%s?language=it-IT",
+        endpoint, media_id
+    );
+    if (url_size < 0 || (size_t)url_size >= sizeof(url)) {
+        return SF_PROVIDER_ERR_CAPACITY;
+    }
+
+    result = sf_tmdb_fetch_url(url, &response_size);
+    if (result != SF_PROVIDER_OK) {
+        return result;
+    }
+
+    if (is_tv) {
+        return sf_tmdb_parse_tv_details(
+            g_tmdb_response, response_size, item
+        );
+    }
+    return sf_tmdb_parse_movie_details(
+        g_tmdb_response, response_size, item
+    );
+}
+
+SfProviderResult sf_tmdb_get_movie_details(
+    const char *media_id, SfMediaItem *item
+)
+{
+    return sf_tmdb_details("movie", media_id, item, 0);
+}
+
+SfProviderResult sf_tmdb_get_tv_details(
+    const char *media_id, SfMediaItem *item
+)
+{
+    return sf_tmdb_details("tv", media_id, item, 1);
 }
 
 void sf_tmdb_shutdown(void)
