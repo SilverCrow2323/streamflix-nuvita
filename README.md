@@ -4,7 +4,7 @@
 
 Streamflix NuVita is a from-scratch PS Vita application intended to reproduce the browsing and playback experience of Streamflix Reborn as closely as the Vita hardware and available software stack allow.
 
-> **Development status:** upstream audit, native provider contracts, provider directory UI and host-side core tests are in place. VitaSDK cross-compilation is under active verification. Provider networking, live catalogue data and video playback are not implemented yet.
+> **Development status:** upstream audit, native provider contracts, provider directory UI and host-side core tests are in place. VitaSDK cross-compilation and VPK packaging are under active verification. Provider networking, live catalogue data and video playback are not implemented yet.
 
 ## Project goals
 
@@ -80,7 +80,7 @@ cmake -S . -B build \
 cmake --build build --parallel
 ```
 
-The current target creates a Vita SELF. VPK packaging, final application assets and physical-device validation are tracked separately; a successful host-side test is not evidence of a working Vita build.
+The CMake target now generates the Vita EBOOT/SELF and an installable VPK. Final icon/LiveArea artwork and physical-device validation remain open; a successful host-side test is not evidence of a working Vita build.
 
 ## Provider and content policy
 
