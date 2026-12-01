@@ -46,6 +46,11 @@ SfProviderResult sf_tmdb_get_tv_details(
     const char *media_id, SfMediaItem *item
 );
 
+SfProviderResult sf_tmdb_download_poster(
+    const SfMediaItem *item, unsigned int cache_slot
+);
+void sf_tmdb_clear_poster_slot(unsigned int cache_slot);
+
 void sf_tmdb_shutdown(void);
 
 #endif
