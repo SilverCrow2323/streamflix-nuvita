@@ -470,3 +470,73 @@ void sf_tmdb_shutdown(void)
     memset(g_tmdb_image_response, 0, sizeof(g_tmdb_image_response));
     sf_http_shutdown();
 }
+
+SfProviderResult sf_tmdb_get_tv_seasons(
+    const char *tv_id,
+    SfSeason *seasons,
+    size_t capacity,
+    size_t *written
+)
+{
+    char url[SF_TMDB_URL_MAX];
+    size_t response_size = 0;
+    int length;
+    SfProviderResult result;
+
+    if (!sf_tmdb_valid_id(tv_id) || written == NULL ||
+        (seasons == NULL && capacity != 0)) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+    *written = 0;
+
+    length = snprintf(url, sizeof(url),
+        "https://api.themoviedb.org/3/tv/%s?language=it-IT", tv_id);
+    if (length < 0 || (size_t)length >= sizeof(url)) {
+        return SF_PROVIDER_ERR_CAPACITY;
+    }
+
+    result = sf_tmdb_fetch_url(url, &response_size);
+    if (result != SF_PROVIDER_OK) {
+        return result;
+    }
+    return sf_tmdb_parse_tv_seasons(
+        g_tmdb_response, response_size, seasons, capacity, written
+    );
+}
+
+SfProviderResult sf_tmdb_get_season_episodes(
+    const char *tv_id,
+    int season_number,
+    SfEpisode *episodes,
+    size_t capacity,
+    size_t *written
+)
+{
+    char url[SF_TMDB_URL_MAX];
+    size_t response_size = 0;
+    int length;
+    SfProviderResult result;
+
+    if (!sf_tmdb_valid_id(tv_id) || season_number < 0 ||
+        season_number > 100 || written == NULL ||
+        (episodes == NULL && capacity != 0)) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+    *written = 0;
+
+    length = snprintf(url, sizeof(url),
+        "https://api.themoviedb.org/3/tv/%s/season/%d?language=it-IT",
+        tv_id, season_number);
+    if (length < 0 || (size_t)length >= sizeof(url)) {
+        return SF_PROVIDER_ERR_CAPACITY;
+    }
+
+    result = sf_tmdb_fetch_url(url, &response_size);
+    if (result != SF_PROVIDER_OK) {
+        return result;
+    }
+    return sf_tmdb_parse_season_episodes(
+        g_tmdb_response, response_size, episodes, capacity, written
+    );
+}
+
