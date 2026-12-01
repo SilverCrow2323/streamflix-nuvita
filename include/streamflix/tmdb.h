@@ -6,11 +6,7 @@
 #include "streamflix/media.h"
 #include "streamflix/provider.h"
 
-/*
- * Parse a TMDb v3 movie-search response into bounded native media records.
- * The caller owns the output array. No API credentials or network calls are
- * handled by this parser.
- */
+/* Parse TMDb v3 search responses into bounded native media records. */
 SfProviderResult sf_tmdb_parse_movie_search(
     const char *json_data,
     size_t json_size,
@@ -18,5 +14,32 @@ SfProviderResult sf_tmdb_parse_movie_search(
     size_t capacity,
     size_t *written
 );
+
+SfProviderResult sf_tmdb_parse_tv_search(
+    const char *json_data,
+    size_t json_size,
+    SfMediaItem *items,
+    size_t capacity,
+    size_t *written
+);
+
+/* Uses ux0:data/streamflix-nuvita/tmdb.token; never logs or persists the token. */
+SfProviderResult sf_tmdb_search_movies(
+    const char *query,
+    unsigned int page,
+    SfMediaItem *items,
+    size_t capacity,
+    size_t *written
+);
+
+SfProviderResult sf_tmdb_search_tv(
+    const char *query,
+    unsigned int page,
+    SfMediaItem *items,
+    size_t capacity,
+    size_t *written
+);
+
+void sf_tmdb_shutdown(void);
 
 #endif
