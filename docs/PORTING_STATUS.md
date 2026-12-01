@@ -57,3 +57,10 @@ Last updated: 2026-12-01
 ## Verification record
 
 The upstream audit and native interfaces are committed. The host regression harness checks only the platform-independent catalogue and provider registry. No full VitaSDK build or physical-device test is claimed by this branch. Provider registry entries remain metadata only; no provider adapter or network transport is active.
+
+## 2026-12-01 — bounded catalogue input contracts
+
+- [x] Define a 128-byte maximum ASCII search-query length for the native catalogue and reject longer/non-terminated input before scanning records.
+- [x] Bound provider IDs and media IDs against their fixed-size model capacities before identity lookup.
+- [x] Add host regressions for overlong provider/media identifiers and an overlong query; rejected search leaves the caller's output buffer unchanged.
+- [ ] Re-run the host harness and VitaSDK compile on the updated head; no VPK or physical Vita validation is inferred.
