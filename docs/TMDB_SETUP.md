@@ -34,7 +34,9 @@ The native client provides:
 
 Search requests use TMDb API v3, Italian metadata (it-IT), exclude adult results and clamp page numbers to the supported local range. The parser maps IDs, titles, overviews, poster paths, release/first-air years and ratings into bounded native records.
 
-The Vita search screen is now connected to the movie and TV search functions. Use the controller keyboard: CROSS inserts a character, CIRCLE deletes the last character, SQUARE clears the query, TRIANGLE starts the search, L1 switches between movies and TV, and L2/R2 changes tabs. The request runs on a worker thread so the interface remains responsive.
+The Film and Series tabs load TMDb discovery lists sorted by popularity. Use UP/DOWN to select a title, CROSS to open its details, TRIANGLE to refresh the list and CIRCLE to return from details. The first page contains up to 20 results; the screen shows six rows at a time.
+
+The Search tab is connected to movie and TV search. Use the controller keyboard: CROSS inserts a character, CIRCLE deletes the last character, SQUARE clears the query, TRIANGLE starts the search, L1 switches between movies and TV, and L2/R2 changes tabs. Requests run on a worker thread so the interface remains responsive.
 
 ## HTTPS behavior
 
@@ -44,4 +46,4 @@ If HTTPS fails on the console, check the device's firmware certificate store and
 
 ## Host tests
 
-The TMDb JSON parser is covered by host-side tests. The actual HTTPS request, token-file flow and on-screen result behavior still require validation on a physical Vita connected to the network. The first UI version shows up to three results from the first page; pagination, details and poster artwork remain future work.
+The TMDb JSON parser is covered by host-side tests. The actual HTTPS request, token-file flow and on-screen result behavior still require validation on a physical Vita connected to the network. The Search screen shows up to three matching results. The Film/Series detail view displays metadata and synopsis. Genre/category navigation, pagination, season and episode browsing, poster artwork and playback remain future work.
