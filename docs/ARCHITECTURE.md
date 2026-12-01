@@ -53,7 +53,7 @@ The native transport:
 - Caps response bodies at 128 KiB.
 - Returns explicit unauthorized, network, parse and capacity errors.
 
-The JSON parser maps movie and TV search payloads into bounded SfMediaItem records. The request client exists, but no interactive search UI calls it yet. See TMDB_SETUP.md.
+The JSON parser maps movie and TV search/discover payloads and individual detail responses into bounded SfMediaItem records. Film and Series tabs use discover endpoints for popularity-sorted lists; the Search tab uses the search endpoints; selecting a list item fetches its detail record. The current detail view does not yet include genres, TV seasons/episodes or poster caching. See TMDB_SETUP.md.
 
 ## Playback boundary
 
