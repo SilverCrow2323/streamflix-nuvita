@@ -1,6 +1,6 @@
 # Porting status
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 ## Milestone 0 — repository and application shell
 
@@ -9,7 +9,8 @@ Last updated: 2026-12-01
 - [x] Add native application entry point and vita2d lifecycle.
 - [x] Add controller-driven home-screen shell.
 - [x] Add placeholder catalogue model and UI integration boundary.
-- [ ] Run a VitaSDK build in a configured toolchain.
+- [x] Select the VitaSDK CMake toolchain before project initialization.
+- [ ] Confirm a successful VitaSDK cross-build.
 - [ ] Package a VPK with final SFO, icon and LiveArea assets.
 - [ ] Validate startup, rendering and input on physical PS Vita.
 
@@ -22,9 +23,18 @@ Last updated: 2026-12-01
 - [x] Add provider descriptors, capability flags, statuses and bounded adapter callbacks.
 - [x] Add a research-only provider registry for TMDb metadata and Pluto TV Italia live-TV investigation.
 - [x] Document unsupported Android-specific and browser-dependent components.
-- [ ] Verify the new C modules with VitaSDK compiler and tests.
+- [x] Add host-side unit tests for the core catalogue and provider registry.
+- [ ] Verify all native modules with the VitaSDK compiler.
 
-## Milestone 2 — native catalogue and first verified source
+## Milestone 2 — build reliability and native core verification
+
+- [x] Separate host-side core tests from the VitaSDK cross-build.
+- [x] Add CTest coverage for catalogue bounds, provider lookup, provider kind/status and capability flags.
+- [x] Configure CI to use `$VITASDK/share/vita.toolchain.cmake`.
+- [ ] Confirm the updated VitaSDK workflow passes.
+- [ ] Add automated static analysis and packaging checks.
+
+## Milestone 3 — native catalogue and first verified source
 
 - [ ] Implement transport with certificate verification, bounded responses and cancellation.
 - [ ] Add JSON parsing and typed error reporting.
@@ -34,7 +44,7 @@ Last updated: 2026-12-01
 - [ ] Add provider directory UI with language, capabilities and status.
 - [ ] Keep all unverified providers marked planned or unsupported.
 
-## Milestone 3 — playback
+## Milestone 4 — playback
 
 - [ ] Audit VitaMediaDeck, Vita decoder modules and Vita HTTPS APIs.
 - [ ] Confirm HLS playlist, variant, segment, byte-range and redirect behavior.
@@ -54,4 +64,9 @@ Last updated: 2026-12-01
 
 ## Verification record
 
-The upstream audit and native interfaces are committed. No VitaSDK build or physical-device test has been performed by this milestone. Provider registry entries are metadata only; no provider adapter or network transport is active.
+- The previous CI attempt selected the Ubuntu host compiler instead of the Vita cross-compiler and failed when Vita headers were not found.
+- CMake now selects the VitaSDK toolchain before project initialization.
+- Host-side unit tests are added and run independently of VitaSDK.
+- The next workflow run must confirm both host tests and Vita cross-compilation.
+- No physical PS Vita test has been performed.
+- Provider registry entries remain metadata only; no provider adapter, network transport or player is active.
