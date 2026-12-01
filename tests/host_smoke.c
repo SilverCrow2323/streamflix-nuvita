@@ -70,6 +70,12 @@ int main(void)
     assert(sf_provider_registry_find(NULL) == NULL);
     assert(sf_provider_registry_find("TMDB") == NULL);
     assert(sf_provider_registry_find("../tmdb") == NULL);
+    assert(sf_provider_registry_find("-tmdb") == NULL);
+    assert(sf_provider_registry_find("tmdb-") == NULL);
+    assert(sf_provider_registry_find("tmdb--alias") == NULL);
+    assert(sf_provider_registry_find("tmdb_alias") == NULL);
+    assert(sf_provider_registry_find("tmdb.alias") == NULL);
+    assert(sf_provider_registry_find("tmdb/alias") == NULL);
     {
         char long_id[SF_PROVIDER_ID_MAX + 1u];
         memset(long_id, 'a', sizeof(long_id) - 1u);

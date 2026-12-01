@@ -110,6 +110,6 @@ The Android app declares Media3 ExoPlayer modules for the core player, DASH, HLS
 - No stream resolver is implemented.
 - No video decoder/player is integrated.
 - No Android build has been run from this imported copy as part of this audit.
-- No VitaSDK build or physical-device test has been performed.
+- The current VitaSDK GitHub Actions build completed successfully on 2026-12-01 and linked ELF/SELF outputs (run #17). No VPK packaging or physical-device test has been performed.
 
 The imported Android source is retained as a reference snapshot. NuVita remains a separate native C/VitaSDK implementation.

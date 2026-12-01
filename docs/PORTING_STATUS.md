@@ -24,7 +24,8 @@ Last updated: 2026-12-01
 - [x] Document unsupported Android-specific and browser-dependent components.
 - [x] Add bounded catalogue lookup and ASCII case-insensitive search over the current in-memory records.
 - [x] Add a host regression harness for catalogue and provider registry contracts.
-- [ ] Verify the full application with the VitaSDK compiler and libraries.
+- [x] Build the current native target with the VitaSDK compiler and libraries in GitHub Actions.
+- [ ] Package a VPK and verify the installed application on hardware.
 
 ## Milestone 2 — native catalogue and first verified source
 
@@ -78,3 +79,11 @@ The upstream audit and native interfaces are committed. The host regression harn
 - [x] Validate registry descriptor strings, enum ranges, non-empty known capability masks and live-TV capability consistency.
 - [x] Reject duplicate provider IDs and add host assertions for malformed/overlong lookups.
 - [ ] Keep provider entries marked planned until a source adapter, transport security, source provenance and authorized-content behavior are implemented and tested.
+
+
+## 2026-12-01 — current CI evidence
+
+- [x] Host catalogue/provider regression run #31 completed successfully: https://github.com/SilverCrow2323/streamflix-nuvita/actions/runs/46716028619
+- [x] VitaSDK build run #17 completed successfully and linked the ELF/SELF outputs: https://github.com/SilverCrow2323/streamflix-nuvita/actions/runs/46716028589
+- [ ] VPK packaging, SFO/icon/LiveArea validation and physical Vita startup remain open.
+- [ ] Provider networking, metadata requests and playback remain unimplemented; planned registry entries are not available providers.
