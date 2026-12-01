@@ -9,7 +9,7 @@ Last updated: 2026-12-01
 - [x] Add native application entry point and vita2d lifecycle.
 - [x] Add controller-driven home-screen shell.
 - [x] Add placeholder catalogue model and UI integration boundary.
-- [ ] Run a VitaSDK build in a configured toolchain.
+- [x] Run a VitaSDK build in a configured VitaSDK toolchain (GitHub Actions, 2026-12-01; ELF and SELF link completed).
 - [ ] Package a VPK with final SFO, icon and LiveArea assets.
 - [ ] Validate startup, rendering and input on physical PS Vita.
 
@@ -56,7 +56,7 @@ Last updated: 2026-12-01
 
 ## Verification record
 
-The upstream audit and native interfaces are committed. The host regression harness checks only the platform-independent catalogue and provider registry. No full VitaSDK build or physical-device test is claimed by this branch. Provider registry entries remain metadata only; no provider adapter or network transport is active.
+The upstream audit and native interfaces are committed. The host regression harness checks only the platform-independent catalogue and provider registry. The current head also passes the VitaSDK toolchain build and produces the ELF/SELF build outputs. No VPK packaging or physical-device test is claimed. Provider registry entries remain metadata only; no provider adapter or network transport is active.
 
 ## 2026-12-01 — bounded catalogue input contracts
 
