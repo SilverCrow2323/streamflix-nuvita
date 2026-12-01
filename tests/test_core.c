@@ -172,12 +172,58 @@ static int test_tmdb_detail_parser(void)
     return 0;
 }
 
+
+static int test_tmdb_seasons_episodes_parser(void)
+{
+    static const char seasons_json[] =
+        "{\"seasons\":["
+        "{\"season_number\":1,\"name\":\"Season 1\","
+        "\"overview\":\"First season\",\"poster_path\":\"/s1.jpg\","
+        "\"episode_count\":10,\"air_date\":\"2011-04-17\"},"
+        "{\"season_number\":0,\"name\":\"Specials\","
+        "\"overview\":\"Special episodes\",\"poster_path\":null,"
+        "\"episode_count\":2,\"air_date\":null}]}";
+    static const char episodes_json[] =
+        "{\"episodes\":["
+        "{\"id\":63056,\"season_number\":1,\"episode_number\":1,"
+        "\"name\":\"Winter Is Coming\",\"overview\":\"Pilot\","
+        "\"runtime\":62}]}";
+    SfSeason seasons[2];
+    SfEpisode episodes[2];
+    size_t written = 0;
+
+    CHECK(sf_tmdb_parse_tv_seasons(
+        seasons_json, sizeof(seasons_json) - 1, seasons, 2, &written
+    ) == SF_PROVIDER_OK);
+    CHECK(written == 2);
+    CHECK(seasons[0].season_number == 1);
+    CHECK(strcmp(seasons[0].name, "Season 1") == 0);
+    CHECK(seasons[0].episode_count == 10);
+    CHECK(seasons[0].year == 2011);
+    CHECK(strstr(seasons[0].poster_url, "w185") != NULL);
+    CHECK(seasons[1].season_number == 0);
+
+    written = 0;
+    CHECK(sf_tmdb_parse_season_episodes(
+        episodes_json, sizeof(episodes_json) - 1, episodes, 2, &written
+    ) == SF_PROVIDER_OK);
+    CHECK(written == 1);
+    CHECK(strcmp(episodes[0].id, "63056") == 0);
+    CHECK(strcmp(episodes[0].name, "Winter Is Coming") == 0);
+    CHECK(episodes[0].season_number == 1);
+    CHECK(episodes[0].episode_number == 1);
+    CHECK(episodes[0].runtime_minutes == 62);
+
+    return 0;
+}
+
 int main(void)
 {
     if (test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
         test_tmdb_movie_parser() != 0 ||
-        test_tmdb_detail_parser() != 0) {
+        test_tmdb_detail_parser() != 0 ||
+        test_tmdb_seasons_episodes_parser() != 0) {
         return 1;
     }
 
