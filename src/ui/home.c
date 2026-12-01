@@ -905,11 +905,13 @@ static void sf_draw_wrapped_text(
 static void sf_draw_season_page(void)
 {
     char line[160];
+    size_t start = g_selected_season >= 10 ? g_selected_season - 9 : 0;
     sf_text(34, 155, SF_COLOR_TEXT, 1.02f, "STAGIONI");
     sf_text(34, 181, SF_COLOR_WARNING, 0.62f, g_search_message);
 
-    for (size_t i = 0; i < g_season_count && i < 10; ++i) {
-        float y = 225.0f + (float)i * 29.0f;
+    for (size_t row = 0; row < 10 && start + row < g_season_count; ++row) {
+        size_t i = start + row;
+        float y = 225.0f + (float)row * 29.0f;
         if (i == g_selected_season) {
             vita2d_draw_rectangle(34, y - 22, 892, 25, SF_COLOR_PANEL_2);
             vita2d_draw_rectangle(34, y - 22, 4, 25, SF_COLOR_ACCENT);
@@ -926,11 +928,13 @@ static void sf_draw_season_page(void)
 static void sf_draw_episode_page(void)
 {
     char line[160];
+    size_t start = g_selected_episode >= 10 ? g_selected_episode - 9 : 0;
     sf_text(34, 155, SF_COLOR_TEXT, 1.02f, "EPISODI");
     sf_text(34, 181, SF_COLOR_WARNING, 0.62f, g_search_message);
 
-    for (size_t i = 0; i < g_episode_count && i < 10; ++i) {
-        float y = 225.0f + (float)i * 29.0f;
+    for (size_t row = 0; row < 10 && start + row < g_episode_count; ++row) {
+        size_t i = start + row;
+        float y = 225.0f + (float)row * 29.0f;
         if (i == g_selected_episode) {
             vita2d_draw_rectangle(34, y - 22, 892, 25, SF_COLOR_PANEL_2);
             vita2d_draw_rectangle(34, y - 22, 4, 25, SF_COLOR_ACCENT);
@@ -967,16 +971,16 @@ static void sf_draw_detail_page(void)
     if (g_detail_texture != NULL) {
         vita2d_draw_texture_scale(g_detail_texture, 790, 230, 0.48f, 0.48f);
     }
-    sf_text(56, 430, SF_COLOR_WARNING, 0.62f,
+    sf_text(56, 425, SF_COLOR_WARNING, 0.62f,
         sf_favorites_contains(item)
             ? "QUADRATO  RIMUOVI DAI PREFERITI"
             : "QUADRATO  AGGIUNGI AI PREFERITI");
     if (item->type == SF_MEDIA_TV_SHOW) {
-        sf_text(56, 455, SF_COLOR_TEXT, 0.60f,
+        sf_text(56, 450, SF_COLOR_TEXT, 0.60f,
             "X  APRI STAGIONI ED EPISODI");
     }
-    sf_text(56, 458, SF_COLOR_MUTED, 0.55f, g_search_message);
-    sf_text(34, 484, SF_COLOR_MUTED, 0.58f,
+    sf_text(56, 475, SF_COLOR_MUTED, 0.55f, g_search_message);
+    sf_text(34, 500, SF_COLOR_MUTED, 0.55f,
         "La riproduzione non e ancora collegata. Premi O per tornare ai risultati.");
 }
 
@@ -1086,6 +1090,18 @@ void sf_home_draw(void)
     if (g_selected_tab == SF_SEARCH_TAB) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             "X INSERISCI  O BACKSPACE  QUADRATO PULISCI  TRIANGOLO CERCA  L1 FILM/TV  L2/R2 TAB");
+    } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
+                g_selected_tab == 4) && g_detail_mode && g_tv_nav_mode == 1) {
+        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
+            "D-PAD SELEZIONA  X EPISODI  O DETTAGLI");
+    } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
+                g_selected_tab == 4) && g_detail_mode && g_tv_nav_mode == 2) {
+        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
+            "D-PAD SCORRI EPISODI  O STAGIONI");
+    } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
+                g_selected_tab == 4) && g_detail_mode) {
+        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
+            "O INDIETRO  X STAGIONI TV  QUADRATO PREFERITO  START ESCI");
     } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
                g_selected_tab == 4) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
