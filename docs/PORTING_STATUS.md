@@ -42,10 +42,12 @@ Last updated: 2026-12-02
 - [x] Disable automatic redirects to avoid forwarding bearer credentials.
 - [x] Add local TMDb Bearer token file support without embedding secrets.
 - [x] Add TMDb movie and TV search request functions.
-- [x] Parse movie and TV results into normalized media records.
+- [x] Parse movie and TV search/discover results and detail payloads into normalized media records.
+- [x] Add popularity-sorted Film and Series catalogue lists.
+- [x] Add movie and TV metadata detail views with synopsis.
 - [x] Connect the search client to the Vita controller keyboard UI.
 - [x] Run TMDb requests on a worker thread to keep the interface responsive.
-- [ ] Add categories, pagination, title details and poster caching.
+- [ ] Add genre/category rows, pagination, season and episode browsing, and poster caching.
 - [ ] Validate HTTPS and API requests on physical PS Vita hardware.
 
 ## Milestone 4 — playback
@@ -73,4 +75,4 @@ Last updated: 2026-12-02
 - No physical PS Vita installation, launch, HTTPS request or playback test has been performed.
 - TMDb search is connected to the UI, but live API behavior still requires a physical-console test.
 - Pluto TV Italia remains research-only; no live provider is active.
-- No video player, stream resolver, poster cache or favorites persistence is implemented yet.
+- No video player, stream resolver, poster cache, season/episode browser or favorites persistence is implemented yet.
