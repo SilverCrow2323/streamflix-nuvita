@@ -69,10 +69,11 @@ target_compile_options(${PROJECT_NAME}.elf PRIVATE
 
 target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     vita2d
+    m
     SceCtrl_stub
     SceDisplay_stub
     SceGxm_stub
-    SceLibPgf_stub
+    ScePgf_stub
     SceSysmodule_stub
     SceLibKernel_stub
 )
