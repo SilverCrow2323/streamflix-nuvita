@@ -23,6 +23,8 @@ The imported Streamflix Reborn project is retained in `streamflix-reborn-android
 
 See:
 
+- [Project definition](docs/PROJECT.md)
+- [Release readiness gates](docs/RELEASE_READINESS.md)
 - [Upstream source audit](docs/UPSTREAM_AUDIT.md)
 - [Native architecture](docs/ARCHITECTURE.md)
 - [Porting status](docs/PORTING_STATUS.md)
@@ -81,7 +83,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ```
 
-The current foundation targets the native Vita executable. VPK packaging, application assets and physical-device validation are tracked as subsequent work; a successful host-side configure is not evidence of a working Vita build.
+The current GitHub Actions VitaSDK build (run #17) completed the native ELF/SELF link. This is toolchain evidence only: VPK packaging, final application assets and physical-device validation remain open.
 
 ## Provider and content policy
 

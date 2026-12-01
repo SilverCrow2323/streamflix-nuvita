@@ -1,0 +1,21 @@
+name: Host catalog tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  host-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile host regression harness
+        run: >-
+          cc -std=c99 -Wall -Wextra -Wpedantic -Werror -Iinclude
+          src/catalog/catalog.c
+          src/providers/provider_registry.c
+          tests/host_smoke.c
+          -o /tmp/streamflix-host-smoke
+      - name: Run catalog and provider registry regressions
+        run: /tmp/streamflix-host-smoke

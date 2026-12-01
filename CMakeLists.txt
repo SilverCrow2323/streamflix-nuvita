@@ -38,7 +38,11 @@ target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     SceDisplay_stub
     SceGxm_stub
     SceSysmodule_stub
-    SceKernel_stub
+    SceLibKernel_stub
+    SceAppMgr_stub
+    SceCommonDialog_stub
+    ScePgf_stub
+    m
 )
 
 vita_create_self(${PROJECT_NAME}.self ${PROJECT_NAME}.elf)
