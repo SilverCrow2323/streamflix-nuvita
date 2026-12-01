@@ -38,6 +38,27 @@ int main(void)
     assert(sf_catalog_search("provider", NULL, 3u) == 0u);
     assert(sf_catalog_search("provider", matches, 0u) == 0u);
 
+    {
+        char long_provider[SF_PROVIDER_ID_MAX + 1u];
+        char long_media[SF_MEDIA_ID_MAX + 1u];
+        memset(long_provider, 'p', sizeof(long_provider) - 1u);
+        memset(long_media, 'm', sizeof(long_media) - 1u);
+        long_provider[sizeof(long_provider) - 1u] = '\0';
+        long_media[sizeof(long_media) - 1u] = '\0';
+        assert(sf_catalog_find(long_provider, "pending-001") == NULL);
+        assert(sf_catalog_find("", long_media) == NULL);
+    }
+
+    {
+        char long_query[SF_CATALOG_QUERY_MAX + 2u];
+        memset(long_query, 'x', sizeof(long_query) - 1u);
+        long_query[sizeof(long_query) - 1u] = '\0';
+        memset(&matches[0], 0, sizeof(matches[0]));
+        memcpy(matches[0].id, "sentinel", sizeof("sentinel"));
+        assert(sf_catalog_search(long_query, matches, 3u) == 0u);
+        assert(strcmp(matches[0].id, "sentinel") == 0);
+    }
+
     assert(sf_provider_registry_count() == 2u);
     provider = sf_provider_registry_find("tmdb");
     assert(provider != NULL);
