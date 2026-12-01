@@ -72,7 +72,7 @@ target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     SceCtrl_stub
     SceDisplay_stub
     SceGxm_stub
-    ScePgf_stub
+    SceLibPgf_stub
     SceSysmodule_stub
     SceLibKernel_stub
 )
