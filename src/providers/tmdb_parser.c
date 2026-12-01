@@ -364,7 +364,11 @@ SfProviderResult sf_tmdb_parse_tv_seasons(
 
     for (i = 0; i < json_array_size(array); ++i) {
         json_t *entry = json_array_get(array, i);
-        json_t *number = json_object_get(entry, "season_number");
+        json_t *number;
+        if (!json_is_object(entry)) {
+            continue;
+        }
+        number = json_object_get(entry, "season_number");
         json_t *name = json_object_get(entry, "name");
         json_t *overview = json_object_get(entry, "overview");
         json_t *poster = json_object_get(entry, "poster_path");
@@ -410,7 +414,7 @@ SfProviderResult sf_tmdb_parse_tv_seasons(
         }
         if (json_is_string(poster)) {
             poster_path = json_string_value(poster);
-            if (poster_path != NULL && poster_path[0] != '\\0') {
+            if (poster_path != NULL && poster_path[0] != '\0') {
                 snprintf(season->poster_url, sizeof(season->poster_url),
                     "https://image.tmdb.org/t/p/w185%s%s",
                     poster_path[0] == '/' ? "" : "/", poster_path);
@@ -456,7 +460,11 @@ SfProviderResult sf_tmdb_parse_season_episodes(
 
     for (i = 0; i < json_array_size(array); ++i) {
         json_t *entry = json_array_get(array, i);
-        json_t *id = json_object_get(entry, "id");
+        json_t *id;
+        if (!json_is_object(entry)) {
+            continue;
+        }
+        id = json_object_get(entry, "id");
         json_t *number = json_object_get(entry, "episode_number");
         json_t *season = json_object_get(entry, "season_number");
         json_t *name = json_object_get(entry, "name");
