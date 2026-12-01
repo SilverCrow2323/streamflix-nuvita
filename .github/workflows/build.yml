@@ -30,8 +30,14 @@ jobs:
             "$RUNNER_TEMP/vdpm/vdpm" libvita2d
           fi
 
+      - name: Verify VitaSDK toolchain
+        run: |
+          test -n "$VITASDK"
+          test -f "$VITASDK/share/vita.toolchain.cmake"
+          arm-vita-eabi-gcc --version
+
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
         run: cmake --build build --parallel
