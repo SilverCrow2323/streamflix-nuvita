@@ -76,4 +76,12 @@ target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     SceLibKernel_stub
 )
 
-vita_create_self(${PROJECT_NAME}.self ${PROJECT_NAME}.elf)
+vita_create_self(eboot.bin ${PROJECT_NAME}.elf)
+
+vita_create_vpk(
+    ${PROJECT_NAME}.vpk
+    ${VITA_TITLEID}
+    eboot.bin
+    VERSION ${VITA_VERSION}
+    NAME "${VITA_APP_NAME}"
+)
