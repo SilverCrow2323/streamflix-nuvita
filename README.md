@@ -4,7 +4,7 @@
 
 Streamflix NuVita is a from-scratch PS Vita application intended to reproduce the browsing and playback experience of Streamflix Reborn as closely as the Vita hardware and available software stack allow.
 
-> **Development status:** native foundation and upstream parity audit complete. The repository now includes a normalized media model and provider adapter contract. Provider networking, live catalogue data and video playback are not implemented yet.
+> **Development status:** upstream audit and native provider contracts are in place. Host-side core tests are being added. VitaSDK cross-compilation is being corrected and verified. Provider networking, live catalogue data and video playback are not implemented yet.
 
 ## Project goals
 
@@ -27,8 +27,6 @@ See:
 - [Native architecture](docs/ARCHITECTURE.md)
 - [Porting status](docs/PORTING_STATUS.md)
 
-The audit records the upstream mobile/TV split, provider interface, media model, persistence and Media3 player dependencies. Android/Kotlin code, Retrofit services, Room entities and ExoPlayer cannot be used directly by the native Vita executable.
-
 ## Platform and implementation
 
 | Original app layer | NuVita direction |
@@ -40,7 +38,7 @@ The audit records the upstream mobile/TV split, provider interface, media model,
 | Leanback / Android TV UI | Native Vita UI, controller-first |
 | Android Room persistence | Bounded files below `ux0:data/streamflix-nuvita/` |
 
-The first UI foundation uses vita2d and VitaSDK input APIs. The normalized media model and provider callback contract are now in place. Playback and secure transport remain separate integration layers.
+The first UI foundation uses vita2d and VitaSDK input APIs. The normalized media model and provider callback contract are in place. Host-side tests cover the provider registry and catalogue boundaries.
 
 ## Repository layout
 
@@ -49,39 +47,40 @@ streamflix-nuvita/
 ├── CMakeLists.txt
 ├── README.md
 ├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── PORTING_STATUS.md
-│   └── UPSTREAM_AUDIT.md
 ├── include/streamflix/
-│   ├── app.h
-│   ├── catalog.h
-│   ├── home.h
-│   ├── media.h
-│   ├── provider.h
-│   └── provider_registry.h
 ├── src/
-│   ├── app.c
-│   ├── main.c
-│   ├── catalog/catalog.c
-│   ├── providers/provider_registry.c
-│   └── ui/home.c
+├── tests/test_core.c
 └── streamflix-reborn-android/
     └── Original Android reference source
 ```
 
 ## Build
 
-Requires a working VitaSDK installation and CMake.
+### Host-side core tests
+
+These tests do not require VitaSDK:
+
+```sh
+cmake -S . -B build-tests -DSF_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-tests --parallel
+ctest --test-dir build-tests --output-on-failure
+```
+
+### PS Vita application
+
+Requires a working VitaSDK installation and CMake:
 
 ```sh
 export VITASDK=/path/to/vitasdk
 export PATH="$VITASDK/bin:$PATH"
 
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
 cmake --build build --parallel
 ```
 
-The current foundation targets the native Vita executable. VPK packaging, application assets and physical-device validation are tracked as subsequent work; a successful host-side configure is not evidence of a working Vita build.
+The current target creates a Vita SELF. VPK packaging, final application assets and physical-device validation are tracked separately; a successful host-side test is not evidence of a working Vita build.
 
 ## Provider and content policy
 
