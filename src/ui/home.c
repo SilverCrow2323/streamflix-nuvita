@@ -200,7 +200,7 @@ void sf_home_draw(void)
     }
 
     sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-        "D-PAD  NAVIGA       X  SELEZIONA       O  INDIETRO");
+        "D-PAD  NAVIGA       START  ESCI");
 }
 
 void sf_home_shutdown(void)
