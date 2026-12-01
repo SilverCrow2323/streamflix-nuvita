@@ -8,6 +8,7 @@ Last updated: 2026-12-02
 - [x] Add VitaSDK/CMake application target.
 - [x] Add native application entry point and vita2d lifecycle.
 - [x] Add controller-driven home-screen shell.
+- [x] Add provider directory screen with truthful planned/available status labels.
 - [x] Add placeholder catalogue model and UI integration boundary.
 - [x] Select the VitaSDK CMake toolchain before project initialization.
 - [ ] Confirm a successful VitaSDK cross-build.
@@ -24,14 +25,14 @@ Last updated: 2026-12-02
 - [x] Add a research-only provider registry for TMDb metadata and Pluto TV Italia live-TV investigation.
 - [x] Document unsupported Android-specific and browser-dependent components.
 - [x] Add host-side unit tests for the core catalogue and provider registry.
-- [ ] Verify all native modules with the VitaSDK compiler.
 
 ## Milestone 2 — build reliability and native core verification
 
 - [x] Separate host-side core tests from the VitaSDK cross-build.
-- [x] Add CTest coverage for catalogue bounds, provider lookup, provider kind/status and capability flags.
+- [x] Add active CTest checks for catalogue bounds, provider lookup, provider kind/status and capability flags.
 - [x] Configure CI to use `$VITASDK/share/vita.toolchain.cmake`.
-- [ ] Confirm the updated VitaSDK workflow passes.
+- [x] Replace the incorrect PGF font function names with the exported libvita2d API.
+- [ ] Confirm the latest VitaSDK workflow passes.
 - [ ] Add automated static analysis and packaging checks.
 
 ## Milestone 3 — native catalogue and first verified source
@@ -64,9 +65,9 @@ Last updated: 2026-12-02
 
 ## Verification record
 
-- The previous CI attempt selected the Ubuntu host compiler instead of the Vita cross-compiler and failed when Vita headers were not found.
-- CMake now selects the VitaSDK toolchain before project initialization.
-- Host-side unit tests are added and run independently of VitaSDK.
-- The next workflow run must confirm both host tests and Vita cross-compilation.
+- The first CI attempt selected the Ubuntu host compiler instead of the Vita cross-compiler; this was corrected by selecting the VitaSDK toolchain before CMake project initialization.
+- Host-side core tests passed in CI.
+- A later Vita cross-build exposed invalid PGF function names. The UI now uses `vita2d_load_default_pgf` and `vita2d_free_pgf`, matching the libvita2d header.
+- The corrected Vita build has not yet been confirmed.
 - No physical PS Vita test has been performed.
 - Provider registry entries remain metadata only; no provider adapter, network transport or player is active.
