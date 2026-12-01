@@ -18,6 +18,7 @@ if(SF_BUILD_TESTS)
 
     add_library(streamflix_core STATIC
         src/catalog/catalog.c
+    src/catalog/favorites.c
         src/providers/provider_registry.c
         src/providers/tmdb_parser.c
     )
