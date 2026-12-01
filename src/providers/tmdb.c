@@ -423,6 +423,7 @@ SfProviderResult sf_tmdb_download_poster(
     sceIoMkdir("ux0:data/streamflix-nuvita", 0777);
     sceIoMkdir("ux0:data/streamflix-nuvita/cache", 0777);
     sceIoMkdir("ux0:data/streamflix-nuvita/cache/posters", 0777);
+    sceIoRemove(path);
 
     result = sf_http_get(
         item->poster_url,
