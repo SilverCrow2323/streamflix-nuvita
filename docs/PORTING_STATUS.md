@@ -87,3 +87,9 @@ The upstream audit and native interfaces are committed. The host regression harn
 - [x] VitaSDK build run #17 completed successfully and linked the ELF/SELF outputs: https://github.com/SilverCrow2323/streamflix-nuvita/actions/runs/46716028589
 - [ ] VPK packaging, SFO/icon/LiveArea validation and physical Vita startup remain open.
 - [ ] Provider networking, metadata requests and playback remain unimplemented; planned registry entries are not available providers.
+
+## 2026-12-01 — bounded catalogue output contract
+
+- [x] Add a sentinel-guarded host regression for `sf_catalog_search` with capacity one and multiple possible matches.
+- [x] Verify adjacent bytes remain unchanged and a query at `SF_CATALOG_QUERY_MAX` is handled without an out-of-bounds write.
+- [ ] Keep provider transport, VPK packaging and physical Vita validation open; the host contract does not establish a working streaming client.
