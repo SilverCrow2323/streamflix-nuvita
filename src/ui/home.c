@@ -63,9 +63,16 @@ static SfProviderResult g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
 static SceUID g_search_thread = -1;
 static volatile int g_search_complete;
 static int g_search_running;
+static vita2d_texture *g_poster_textures[3];
+static vita2d_texture *g_detail_texture;
+
 static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
 
 static void sf_catalog_load_discover(int is_tv);
+static void sf_free_list_posters(void);
+static void sf_free_detail_poster(void);
+static void sf_load_list_posters(void);
+static void sf_load_detail_poster(void);
 static void sf_catalog_load_details(void);
 
 static size_t sf_current_list_count(void)
@@ -99,9 +106,54 @@ void sf_home_init(void)
         "Enter a title, then press TRIANGLE to search.");
 }
 
+static void sf_free_list_posters(void)
+{
+    size_t i;
+    for (i = 0; i < 3; ++i) {
+        if (g_poster_textures[i] != NULL) {
+            vita2d_free_texture(g_poster_textures[i]);
+            g_poster_textures[i] = NULL;
+        }
+    }
+}
+
+static void sf_free_detail_poster(void)
+{
+    if (g_detail_texture != NULL) {
+        vita2d_free_texture(g_detail_texture);
+        g_detail_texture = NULL;
+    }
+}
+
+static void sf_load_list_posters(void)
+{
+    char path[128];
+    size_t i;
+
+    sf_free_list_posters();
+    for (i = 0; i < 3; ++i) {
+        snprintf(path, sizeof(path),
+            "ux0:data/streamflix-nuvita/cache/posters/poster_%u.jpg",
+            (unsigned int)i);
+        g_poster_textures[i] = vita2d_load_JPEG_file(path);
+    }
+}
+
+static void sf_load_detail_poster(void)
+{
+    char path[128];
+
+    sf_free_detail_poster();
+    snprintf(path, sizeof(path),
+        "ux0:data/streamflix-nuvita/cache/posters/poster_3.jpg");
+    g_detail_texture = vita2d_load_JPEG_file(path);
+}
+
 static void sf_search_clear_results(void)
 {
     memset(g_search_results, 0, sizeof(g_search_results));
+    sf_free_list_posters();
+    sf_free_detail_poster();
     g_search_count = 0;
     g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
     g_detail_mode = 0;
@@ -196,6 +248,30 @@ static int sf_search_worker(SceSize args, void *argp)
         break;
     }
 
+    if (g_search_result == SF_PROVIDER_OK) {
+        if (g_search_task == SF_TASK_DETAILS_MOVIE ||
+            g_search_task == SF_TASK_DETAILS_TV) {
+            sf_tmdb_clear_poster_slot(3);
+            sf_tmdb_download_poster(&g_detail_item, 3);
+        } else {
+            unsigned int slot;
+            for (slot = 0; slot < 3; ++slot) {
+                if (slot < g_search_count) {
+                    sf_tmdb_download_poster(&g_search_results[slot], slot);
+                } else {
+                    sf_tmdb_clear_poster_slot(slot);
+                }
+            }
+        }
+    } else if (g_search_task == SF_TASK_DETAILS_MOVIE ||
+               g_search_task == SF_TASK_DETAILS_TV) {
+        sf_tmdb_clear_poster_slot(3);
+    } else {
+        sf_tmdb_clear_poster_slot(0);
+        sf_tmdb_clear_poster_slot(1);
+        sf_tmdb_clear_poster_slot(2);
+    }
+
     g_search_complete = 1;
     return sceKernelExitDeleteThread(0);
 }
@@ -217,6 +293,7 @@ static void sf_search_poll(void)
         completed_task == SF_TASK_DETAILS_TV) {
         if (g_search_result == SF_PROVIDER_OK) {
             g_detail_mode = 1;
+            sf_load_detail_poster();
             snprintf(g_search_message, sizeof(g_search_message),
                 "Title details loaded.");
         } else {
@@ -227,6 +304,7 @@ static void sf_search_poll(void)
         return;
     }
 
+    sf_load_list_posters();
     if (g_search_result == SF_PROVIDER_OK && g_search_count == 0) {
         snprintf(g_search_message, sizeof(g_search_message),
             "No results found.");
@@ -315,6 +393,7 @@ static void sf_catalog_load_details(void)
     if (g_selected_card >= g_search_count) {
         return;
     }
+    sf_free_detail_poster();
 
     sf_start_tmdb_task(
         g_search_results[g_selected_card].type == SF_MEDIA_TV_SHOW
@@ -604,7 +683,12 @@ static void sf_draw_catalog_page(void)
             (unsigned int)item->year,
             (unsigned int)(item->rating_tenths / 10),
             (unsigned int)(item->rating_tenths % 10));
-        sf_text(52, y, SF_COLOR_TEXT, 0.66f, line);
+        if (index < 3 && g_poster_textures[index] != NULL) {
+            vita2d_draw_texture_scale(
+                g_poster_textures[index], 46, y - 27, 0.14f, 0.14f
+            );
+        }
+        sf_text(92, y, SF_COLOR_TEXT, 0.66f, line);
     }
 }
 
@@ -675,8 +759,11 @@ static void sf_draw_detail_page(void)
     vita2d_draw_rectangle(34, 218, 892, 190, SF_COLOR_PANEL);
     sf_text(56, 254, SF_COLOR_TEXT, 0.70f, "TRAMA");
     sf_draw_wrapped_text(
-        56, 288, SF_COLOR_MUTED, 0.64f, item->overview, 100, 5
+        56, 288, SF_COLOR_MUTED, 0.64f, item->overview, 76, 5
     );
+    if (g_detail_texture != NULL) {
+        vita2d_draw_texture_scale(g_detail_texture, 790, 230, 0.48f, 0.48f);
+    }
     sf_text(34, 458, SF_COLOR_MUTED, 0.62f,
         "La riproduzione non e ancora collegata. Premi O per tornare ai risultati.");
 }
@@ -795,6 +882,8 @@ void sf_home_shutdown(void)
         sceKernelDelayThread(10000);
     }
     g_search_running = 0;
+    sf_free_list_posters();
+    sf_free_detail_poster();
 
     if (g_font != NULL) {
         vita2d_free_pgf(g_font);
