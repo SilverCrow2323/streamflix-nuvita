@@ -49,5 +49,6 @@ jobs:
         with:
           name: streamflix-nuvita-vita-build
           path: |
-            build/streamflix_nuvita.self
+            build/streamflix_nuvita.vpk
+            build/eboot.bin
             build/streamflix_nuvita.elf
