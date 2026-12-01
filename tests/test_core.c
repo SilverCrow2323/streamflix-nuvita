@@ -125,11 +125,59 @@ static int test_tmdb_movie_parser(void)
     return 0;
 }
 
+
+static int test_tmdb_detail_parser(void)
+{
+    static const char movie_json[] =
+        "{\"id\":550,\"title\":\"Fight Club\","
+        "\"overview\":\"Movie detail overview\","
+        "\"poster_path\":\"/poster.jpg\","
+        "\"backdrop_path\":\"/backdrop.jpg\","
+        "\"release_date\":\"1999-10-15\","
+        "\"runtime\":139,\"vote_average\":8.4}";
+    static const char tv_json[] =
+        "{\"id\":1399,\"name\":\"Game of Thrones\","
+        "\"overview\":\"TV detail overview\","
+        "\"poster_path\":\"/tv-poster.jpg\","
+        "\"backdrop_path\":null,"
+        "\"first_air_date\":\"2011-04-17\","
+        "\"episode_run_time\":[60,58],\"vote_average\":8.3}";
+    SfMediaItem item;
+
+    CHECK(sf_tmdb_parse_movie_details(
+        movie_json, sizeof(movie_json) - 1, &item
+    ) == SF_PROVIDER_OK);
+    CHECK(strcmp(item.id, "550") == 0);
+    CHECK(strcmp(item.title, "Fight Club") == 0);
+    CHECK(item.type == SF_MEDIA_MOVIE);
+    CHECK(item.duration_minutes == 139);
+    CHECK(item.year == 1999);
+    CHECK(item.rating_tenths == 84);
+    CHECK(strcmp(item.backdrop_url,
+        "https://image.tmdb.org/t/p/w780/backdrop.jpg") == 0);
+
+    CHECK(sf_tmdb_parse_tv_details(
+        tv_json, sizeof(tv_json) - 1, &item
+    ) == SF_PROVIDER_OK);
+    CHECK(strcmp(item.id, "1399") == 0);
+    CHECK(strcmp(item.title, "Game of Thrones") == 0);
+    CHECK(item.type == SF_MEDIA_TV_SHOW);
+    CHECK(item.duration_minutes == 60);
+    CHECK(item.year == 2011);
+    CHECK(item.rating_tenths == 83);
+    CHECK(item.backdrop_url[0] == '\0');
+
+    CHECK(sf_tmdb_parse_movie_details("{bad", 4, &item) ==
+        SF_PROVIDER_ERR_PARSE);
+    return 0;
+}
+
 int main(void)
 {
     if (test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
-        test_tmdb_movie_parser() != 0) {
+        test_tmdb_movie_parser() != 0 ||
+        test_tmdb_detail_parser() != 0) {
         return 1;
     }
 
