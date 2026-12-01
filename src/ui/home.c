@@ -806,7 +806,8 @@ static void sf_draw_detail_page(void)
         sf_favorites_contains(item)
             ? "QUADRATO  RIMUOVI DAI PREFERITI"
             : "QUADRATO  AGGIUNGI AI PREFERITI");
-    sf_text(34, 458, SF_COLOR_MUTED, 0.62f,
+    sf_text(56, 458, SF_COLOR_MUTED, 0.55f, g_search_message);
+    sf_text(34, 484, SF_COLOR_MUTED, 0.58f,
         "La riproduzione non e ancora collegata. Premi O per tornare ai risultati.");
 }
 
