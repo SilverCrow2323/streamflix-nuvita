@@ -104,6 +104,18 @@ SfProviderResult sf_http_init(void)
     }
     g_ssl_initialized = 1;
 
+    result = sceHttpsEnableOption(
+        SCE_HTTPS_FLAG_SERVER_VERIFY |
+        SCE_HTTPS_FLAG_CN_CHECK |
+        SCE_HTTPS_FLAG_NOT_AFTER_CHECK |
+        SCE_HTTPS_FLAG_NOT_BEFORE_CHECK |
+        SCE_HTTPS_FLAG_KNOWN_CA_CHECK
+    );
+    if (result < 0) {
+        sf_http_shutdown();
+        return SF_PROVIDER_ERR_NETWORK;
+    }
+
     g_http_ready = 1;
     return SF_PROVIDER_OK;
 }
