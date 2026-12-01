@@ -230,6 +230,9 @@ static void sf_search_poll(void)
     if (g_search_result == SF_PROVIDER_OK && g_search_count == 0) {
         snprintf(g_search_message, sizeof(g_search_message),
             "No results found.");
+    } else if (g_search_result == SF_PROVIDER_OK) {
+        snprintf(g_search_message, sizeof(g_search_message),
+            "%u results loaded.", (unsigned int)g_search_count);
     } else {
         snprintf(g_search_message, sizeof(g_search_message), "%s",
             sf_search_error_text(g_search_result));
@@ -605,15 +608,65 @@ static void sf_draw_catalog_page(void)
     }
 }
 
+
+static void sf_draw_wrapped_text(
+    float x,
+    float y,
+    unsigned int color,
+    float size,
+    const char *source,
+    size_t max_chars,
+    size_t max_lines
+)
+{
+    size_t line_number;
+    const char *cursor = source;
+
+    if (cursor == NULL || cursor[0] == '\\0') {
+        sf_text(x, y, color, size, "Nessuna trama disponibile.");
+        return;
+    }
+
+    for (line_number = 0; line_number < max_lines && cursor[0] != '\\0';
+         ++line_number) {
+        char line[128];
+        size_t remaining = strlen(cursor);
+        size_t length = remaining < max_chars ? remaining : max_chars;
+
+        if (remaining > max_chars) {
+            size_t split = length;
+            while (split > 0 && cursor[split] != ' ') {
+                --split;
+            }
+            if (split > 0) {
+                length = split;
+            }
+        }
+
+        if (length >= sizeof(line)) {
+            length = sizeof(line) - 1;
+        }
+        memcpy(line, cursor, length);
+        line[length] = '\\0';
+        sf_text(x, y + (float)line_number * 27.0f, color, size, line);
+
+        cursor += length;
+        while (*cursor == ' ') {
+            ++cursor;
+        }
+    }
+}
+
 static void sf_draw_detail_page(void)
 {
     char line[128];
     const SfMediaItem *item = &g_detail_item;
 
     sf_text(34, 155, SF_COLOR_TEXT, 1.02f, item->title);
-    snprintf(line, sizeof(line), "%s  /  %u  /  %u min  /  %u.%u/10",
+    snprintf(line, sizeof(line), "%s  /  %u  /  %s %u min  /  %u.%u/10",
         item->type == SF_MEDIA_TV_SHOW ? "SERIE TV" : "FILM",
         (unsigned int)item->year,
+        item->type == SF_MEDIA_TV_SHOW ? "EP" : "RUNTIME",
         (unsigned int)item->duration_minutes,
         (unsigned int)(item->rating_tenths / 10),
         (unsigned int)(item->rating_tenths % 10));
@@ -621,7 +674,9 @@ static void sf_draw_detail_page(void)
 
     vita2d_draw_rectangle(34, 218, 892, 190, SF_COLOR_PANEL);
     sf_text(56, 254, SF_COLOR_TEXT, 0.70f, "TRAMA");
-    sf_text(56, 288, SF_COLOR_MUTED, 0.64f, item->overview);
+    sf_draw_wrapped_text(
+        56, 288, SF_COLOR_MUTED, 0.64f, item->overview, 100, 5
+    );
     sf_text(34, 458, SF_COLOR_MUTED, 0.62f,
         "La riproduzione non e ancora collegata. Premi O per tornare ai risultati.");
 }
