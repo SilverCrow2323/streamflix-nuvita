@@ -60,6 +60,7 @@ int main(void)
     }
 
     assert(sf_provider_registry_count() == 2u);
+    assert(sf_provider_registry_validate() == 1);
     provider = sf_provider_registry_find("tmdb");
     assert(provider != NULL);
     assert(provider->kind == SF_PROVIDER_METADATA);
@@ -67,6 +68,14 @@ int main(void)
     assert(sf_provider_registry_find("pluto-tv-it") != NULL);
     assert(sf_provider_registry_find("missing") == NULL);
     assert(sf_provider_registry_find(NULL) == NULL);
+    assert(sf_provider_registry_find("TMDB") == NULL);
+    assert(sf_provider_registry_find("../tmdb") == NULL);
+    {
+        char long_id[SF_PROVIDER_ID_MAX + 1u];
+        memset(long_id, 'a', sizeof(long_id) - 1u);
+        long_id[sizeof(long_id) - 1u] = '\0';
+        assert(sf_provider_registry_find(long_id) == NULL);
+    }
     assert(sf_provider_registry_get(sf_provider_registry_count()) == NULL);
 
     return 0;
