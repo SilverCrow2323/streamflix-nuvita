@@ -139,6 +139,7 @@ SfProviderResult sf_http_get(
     if (provider_result != SF_PROVIDER_OK) {
         return provider_result;
     }
+    provider_result = SF_PROVIDER_ERR_NETWORK;
 
     template_id = sceHttpCreateTemplate(
         "Streamflix NuVita/0.1",
@@ -153,7 +154,7 @@ SfProviderResult sf_http_get(
         sceHttpSetConnectTimeOut(template_id, 15u * 1000u * 1000u) < 0 ||
         sceHttpSetSendTimeOut(template_id, 20u * 1000u * 1000u) < 0 ||
         sceHttpSetRecvTimeOut(template_id, 20u * 1000u * 1000u) < 0 ||
-        sceHttpSetAutoRedirect(template_id, 1) < 0) {
+        sceHttpSetAutoRedirect(template_id, 0) < 0) {
         goto cleanup;
     }
 
