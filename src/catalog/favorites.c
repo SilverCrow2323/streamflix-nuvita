@@ -10,6 +10,7 @@
 
 #define SF_FAVORITES_PATH "ux0:data/streamflix-nuvita/favorites.json"
 #define SF_FAVORITES_TEMP "ux0:data/streamflix-nuvita/favorites.json.tmp"
+#define SF_FAVORITES_BACKUP "ux0:data/streamflix-nuvita/favorites.json.bak"
 #define SF_FAVORITES_BUFFER (128u * 1024u)
 
 static SfMediaItem g_favorites[SF_FAVORITES_MAX];
@@ -109,11 +110,14 @@ static SfProviderResult sf_favorites_save(void)
         return SF_PROVIDER_ERR_NETWORK;
     }
 
-    sceIoRemove(SF_FAVORITES_PATH);
+    sceIoRemove(SF_FAVORITES_BACKUP);
+    sceIoRename(SF_FAVORITES_PATH, SF_FAVORITES_BACKUP);
     if (sceIoRename(SF_FAVORITES_TEMP, SF_FAVORITES_PATH) < 0) {
+        sceIoRename(SF_FAVORITES_BACKUP, SF_FAVORITES_PATH);
         sceIoRemove(SF_FAVORITES_TEMP);
         return SF_PROVIDER_ERR_NETWORK;
     }
+    sceIoRemove(SF_FAVORITES_BACKUP);
 
     return SF_PROVIDER_OK;
 }
@@ -196,13 +200,22 @@ SfProviderResult sf_favorites_load(void)
             continue;
         }
         if (json_is_integer(year_value)) {
-            item.year = (unsigned short)json_integer_value(year_value);
+            json_int_t year = json_integer_value(year_value);
+            if (year >= 1888 && year <= 2200) {
+                item.year = (unsigned short)year;
+            }
         }
         if (json_is_integer(duration_value)) {
-            item.duration_minutes = (unsigned short)json_integer_value(duration_value);
+            json_int_t duration = json_integer_value(duration_value);
+            if (duration > 0 && duration <= 1000) {
+                item.duration_minutes = (unsigned short)duration;
+            }
         }
         if (json_is_integer(rating_value)) {
-            item.rating_tenths = (unsigned char)json_integer_value(rating_value);
+            json_int_t rating = json_integer_value(rating_value);
+            if (rating >= 0 && rating <= 100) {
+                item.rating_tenths = (unsigned char)rating;
+            }
         }
 
         if (!sf_favorites_contains(&item)) {
@@ -249,13 +262,23 @@ SfProviderResult sf_favorites_toggle(const SfMediaItem *item)
 
     for (i = 0; i < g_favorites_count; ++i) {
         if (sf_favorite_matches(&g_favorites[i], item)) {
+            SfMediaItem removed = g_favorites[i];
+            SfProviderResult result;
+
             if (i + 1 < g_favorites_count) {
                 memmove(&g_favorites[i], &g_favorites[i + 1],
                     (g_favorites_count - i - 1) * sizeof(g_favorites[0]));
             }
             --g_favorites_count;
             memset(&g_favorites[g_favorites_count], 0, sizeof(g_favorites[0]));
-            return sf_favorites_save();
+            result = sf_favorites_save();
+            if (result != SF_PROVIDER_OK) {
+                memmove(&g_favorites[i + 1], &g_favorites[i],
+                    (g_favorites_count - i) * sizeof(g_favorites[0]));
+                g_favorites[i] = removed;
+                ++g_favorites_count;
+            }
+            return result;
         }
     }
 
@@ -264,5 +287,13 @@ SfProviderResult sf_favorites_toggle(const SfMediaItem *item)
     }
 
     g_favorites[g_favorites_count++] = *item;
-    return sf_favorites_save();
+    {
+        SfProviderResult result = sf_favorites_save();
+        if (result != SF_PROVIDER_OK) {
+            --g_favorites_count;
+            memset(&g_favorites[g_favorites_count], 0,
+                sizeof(g_favorites[0]));
+        }
+        return result;
+    }
 }
