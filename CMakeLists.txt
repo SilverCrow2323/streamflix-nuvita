@@ -71,6 +71,8 @@ target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     vita2d
     m
     SceCtrl_stub
+    SceAppMgr_stub
+    SceCommonDialog_stub
     SceDisplay_stub
     SceGxm_stub
     ScePgf_stub
