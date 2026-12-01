@@ -20,6 +20,21 @@ static const SfMediaItem g_placeholder_items[] = {
     }
 };
 
+static int sf_text_fits(const char *value, size_t max_length, int allow_empty)
+{
+    size_t index;
+
+    if (value == NULL) {
+        return 0;
+    }
+    for (index = 0u; index <= max_length; ++index) {
+        if (value[index] == '\0') {
+            return allow_empty || index > 0u;
+        }
+    }
+    return 0;
+}
+
 static unsigned char sf_ascii_lower(unsigned char value)
 {
     if (value >= (unsigned char)'A' && value <= (unsigned char)'Z') {
@@ -70,7 +85,8 @@ const SfMediaItem *sf_catalog_find(const char *provider_id, const char *media_id
 {
     size_t index;
 
-    if (provider_id == NULL || media_id == NULL || media_id[0] == '\0') {
+    if (!sf_text_fits(provider_id, SF_PROVIDER_ID_MAX - 1u, 1) ||
+        !sf_text_fits(media_id, SF_MEDIA_ID_MAX - 1u, 0)) {
         return NULL;
     }
 
@@ -94,7 +110,8 @@ size_t sf_catalog_search(
     size_t index;
     size_t written = 0;
 
-    if (query == NULL || query[0] == '\0' || out_items == NULL || capacity == 0) {
+    if (!sf_text_fits(query, SF_CATALOG_QUERY_MAX, 0) ||
+        out_items == NULL || capacity == 0u) {
         return 0;
     }
 
