@@ -18,7 +18,6 @@ if(SF_BUILD_TESTS)
 
     add_library(streamflix_core STATIC
         src/catalog/catalog.c
-    src/catalog/favorites.c
         src/providers/provider_registry.c
         src/providers/tmdb_parser.c
     )
@@ -79,6 +78,7 @@ add_executable(${PROJECT_NAME}.elf
     src/app.c
     src/ui/home.c
     src/catalog/catalog.c
+    src/catalog/favorites.c
     src/providers/provider_registry.c
     src/providers/tmdb_parser.c
     src/providers/tmdb.c
