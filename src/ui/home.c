@@ -32,7 +32,17 @@ static const char *g_tabs[] = {
 #define SF_SEARCH_TAB 3
 #define SF_PROVIDER_TAB 5
 #define SF_SEARCH_QUERY_MAX 64
-#define SF_SEARCH_RESULT_MAX 12
+#define SF_SEARCH_RESULT_MAX 20
+
+typedef enum {
+    SF_TASK_NONE = 0,
+    SF_TASK_SEARCH_MOVIES,
+    SF_TASK_SEARCH_TV,
+    SF_TASK_DISCOVER_MOVIES,
+    SF_TASK_DISCOVER_TV,
+    SF_TASK_DETAILS_MOVIE,
+    SF_TASK_DETAILS_TV
+} SfTmdbTask;
 
 static const char g_search_keys[4][10] = {
     { 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J' },
@@ -43,20 +53,30 @@ static const char g_search_keys[4][10] = {
 
 static char g_search_query[SF_SEARCH_QUERY_MAX];
 static SfMediaItem g_search_results[SF_SEARCH_RESULT_MAX];
+static SfMediaItem g_detail_item;
 static size_t g_search_count;
 static unsigned int g_keyboard_index;
 static int g_search_tv;
+static int g_detail_mode;
+static SfTmdbTask g_search_task;
 static SfProviderResult g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
 static SceUID g_search_thread = -1;
 static volatile int g_search_complete;
 static int g_search_running;
 static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
 
+static void sf_catalog_load_discover(int is_tv);
+static void sf_catalog_load_details(void);
+
 static size_t sf_current_list_count(void)
 {
-    return g_selected_tab == SF_PROVIDER_TAB
-        ? sf_provider_registry_count()
-        : sf_catalog_count();
+    if (g_selected_tab == SF_PROVIDER_TAB) {
+        return sf_provider_registry_count();
+    }
+    if (g_selected_tab == 1 || g_selected_tab == 2) {
+        return g_search_count;
+    }
+    return sf_catalog_count();
 }
 
 void sf_home_init(void)
@@ -65,12 +85,16 @@ void sf_home_init(void)
     g_selected_tab = 0;
     g_selected_card = 0;
     g_search_query[0] = '\0';
+    memset(g_search_results, 0, sizeof(g_search_results));
+    memset(&g_detail_item, 0, sizeof(g_detail_item));
     g_search_count = 0;
     g_keyboard_index = 0;
     g_search_thread = -1;
     g_search_complete = 0;
     g_search_running = 0;
     g_search_tv = 0;
+    g_detail_mode = 0;
+    g_search_task = SF_TASK_NONE;
     snprintf(g_search_message, sizeof(g_search_message),
         "Enter a title, then press TRIANGLE to search.");
 }
@@ -80,6 +104,7 @@ static void sf_search_clear_results(void)
     memset(g_search_results, 0, sizeof(g_search_results));
     g_search_count = 0;
     g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
+    g_detail_mode = 0;
 }
 
 static void sf_search_add_character(char value)
@@ -121,9 +146,9 @@ static const char *sf_search_error_text(SfProviderResult result)
     case SF_PROVIDER_ERR_CAPACITY:
         return "Result buffer is full. Narrow the search.";
     case SF_PROVIDER_OK:
-        return "Search complete.";
+        return "Request complete.";
     default:
-        return "Search is not available.";
+        return "Request is not available.";
     }
 }
 
@@ -132,16 +157,43 @@ static int sf_search_worker(SceSize args, void *argp)
     (void)args;
     (void)argp;
 
-    if (g_search_tv) {
-        g_search_result = sf_tmdb_search_tv(
-            g_search_query, 1, g_search_results,
-            SF_SEARCH_RESULT_MAX, &g_search_count
-        );
-    } else {
+    switch (g_search_task) {
+    case SF_TASK_SEARCH_MOVIES:
         g_search_result = sf_tmdb_search_movies(
             g_search_query, 1, g_search_results,
             SF_SEARCH_RESULT_MAX, &g_search_count
         );
+        break;
+    case SF_TASK_SEARCH_TV:
+        g_search_result = sf_tmdb_search_tv(
+            g_search_query, 1, g_search_results,
+            SF_SEARCH_RESULT_MAX, &g_search_count
+        );
+        break;
+    case SF_TASK_DISCOVER_MOVIES:
+        g_search_result = sf_tmdb_discover_movies(
+            1, g_search_results, SF_SEARCH_RESULT_MAX, &g_search_count
+        );
+        break;
+    case SF_TASK_DISCOVER_TV:
+        g_search_result = sf_tmdb_discover_tv(
+            1, g_search_results, SF_SEARCH_RESULT_MAX, &g_search_count
+        );
+        break;
+    case SF_TASK_DETAILS_MOVIE:
+        g_search_result = sf_tmdb_get_movie_details(
+            g_search_results[g_selected_card].id, &g_detail_item
+        );
+        break;
+    case SF_TASK_DETAILS_TV:
+        g_search_result = sf_tmdb_get_tv_details(
+            g_search_results[g_selected_card].id, &g_detail_item
+        );
+        break;
+    case SF_TASK_NONE:
+    default:
+        g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
+        break;
     }
 
     g_search_complete = 1;
@@ -150,12 +202,30 @@ static int sf_search_worker(SceSize args, void *argp)
 
 static void sf_search_poll(void)
 {
+    SfTmdbTask completed_task;
+
     if (!g_search_running || !g_search_complete) {
         return;
     }
 
+    completed_task = g_search_task;
     g_search_running = 0;
     g_search_thread = -1;
+    g_search_task = SF_TASK_NONE;
+
+    if (completed_task == SF_TASK_DETAILS_MOVIE ||
+        completed_task == SF_TASK_DETAILS_TV) {
+        if (g_search_result == SF_PROVIDER_OK) {
+            g_detail_mode = 1;
+            snprintf(g_search_message, sizeof(g_search_message),
+                "Title details loaded.");
+        } else {
+            g_detail_mode = 0;
+            snprintf(g_search_message, sizeof(g_search_message), "%s",
+                sf_search_error_text(g_search_result));
+        }
+        return;
+    }
 
     if (g_search_result == SF_PROVIDER_OK && g_search_count == 0) {
         snprintf(g_search_message, sizeof(g_search_message),
@@ -164,30 +234,28 @@ static void sf_search_poll(void)
         snprintf(g_search_message, sizeof(g_search_message), "%s",
             sf_search_error_text(g_search_result));
     }
+
+    if (g_search_count > 0 && g_selected_card >= g_search_count) {
+        g_selected_card = (unsigned int)(g_search_count - 1);
+    }
 }
 
-static void sf_search_execute(void)
+static void sf_start_tmdb_task(SfTmdbTask task, const char *message)
 {
     int result;
 
     if (g_search_running) {
         return;
     }
-    if (g_search_query[0] == '\0') {
-        snprintf(g_search_message, sizeof(g_search_message),
-            "Enter a title before searching.");
-        return;
-    }
 
-    sf_search_clear_results();
+    g_search_task = task;
     g_search_result = SF_PROVIDER_ERR_NETWORK;
     g_search_complete = 0;
     g_search_running = 1;
-    snprintf(g_search_message, sizeof(g_search_message),
-        "Searching TMDb... please wait.");
+    snprintf(g_search_message, sizeof(g_search_message), "%s", message);
 
     g_search_thread = sceKernelCreateThread(
-        "sf_tmdb_search",
+        "sf_tmdb_request",
         sf_search_worker,
         0x10000100,
         0x10000,
@@ -197,8 +265,9 @@ static void sf_search_execute(void)
     );
     if (g_search_thread < 0) {
         g_search_running = 0;
+        g_search_task = SF_TASK_NONE;
         snprintf(g_search_message, sizeof(g_search_message),
-            "Could not create search worker thread.");
+            "Could not create TMDb worker thread.");
         return;
     }
 
@@ -207,8 +276,63 @@ static void sf_search_execute(void)
         sceKernelDeleteThread(g_search_thread);
         g_search_thread = -1;
         g_search_running = 0;
+        g_search_task = SF_TASK_NONE;
         snprintf(g_search_message, sizeof(g_search_message),
-            "Could not start search worker thread.");
+            "Could not start TMDb worker thread.");
+    }
+}
+
+static void sf_search_execute(void)
+{
+    if (g_search_query[0] == '\0') {
+        snprintf(g_search_message, sizeof(g_search_message),
+            "Enter a title before searching.");
+        return;
+    }
+
+    sf_search_clear_results();
+    sf_start_tmdb_task(
+        g_search_tv ? SF_TASK_SEARCH_TV : SF_TASK_SEARCH_MOVIES,
+        "Searching TMDb... please wait."
+    );
+}
+
+static void sf_catalog_load_discover(int is_tv)
+{
+    sf_search_clear_results();
+    g_selected_card = 0;
+    sf_start_tmdb_task(
+        is_tv ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES,
+        is_tv ? "Loading TV catalogue..." : "Loading movie catalogue..."
+    );
+}
+
+static void sf_catalog_load_details(void)
+{
+    if (g_selected_card >= g_search_count) {
+        return;
+    }
+
+    sf_start_tmdb_task(
+        g_search_results[g_selected_card].type == SF_MEDIA_TV_SHOW
+            ? SF_TASK_DETAILS_TV : SF_TASK_DETAILS_MOVIE,
+        "Loading title details..."
+    );
+}
+
+static void sf_on_tab_changed(void)
+{
+    g_selected_card = 0;
+    g_detail_mode = 0;
+
+    if (g_selected_tab == 1) {
+        sf_catalog_load_discover(0);
+    } else if (g_selected_tab == 2) {
+        sf_catalog_load_discover(1);
+    } else if (g_selected_tab == SF_SEARCH_TAB) {
+        sf_search_clear_results();
+        snprintf(g_search_message, sizeof(g_search_message),
+            "Enter a title, then press TRIANGLE to search.");
     }
 }
 
@@ -232,12 +356,12 @@ void sf_home_update(const SceCtrlData *pad)
     if (g_selected_tab == SF_SEARCH_TAB) {
         if ((pressed & SCE_CTRL_L2) && g_selected_tab > 0) {
             g_selected_tab--;
-            g_selected_card = 0;
+            sf_on_tab_changed();
             return;
         }
         if ((pressed & SCE_CTRL_R2) && g_selected_tab + 1 < SF_TAB_COUNT) {
             g_selected_tab++;
-            g_selected_card = 0;
+            sf_on_tab_changed();
             return;
         }
 
@@ -279,13 +403,58 @@ void sf_home_update(const SceCtrlData *pad)
         return;
     }
 
+    if (g_selected_tab == 1 || g_selected_tab == 2) {
+        if (g_detail_mode) {
+            if (pressed & SCE_CTRL_CIRCLE) {
+                g_detail_mode = 0;
+                return;
+            }
+            if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
+                g_selected_tab--;
+                sf_on_tab_changed();
+                return;
+            }
+            if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
+                g_selected_tab++;
+                sf_on_tab_changed();
+                return;
+            }
+            return;
+        }
+
+        if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
+            g_selected_tab--;
+            sf_on_tab_changed();
+            return;
+        }
+        if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
+            g_selected_tab++;
+            sf_on_tab_changed();
+            return;
+        }
+        if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) {
+            g_selected_card--;
+        }
+        if ((pressed & SCE_CTRL_DOWN) &&
+            g_selected_card + 1 < sf_current_list_count()) {
+            g_selected_card++;
+        }
+        if (pressed & SCE_CTRL_TRIANGLE) {
+            sf_catalog_load_discover(g_selected_tab == 2);
+        }
+        if (pressed & SCE_CTRL_CROSS) {
+            sf_catalog_load_details();
+        }
+        return;
+    }
+
     if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
         g_selected_tab--;
-        g_selected_card = 0;
+        sf_on_tab_changed();
     }
     if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
         g_selected_tab++;
-        g_selected_card = 0;
+        sf_on_tab_changed();
     }
     if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) {
         g_selected_card--;
@@ -402,18 +571,67 @@ static void sf_draw_home_placeholder(void)
         "UI nativa inizializzata. Provider, catalogo remoto e player sono i prossimi moduli.");
 }
 
+static void sf_draw_catalog_page(void)
+{
+    char line[160];
+    size_t start = g_selected_card >= 6 ? g_selected_card - 5 : 0;
+    const char *title = g_selected_tab == 1 ? "FILM / POPOLARI" : "SERIE TV / POPOLARI";
+
+    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, title);
+    sf_text(34, 181, SF_COLOR_WARNING, 0.62f, g_search_message);
+
+    if (g_search_count == 0) {
+        sf_text(34, 235, SF_COLOR_MUTED, 0.74f,
+            "Nessun risultato. Controlla il token TMDb o aggiorna il catalogo.");
+    }
+
+    for (size_t row = 0; row < 6 && start + row < g_search_count; ++row) {
+        size_t index = start + row;
+        const SfMediaItem *item = &g_search_results[index];
+        float y = 220.0f + (float)row * 42.0f;
+
+        if (index == g_selected_card) {
+            vita2d_draw_rectangle(34, y - 25, 892, 34, SF_COLOR_PANEL_2);
+            vita2d_draw_rectangle(34, y - 25, 4, 34, SF_COLOR_ACCENT);
+        }
+
+        snprintf(line, sizeof(line), "%02u  %s  (%u)  %u.%u/10",
+            (unsigned int)(index + 1),
+            item->title,
+            (unsigned int)item->year,
+            (unsigned int)(item->rating_tenths / 10),
+            (unsigned int)(item->rating_tenths % 10));
+        sf_text(52, y, SF_COLOR_TEXT, 0.66f, line);
+    }
+}
+
+static void sf_draw_detail_page(void)
+{
+    char line[128];
+    const SfMediaItem *item = &g_detail_item;
+
+    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, item->title);
+    snprintf(line, sizeof(line), "%s  /  %u  /  %u min  /  %u.%u/10",
+        item->type == SF_MEDIA_TV_SHOW ? "SERIE TV" : "FILM",
+        (unsigned int)item->year,
+        (unsigned int)item->duration_minutes,
+        (unsigned int)(item->rating_tenths / 10),
+        (unsigned int)(item->rating_tenths % 10));
+    sf_text(34, 190, SF_COLOR_WARNING, 0.68f, line);
+
+    vita2d_draw_rectangle(34, 218, 892, 190, SF_COLOR_PANEL);
+    sf_text(56, 254, SF_COLOR_TEXT, 0.70f, "TRAMA");
+    sf_text(56, 288, SF_COLOR_MUTED, 0.64f, item->overview);
+    sf_text(34, 458, SF_COLOR_MUTED, 0.62f,
+        "La riproduzione non e ancora collegata. Premi O per tornare ai risultati.");
+}
+
 static void sf_draw_placeholder_page(void)
 {
     const char *title = "IN SVILUPPO";
     const char *description = "Questa sezione verra collegata al catalogo remoto.";
 
-    if (g_selected_tab == 1) {
-        title = "FILM";
-        description = "La navigazione per categorie e i dettagli dei film sono in lavorazione.";
-    } else if (g_selected_tab == 2) {
-        title = "SERIE TV";
-        description = "Serie, stagioni ed episodi verranno collegati al catalogo TMDb.";
-    } else if (g_selected_tab == 4) {
+    if (g_selected_tab == 4) {
         title = "PREFERITI";
         description = "La persistenza locale dei preferiti non e ancora implementata.";
     }
@@ -494,6 +712,12 @@ void sf_home_draw(void)
         sf_draw_search();
     } else if (g_selected_tab == 0) {
         sf_draw_home_placeholder();
+    } else if (g_selected_tab == 1 || g_selected_tab == 2) {
+        if (g_detail_mode) {
+            sf_draw_detail_page();
+        } else {
+            sf_draw_catalog_page();
+        }
     } else {
         sf_draw_placeholder_page();
     }
@@ -501,6 +725,9 @@ void sf_home_draw(void)
     if (g_selected_tab == SF_SEARCH_TAB) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             "X INSERISCI  O BACKSPACE  QUADRATO PULISCI  TRIANGOLO CERCA  L1 FILM/TV  L2/R2 TAB");
+    } else if (g_selected_tab == 1 || g_selected_tab == 2) {
+        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
+            "D-PAD SELEZIONA  X DETTAGLI  TRIANGOLO AGGIORNA  O INDIETRO  START ESCI");
     } else {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             "D-PAD NAVIGA       START ESCI");
