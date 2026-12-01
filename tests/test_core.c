@@ -98,6 +98,25 @@ static int test_tmdb_movie_parser(void)
     CHECK(result == SF_PROVIDER_ERR_CAPACITY);
     CHECK(written == 1);
 
+    static const char tv_response[] =
+        "{\"page\":1,\"results\":["
+        "{\"id\":1399,\"name\":\"Game of Thrones\","
+        "\"overview\":\"A TV synopsis\",\"poster_path\":\"/tv.jpg\","
+        "\"first_air_date\":\"2011-04-17\",\"vote_average\":8.3}"
+        "],\"total_pages\":1}";
+    SfMediaItem tv_item;
+    written = 0;
+    result = sf_tmdb_parse_tv_search(
+        tv_response, sizeof(tv_response) - 1, &tv_item, 1, &written
+    );
+    CHECK(result == SF_PROVIDER_OK);
+    CHECK(written == 1);
+    CHECK(strcmp(tv_item.id, "1399") == 0);
+    CHECK(strcmp(tv_item.title, "Game of Thrones") == 0);
+    CHECK(tv_item.type == SF_MEDIA_TV_SHOW);
+    CHECK(tv_item.year == 2011);
+    CHECK(tv_item.rating_tenths == 83);
+
     written = 0;
     result = sf_tmdb_parse_movie_search("{bad json", 9, items, 2, &written);
     CHECK(result == SF_PROVIDER_ERR_PARSE);
