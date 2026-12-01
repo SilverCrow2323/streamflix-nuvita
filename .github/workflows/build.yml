@@ -41,6 +41,17 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
 
+      - name: Inspect VitaSDK graphics stubs
+        run: |
+          for pattern in '*AppMgr*stub*.a' '*DriverUser*stub*.a' '*CommonDialog*stub*.a' '*SharedFb*stub*.a'; do
+            for library in "$VITASDK"/arm-vita-eabi/lib/$pattern; do
+              [ -f "$library" ] || continue
+              echo "=== $library ==="
+              "$VITASDK/bin/arm-vita-eabi-nm" -g --defined-only "$library" 2>/dev/null |
+                grep -E 'sceSharedFb|sceAppMgrGetBudgetInfo|sceCommonDialogUpdate' || true
+            done
+          done
+
       - name: Build Vita executable
         run: cmake --build build --parallel
 
