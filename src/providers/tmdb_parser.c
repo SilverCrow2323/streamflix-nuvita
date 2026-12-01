@@ -11,12 +11,10 @@ static void sf_copy_text(char *destination, size_t capacity, const char *source)
     if (capacity == 0) {
         return;
     }
-
     if (source == NULL) {
         destination[0] = '\0';
         return;
     }
-
     snprintf(destination, capacity, "%s", source);
 }
 
@@ -28,27 +26,27 @@ static unsigned short sf_parse_year(const char *date)
     if (date == NULL || strlen(date) < 4) {
         return 0;
     }
-
     for (i = 0; i < 4; ++i) {
         if (!isdigit((unsigned char)date[i])) {
             return 0;
         }
         year = year * 10u + (unsigned int)(date[i] - '0');
     }
-
     if (year < 1888 || year > 2200) {
         return 0;
     }
-
     return (unsigned short)year;
 }
 
-SfProviderResult sf_tmdb_parse_movie_search(
+static SfProviderResult sf_tmdb_parse_search(
     const char *json_data,
     size_t json_size,
     SfMediaItem *items,
     size_t capacity,
-    size_t *written
+    size_t *written,
+    const char *title_key,
+    const char *date_key,
+    SfMediaType media_type
 )
 {
     json_error_t error;
@@ -102,11 +100,10 @@ SfProviderResult sf_tmdb_parse_movie_search(
         }
 
         id_value = json_object_get(entry, "id");
-        title_value = json_object_get(entry, "title");
+        title_value = json_object_get(entry, title_key);
         if (!json_is_integer(id_value) || !json_is_string(title_value)) {
             continue;
         }
-
         if (count >= capacity) {
             *written = count;
             json_decref(root);
@@ -121,7 +118,7 @@ SfProviderResult sf_tmdb_parse_movie_search(
         title = json_string_value(title_value);
         overview_value = json_object_get(entry, "overview");
         poster_value = json_object_get(entry, "poster_path");
-        date_value = json_object_get(entry, "release_date");
+        date_value = json_object_get(entry, date_key);
         rating_value = json_object_get(entry, "vote_average");
 
         overview = json_is_string(overview_value)
@@ -133,7 +130,6 @@ SfProviderResult sf_tmdb_parse_movie_search(
 
         item = &items[count];
         memset(item, 0, sizeof(*item));
-
         snprintf(item->id, sizeof(item->id), "%lld", (long long)media_id);
         sf_copy_text(item->provider_id, sizeof(item->provider_id), "tmdb");
         sf_copy_text(item->title, sizeof(item->title), title);
@@ -150,7 +146,7 @@ SfProviderResult sf_tmdb_parse_movie_search(
         }
 
         item->year = sf_parse_year(release_date);
-        item->type = SF_MEDIA_MOVIE;
+        item->type = media_type;
 
         if (json_is_number(rating_value)) {
             rating = json_number_value(rating_value);
@@ -161,11 +157,38 @@ SfProviderResult sf_tmdb_parse_movie_search(
             }
             item->rating_tenths = (unsigned char)(rating * 10.0 + 0.5);
         }
-
         ++count;
     }
 
     *written = count;
     json_decref(root);
     return SF_PROVIDER_OK;
+}
+
+SfProviderResult sf_tmdb_parse_movie_search(
+    const char *json_data,
+    size_t json_size,
+    SfMediaItem *items,
+    size_t capacity,
+    size_t *written
+)
+{
+    return sf_tmdb_parse_search(
+        json_data, json_size, items, capacity, written,
+        "title", "release_date", SF_MEDIA_MOVIE
+    );
+}
+
+SfProviderResult sf_tmdb_parse_tv_search(
+    const char *json_data,
+    size_t json_size,
+    SfMediaItem *items,
+    size_t capacity,
+    size_t *written
+)
+{
+    return sf_tmdb_parse_search(
+        json_data, json_size, items, capacity, written,
+        "name", "first_air_date", SF_MEDIA_TV_SHOW
+    );
 }
