@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include <psp2/ctrl.h>
+#include <psp2/kernel/threadmgr.h>
 #include <vita2d.h>
 
 #include "streamflix/app.h"
@@ -62,6 +63,9 @@ void sf_home_init(void)
     g_search_query[0] = '\0';
     g_search_count = 0;
     g_keyboard_index = 0;
+    g_search_thread = -1;
+    g_search_complete = 0;
+    g_search_running = 0;
     g_search_tv = 0;
     snprintf(g_search_message, sizeof(g_search_message),
         "Enter a title, then press TRIANGLE to search.");
@@ -119,10 +123,52 @@ static const char *sf_search_error_text(SfProviderResult result)
     }
 }
 
+static int sf_search_worker(SceSize args, void *argp)
+{
+    (void)args;
+    (void)argp;
+
+    if (g_search_tv) {
+        g_search_result = sf_tmdb_search_tv(
+            g_search_query, 1, g_search_results,
+            SF_SEARCH_RESULT_MAX, &g_search_count
+        );
+    } else {
+        g_search_result = sf_tmdb_search_movies(
+            g_search_query, 1, g_search_results,
+            SF_SEARCH_RESULT_MAX, &g_search_count
+        );
+    }
+
+    g_search_complete = 1;
+    return sceKernelExitDeleteThread(0);
+}
+
+static void sf_search_poll(void)
+{
+    if (!g_search_running || !g_search_complete) {
+        return;
+    }
+
+    g_search_running = 0;
+    g_search_thread = -1;
+
+    if (g_search_result == SF_PROVIDER_OK && g_search_count == 0) {
+        snprintf(g_search_message, sizeof(g_search_message),
+            "No results found.");
+    } else {
+        snprintf(g_search_message, sizeof(g_search_message), "%s",
+            sf_search_error_text(g_search_result));
+    }
+}
+
 static void sf_search_execute(void)
 {
-    SfProviderResult result;
+    int result;
 
+    if (g_search_running) {
+        return;
+    }
     if (g_search_query[0] == '\0') {
         snprintf(g_search_message, sizeof(g_search_message),
             "Enter a title before searching.");
@@ -130,25 +176,35 @@ static void sf_search_execute(void)
     }
 
     sf_search_clear_results();
+    g_search_result = SF_PROVIDER_ERR_NETWORK;
+    g_search_complete = 0;
+    g_search_running = 1;
+    snprintf(g_search_message, sizeof(g_search_message),
+        "Searching TMDb... please wait.");
 
-    if (g_search_tv) {
-        result = sf_tmdb_search_tv(
-            g_search_query, 1, g_search_results,
-            SF_SEARCH_RESULT_MAX, &g_search_count
-        );
-    } else {
-        result = sf_tmdb_search_movies(
-            g_search_query, 1, g_search_results,
-            SF_SEARCH_RESULT_MAX, &g_search_count
-        );
+    g_search_thread = sceKernelCreateThread(
+        "sf_tmdb_search",
+        sf_search_worker,
+        0x10000100,
+        0x10000,
+        0,
+        0,
+        NULL
+    );
+    if (g_search_thread < 0) {
+        g_search_running = 0;
+        snprintf(g_search_message, sizeof(g_search_message),
+            "Could not create search worker thread.");
+        return;
     }
 
-    if (result == SF_PROVIDER_OK && g_search_count == 0) {
+    result = sceKernelStartThread(g_search_thread, 0, NULL);
+    if (result < 0) {
+        sceKernelDeleteThread(g_search_thread);
+        g_search_thread = -1;
+        g_search_running = 0;
         snprintf(g_search_message, sizeof(g_search_message),
-            "No results found.");
-    } else {
-        snprintf(g_search_message, sizeof(g_search_message), "%s",
-            sf_search_error_text(result));
+            "Could not start search worker thread.");
     }
 }
 
@@ -158,6 +214,11 @@ void sf_home_update(const SceCtrlData *pad)
     unsigned int pressed;
 
     if (pad == NULL) {
+        return;
+    }
+
+    sf_search_poll();
+    if (g_search_running) {
         return;
     }
 
@@ -444,6 +505,11 @@ void sf_home_draw(void)
 
 void sf_home_shutdown(void)
 {
+    while (g_search_running && !g_search_complete) {
+        sceKernelDelayThread(10000);
+    }
+    g_search_running = 0;
+
     if (g_font != NULL) {
         vita2d_free_pgf(g_font);
         g_font = NULL;
