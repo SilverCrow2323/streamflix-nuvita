@@ -3,6 +3,7 @@
 
 #include "streamflix/app.h"
 #include "streamflix/home.h"
+#include "streamflix/favorites.h"
 #include "streamflix/tmdb.h"
 
 static int g_should_exit;
@@ -12,6 +13,7 @@ void app_init(void)
     g_should_exit = 0;
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
     sceSysmoduleLoadModule(SCE_SYSMODULE_PGF);
+    sf_favorites_load();
     sf_home_init();
 }
 
