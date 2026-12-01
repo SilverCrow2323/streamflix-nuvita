@@ -15,14 +15,16 @@ Last updated: 2026-12-01
 
 ## Milestone 1 — upstream parity audit and native contracts
 
-- [x] Import the original Android source into `streamflix-reborn-android/` on the `import-originals` branch.
+- [x] Import the original Android source into streamflix-reborn-android/ on the import-originals branch.
 - [x] Inventory the Android TV/mobile split, screens, data model, persistence and playback stack.
 - [x] Record the upstream provider contract and extractor separation.
 - [x] Add a normalized native media model.
 - [x] Add provider descriptors, capability flags, statuses and bounded adapter callbacks.
 - [x] Add a research-only provider registry for TMDb metadata and Pluto TV Italia live-TV investigation.
 - [x] Document unsupported Android-specific and browser-dependent components.
-- [ ] Verify the new C modules with VitaSDK compiler and tests.
+- [x] Add bounded catalogue lookup and ASCII case-insensitive search over the current in-memory records.
+- [x] Add a host regression harness for catalogue and provider registry contracts.
+- [ ] Verify the full application with the VitaSDK compiler and libraries.
 
 ## Milestone 2 — native catalogue and first verified source
 
@@ -50,8 +52,8 @@ Last updated: 2026-12-01
 - HLS is not confirmed by the current public VitaMediaDeck Jellyfin feature set.
 - DRM-protected media and access-control bypasses are out of scope.
 - Provider markup and availability can change without notice.
-- The imported Android Gradle configuration expects a local `local.properties` file; API keys and private values must remain local and must not be committed.
+- The imported Android Gradle configuration expects a local local.properties file; API keys and private values must remain local and must not be committed.
 
 ## Verification record
 
-The upstream audit and native interfaces are committed. No VitaSDK build or physical-device test has been performed by this milestone. Provider registry entries are metadata only; no provider adapter or network transport is active.
+The upstream audit and native interfaces are committed. The host regression harness checks only the platform-independent catalogue and provider registry. No full VitaSDK build or physical-device test is claimed by this branch. Provider registry entries remain metadata only; no provider adapter or network transport is active.

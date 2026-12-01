@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "streamflix/catalog.h"
 
 static const SfMediaItem g_placeholder_items[] = {
@@ -18,6 +20,38 @@ static const SfMediaItem g_placeholder_items[] = {
     }
 };
 
+static unsigned char sf_ascii_lower(unsigned char value)
+{
+    if (value >= (unsigned char)'A' && value <= (unsigned char)'Z') {
+        return (unsigned char)(value + ((unsigned char)'a' - (unsigned char)'A'));
+    }
+    return value;
+}
+
+static int sf_contains_ascii_case_insensitive(const char *text, const char *query)
+{
+    const char *candidate;
+
+    if (text == NULL || query == NULL || query[0] == '\0') {
+        return 0;
+    }
+
+    for (candidate = text; *candidate != '\0'; ++candidate) {
+        size_t offset = 0;
+        while (query[offset] != '\0' &&
+               candidate[offset] != '\0' &&
+               sf_ascii_lower((unsigned char)candidate[offset]) ==
+                   sf_ascii_lower((unsigned char)query[offset])) {
+            ++offset;
+        }
+        if (query[offset] == '\0') {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
 size_t sf_catalog_count(void)
 {
     return sizeof(g_placeholder_items) / sizeof(g_placeholder_items[0]);
@@ -30,4 +64,50 @@ const SfMediaItem *sf_catalog_get(size_t index)
     }
 
     return &g_placeholder_items[index];
+}
+
+const SfMediaItem *sf_catalog_find(const char *provider_id, const char *media_id)
+{
+    size_t index;
+
+    if (provider_id == NULL || media_id == NULL || media_id[0] == '\0') {
+        return NULL;
+    }
+
+    for (index = 0; index < sf_catalog_count(); ++index) {
+        const SfMediaItem *item = &g_placeholder_items[index];
+        if (strcmp(item->provider_id, provider_id) == 0 &&
+            strcmp(item->id, media_id) == 0) {
+            return item;
+        }
+    }
+
+    return NULL;
+}
+
+size_t sf_catalog_search(
+    const char *query,
+    SfMediaItem *out_items,
+    size_t capacity
+)
+{
+    size_t index;
+    size_t written = 0;
+
+    if (query == NULL || query[0] == '\0' || out_items == NULL || capacity == 0) {
+        return 0;
+    }
+
+    for (index = 0; index < sf_catalog_count() && written < capacity; ++index) {
+        const SfMediaItem *item = &g_placeholder_items[index];
+        if (sf_contains_ascii_case_insensitive(item->id, query) ||
+            sf_contains_ascii_case_insensitive(item->provider_id, query) ||
+            sf_contains_ascii_case_insensitive(item->title, query) ||
+            sf_contains_ascii_case_insensitive(item->overview, query)) {
+            out_items[written] = *item;
+            ++written;
+        }
+    }
+
+    return written;
 }
