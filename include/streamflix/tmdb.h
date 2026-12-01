@@ -6,38 +6,44 @@
 #include "streamflix/media.h"
 #include "streamflix/provider.h"
 
-/* Parse TMDb v3 search responses into bounded native media records. */
+/* Parse TMDb v3 search/discover responses into bounded native media records. */
 SfProviderResult sf_tmdb_parse_movie_search(
-    const char *json_data,
-    size_t json_size,
-    SfMediaItem *items,
-    size_t capacity,
-    size_t *written
+    const char *json_data, size_t json_size,
+    SfMediaItem *items, size_t capacity, size_t *written
+);
+SfProviderResult sf_tmdb_parse_tv_search(
+    const char *json_data, size_t json_size,
+    SfMediaItem *items, size_t capacity, size_t *written
 );
 
-SfProviderResult sf_tmdb_parse_tv_search(
-    const char *json_data,
-    size_t json_size,
-    SfMediaItem *items,
-    size_t capacity,
-    size_t *written
+/* Parse single movie / TV detail responses. */
+SfProviderResult sf_tmdb_parse_movie_details(
+    const char *json_data, size_t json_size, SfMediaItem *item
+);
+SfProviderResult sf_tmdb_parse_tv_details(
+    const char *json_data, size_t json_size, SfMediaItem *item
 );
 
 /* Uses ux0:data/streamflix-nuvita/tmdb.token; never logs or persists the token. */
 SfProviderResult sf_tmdb_search_movies(
-    const char *query,
-    unsigned int page,
-    SfMediaItem *items,
-    size_t capacity,
-    size_t *written
+    const char *query, unsigned int page,
+    SfMediaItem *items, size_t capacity, size_t *written
 );
-
 SfProviderResult sf_tmdb_search_tv(
-    const char *query,
-    unsigned int page,
-    SfMediaItem *items,
-    size_t capacity,
-    size_t *written
+    const char *query, unsigned int page,
+    SfMediaItem *items, size_t capacity, size_t *written
+);
+SfProviderResult sf_tmdb_discover_movies(
+    unsigned int page, SfMediaItem *items, size_t capacity, size_t *written
+);
+SfProviderResult sf_tmdb_discover_tv(
+    unsigned int page, SfMediaItem *items, size_t capacity, size_t *written
+);
+SfProviderResult sf_tmdb_get_movie_details(
+    const char *media_id, SfMediaItem *item
+);
+SfProviderResult sf_tmdb_get_tv_details(
+    const char *media_id, SfMediaItem *item
 );
 
 void sf_tmdb_shutdown(void);
