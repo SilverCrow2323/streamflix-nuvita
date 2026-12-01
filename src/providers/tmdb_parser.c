@@ -1,0 +1,171 @@
+#include <ctype.h>
+#include <stdio.h>
+#include <string.h>
+
+#include <jansson.h>
+
+#include "streamflix/tmdb.h"
+
+static void sf_copy_text(char *destination, size_t capacity, const char *source)
+{
+    if (capacity == 0) {
+        return;
+    }
+
+    if (source == NULL) {
+        destination[0] = '\0';
+        return;
+    }
+
+    snprintf(destination, capacity, "%s", source);
+}
+
+static unsigned short sf_parse_year(const char *date)
+{
+    unsigned int year = 0;
+    size_t i;
+
+    if (date == NULL || strlen(date) < 4) {
+        return 0;
+    }
+
+    for (i = 0; i < 4; ++i) {
+        if (!isdigit((unsigned char)date[i])) {
+            return 0;
+        }
+        year = year * 10u + (unsigned int)(date[i] - '0');
+    }
+
+    if (year < 1888 || year > 2200) {
+        return 0;
+    }
+
+    return (unsigned short)year;
+}
+
+SfProviderResult sf_tmdb_parse_movie_search(
+    const char *json_data,
+    size_t json_size,
+    SfMediaItem *items,
+    size_t capacity,
+    size_t *written
+)
+{
+    json_error_t error;
+    json_t *root;
+    json_t *results;
+    size_t index;
+    size_t count = 0;
+
+    if (written == NULL) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+    *written = 0;
+
+    if (json_data == NULL || json_size == 0 ||
+        (items == NULL && capacity != 0)) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    root = json_loadb(json_data, json_size, JSON_REJECT_DUPLICATES, &error);
+    if (!json_is_object(root)) {
+        if (root != NULL) {
+            json_decref(root);
+        }
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    results = json_object_get(root, "results");
+    if (!json_is_array(results)) {
+        json_decref(root);
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    for (index = 0; index < json_array_size(results); ++index) {
+        json_t *entry = json_array_get(results, index);
+        json_t *id_value;
+        json_t *title_value;
+        json_t *overview_value;
+        json_t *poster_value;
+        json_t *date_value;
+        json_t *rating_value;
+        const char *title;
+        const char *overview;
+        const char *poster;
+        const char *release_date;
+        json_int_t media_id;
+        double rating;
+        SfMediaItem *item;
+
+        if (!json_is_object(entry)) {
+            continue;
+        }
+
+        id_value = json_object_get(entry, "id");
+        title_value = json_object_get(entry, "title");
+        if (!json_is_integer(id_value) || !json_is_string(title_value)) {
+            continue;
+        }
+
+        if (count >= capacity) {
+            *written = count;
+            json_decref(root);
+            return SF_PROVIDER_ERR_CAPACITY;
+        }
+
+        media_id = json_integer_value(id_value);
+        if (media_id <= 0) {
+            continue;
+        }
+
+        title = json_string_value(title_value);
+        overview_value = json_object_get(entry, "overview");
+        poster_value = json_object_get(entry, "poster_path");
+        date_value = json_object_get(entry, "release_date");
+        rating_value = json_object_get(entry, "vote_average");
+
+        overview = json_is_string(overview_value)
+            ? json_string_value(overview_value) : NULL;
+        poster = json_is_string(poster_value)
+            ? json_string_value(poster_value) : NULL;
+        release_date = json_is_string(date_value)
+            ? json_string_value(date_value) : NULL;
+
+        item = &items[count];
+        memset(item, 0, sizeof(*item));
+
+        snprintf(item->id, sizeof(item->id), "%lld", (long long)media_id);
+        sf_copy_text(item->provider_id, sizeof(item->provider_id), "tmdb");
+        sf_copy_text(item->title, sizeof(item->title), title);
+        sf_copy_text(item->overview, sizeof(item->overview), overview);
+
+        if (poster != NULL && poster[0] != '\0') {
+            snprintf(
+                item->poster_url,
+                sizeof(item->poster_url),
+                "https://image.tmdb.org/t/p/w342%s%s",
+                poster[0] == '/' ? "" : "/",
+                poster
+            );
+        }
+
+        item->year = sf_parse_year(release_date);
+        item->type = SF_MEDIA_MOVIE;
+
+        if (json_is_number(rating_value)) {
+            rating = json_number_value(rating_value);
+            if (rating < 0.0) {
+                rating = 0.0;
+            } else if (rating > 10.0) {
+                rating = 10.0;
+            }
+            item->rating_tenths = (unsigned char)(rating * 10.0 + 0.5);
+        }
+
+        ++count;
+    }
+
+    *written = count;
+    json_decref(root);
+    return SF_PROVIDER_OK;
+}
