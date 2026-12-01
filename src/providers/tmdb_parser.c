@@ -330,3 +330,186 @@ SfProviderResult sf_tmdb_parse_tv_details(
         "name", "first_air_date", SF_MEDIA_TV_SHOW
     );
 }
+
+SfProviderResult sf_tmdb_parse_tv_seasons(
+    const char *json_data, size_t json_size,
+    SfSeason *seasons, size_t capacity, size_t *written
+)
+{
+    json_error_t error;
+    json_t *root;
+    json_t *array;
+    size_t i;
+    size_t count = 0;
+
+    if (written == NULL) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+    *written = 0;
+    if (json_data == NULL || json_size == 0 ||
+        (seasons == NULL && capacity != 0)) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    root = json_loadb(json_data, json_size, JSON_REJECT_DUPLICATES, &error);
+    if (!json_is_object(root)) {
+        if (root != NULL) json_decref(root);
+        return SF_PROVIDER_ERR_PARSE;
+    }
+    array = json_object_get(root, "seasons");
+    if (!json_is_array(array)) {
+        json_decref(root);
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    for (i = 0; i < json_array_size(array); ++i) {
+        json_t *entry = json_array_get(array, i);
+        json_t *number = json_object_get(entry, "season_number");
+        json_t *name = json_object_get(entry, "name");
+        json_t *overview = json_object_get(entry, "overview");
+        json_t *poster = json_object_get(entry, "poster_path");
+        json_t *episode_count = json_object_get(entry, "episode_count");
+        json_t *air_date = json_object_get(entry, "air_date");
+        const char *poster_path;
+        const char *date;
+        SfSeason *season;
+        json_int_t season_number;
+
+        if (!json_is_object(entry) || !json_is_integer(number) ||
+            !json_is_string(name)) {
+            continue;
+        }
+        season_number = json_integer_value(number);
+        if (season_number < 0 || season_number > 100) {
+            continue;
+        }
+        if (count >= capacity) {
+            *written = count;
+            json_decref(root);
+            return SF_PROVIDER_ERR_CAPACITY;
+        }
+
+        season = &seasons[count++];
+        memset(season, 0, sizeof(*season));
+        season->season_number = (int)season_number;
+        sf_copy_text(season->name, sizeof(season->name),
+            json_string_value(name));
+        if (json_is_string(overview)) {
+            sf_copy_text(season->overview, sizeof(season->overview),
+                json_string_value(overview));
+        }
+        if (json_is_integer(episode_count)) {
+            json_int_t value = json_integer_value(episode_count);
+            if (value >= 0 && value <= 1000) {
+                season->episode_count = (unsigned short)value;
+            }
+        }
+        if (json_is_string(air_date)) {
+            date = json_string_value(air_date);
+            season->year = sf_parse_year(date);
+        }
+        if (json_is_string(poster)) {
+            poster_path = json_string_value(poster);
+            if (poster_path != NULL && poster_path[0] != '\\0') {
+                snprintf(season->poster_url, sizeof(season->poster_url),
+                    "https://image.tmdb.org/t/p/w185%s%s",
+                    poster_path[0] == '/' ? "" : "/", poster_path);
+            }
+        }
+    }
+
+    *written = count;
+    json_decref(root);
+    return SF_PROVIDER_OK;
+}
+
+SfProviderResult sf_tmdb_parse_season_episodes(
+    const char *json_data, size_t json_size,
+    SfEpisode *episodes, size_t capacity, size_t *written
+)
+{
+    json_error_t error;
+    json_t *root;
+    json_t *array;
+    size_t i;
+    size_t count = 0;
+
+    if (written == NULL) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+    *written = 0;
+    if (json_data == NULL || json_size == 0 ||
+        (episodes == NULL && capacity != 0)) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    root = json_loadb(json_data, json_size, JSON_REJECT_DUPLICATES, &error);
+    if (!json_is_object(root)) {
+        if (root != NULL) json_decref(root);
+        return SF_PROVIDER_ERR_PARSE;
+    }
+    array = json_object_get(root, "episodes");
+    if (!json_is_array(array)) {
+        json_decref(root);
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    for (i = 0; i < json_array_size(array); ++i) {
+        json_t *entry = json_array_get(array, i);
+        json_t *id = json_object_get(entry, "id");
+        json_t *number = json_object_get(entry, "episode_number");
+        json_t *season = json_object_get(entry, "season_number");
+        json_t *name = json_object_get(entry, "name");
+        json_t *overview = json_object_get(entry, "overview");
+        json_t *runtime = json_object_get(entry, "runtime");
+        SfEpisode *episode;
+        json_int_t episode_id;
+
+        if (!json_is_object(entry) || !json_is_integer(id) ||
+            !json_is_integer(number) || !json_is_integer(season) ||
+            !json_is_string(name)) {
+            continue;
+        }
+        episode_id = json_integer_value(id);
+        if (episode_id <= 0) {
+            continue;
+        }
+        if (count >= capacity) {
+            *written = count;
+            json_decref(root);
+            return SF_PROVIDER_ERR_CAPACITY;
+        }
+
+        episode = &episodes[count++];
+        memset(episode, 0, sizeof(*episode));
+        snprintf(episode->id, sizeof(episode->id), "%lld",
+            (long long)episode_id);
+        sf_copy_text(episode->name, sizeof(episode->name),
+            json_string_value(name));
+        if (json_is_string(overview)) {
+            sf_copy_text(episode->overview, sizeof(episode->overview),
+                json_string_value(overview));
+        }
+        if (json_integer_value(number) >= 0 &&
+            json_integer_value(number) <= 1000) {
+            episode->episode_number =
+                (unsigned short)json_integer_value(number);
+        }
+        if (json_integer_value(season) >= 0 &&
+            json_integer_value(season) <= 100) {
+            episode->season_number =
+                (unsigned short)json_integer_value(season);
+        }
+        if (json_is_integer(runtime)) {
+            json_int_t value = json_integer_value(runtime);
+            if (value > 0 && value <= 1000) {
+                episode->runtime_minutes = (unsigned short)value;
+            }
+        }
+    }
+
+    *written = count;
+    json_decref(root);
+    return SF_PROVIDER_OK;
+}
+
