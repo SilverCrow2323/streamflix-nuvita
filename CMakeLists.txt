@@ -94,6 +94,10 @@ target_compile_options(${PROJECT_NAME}.elf PRIVATE
 
 target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     vita2d
+    freetype
+    png
+    jpeg
+    z
     streamflix_jansson
     m
     SceCtrl_stub
