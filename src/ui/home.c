@@ -500,7 +500,7 @@ void sf_home_draw(void)
 
     if (g_selected_tab == SF_SEARCH_TAB) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            "D-PAD TASTI  X INSERISCI  O CANCELLA  TRIANGOLO CERCA  START ESCI");
+            "X INSERISCI  O BACKSPACE  QUADRATO PULISCI  TRIANGOLO CERCA  L1 FILM/TV  L2/R2 TAB");
     } else {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             "D-PAD NAVIGA       START ESCI");
