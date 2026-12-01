@@ -80,6 +80,8 @@ add_executable(${PROJECT_NAME}.elf
     src/catalog/catalog.c
     src/providers/provider_registry.c
     src/providers/tmdb_parser.c
+    src/providers/tmdb.c
+    src/net/http.c
 )
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE include)
@@ -95,6 +97,10 @@ target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     streamflix_jansson
     m
     SceCtrl_stub
+    SceNet_stub
+    SceNetCtl_stub
+    SceHttp_stub
+    SceSsl_stub
     SceAppMgr_stub
     SceCommonDialog_stub
     SceDisplay_stub
