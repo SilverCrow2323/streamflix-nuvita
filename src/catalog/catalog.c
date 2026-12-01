@@ -1,9 +1,21 @@
 #include "streamflix/catalog.h"
 
 static const SfMediaItem g_placeholder_items[] = {
-    { "pending-001", "Catalogue connection pending", 0u, 0u },
-    { "pending-002", "Provider adapters not configured", 0u, 0u },
-    { "pending-003", "Playback backend not connected", 0u, 0u }
+    {
+        .id = "pending-001",
+        .title = "Catalogue connection pending",
+        .type = SF_MEDIA_UNKNOWN
+    },
+    {
+        .id = "pending-002",
+        .title = "Provider adapters not configured",
+        .type = SF_MEDIA_UNKNOWN
+    },
+    {
+        .id = "pending-003",
+        .title = "Playback backend not connected",
+        .type = SF_MEDIA_UNKNOWN
+    }
 };
 
 size_t sf_catalog_count(void)
