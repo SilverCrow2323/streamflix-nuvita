@@ -11,11 +11,18 @@ if(SF_BUILD_TESTS)
 
     enable_testing()
 
+    find_library(JANSSON_LIBRARY NAMES jansson)
+    if(NOT JANSSON_LIBRARY)
+        message(FATAL_ERROR "Jansson library not found. Install the host jansson development package.")
+    endif()
+
     add_library(streamflix_core STATIC
         src/catalog/catalog.c
         src/providers/provider_registry.c
+        src/providers/tmdb_parser.c
     )
     target_include_directories(streamflix_core PUBLIC include)
+    target_link_libraries(streamflix_core PUBLIC ${JANSSON_LIBRARY})
     target_compile_options(streamflix_core PRIVATE -Wall -Wextra -Wpedantic)
 
     add_executable(streamflix_core_tests tests/test_core.c)
@@ -57,6 +64,7 @@ add_executable(${PROJECT_NAME}.elf
     src/ui/home.c
     src/catalog/catalog.c
     src/providers/provider_registry.c
+    src/providers/tmdb_parser.c
 )
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE include)
@@ -69,6 +77,7 @@ target_compile_options(${PROJECT_NAME}.elf PRIVATE
 
 target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     vita2d
+    jansson
     m
     SceCtrl_stub
     SceAppMgr_stub
