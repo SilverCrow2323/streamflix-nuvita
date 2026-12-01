@@ -80,7 +80,7 @@ static int test_tmdb_movie_parser(void)
     CHECK(strcmp(items[0].provider_id, "tmdb") == 0);
     CHECK(strcmp(items[0].title, "Fight Club") == 0);
     CHECK(strcmp(items[0].poster_url,
-        "https://image.tmdb.org/t/p/w342/p.jpg") == 0);
+        "https://image.tmdb.org/t/p/w185/p.jpg") == 0);
     CHECK(items[0].year == 1999);
     CHECK(items[0].rating_tenths == 84);
     CHECK(items[0].type == SF_MEDIA_MOVIE);
