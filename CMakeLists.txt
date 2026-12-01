@@ -1,12 +1,47 @@
 cmake_minimum_required(VERSION 3.16)
 
+option(SF_BUILD_TESTS "Build host-side core tests without VitaSDK" OFF)
+
+if(SF_BUILD_TESTS)
+    project(streamflix_nuvita_tests C)
+
+    set(CMAKE_C_STANDARD 99)
+    set(CMAKE_C_STANDARD_REQUIRED ON)
+    set(CMAKE_C_EXTENSIONS OFF)
+
+    enable_testing()
+
+    add_library(streamflix_core STATIC
+        src/catalog/catalog.c
+        src/providers/provider_registry.c
+    )
+    target_include_directories(streamflix_core PUBLIC include)
+    target_compile_options(streamflix_core PRIVATE -Wall -Wextra -Wpedantic)
+
+    add_executable(streamflix_core_tests tests/test_core.c)
+    target_link_libraries(streamflix_core_tests PRIVATE streamflix_core)
+    target_compile_options(streamflix_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+    add_test(NAME streamflix_core_tests COMMAND streamflix_core_tests)
+    return()
+endif()
+
 if(NOT DEFINED ENV{VITASDK})
     message(FATAL_ERROR "VITASDK is not set. Install VitaSDK and export VITASDK=/path/to/vitasdk.")
 endif()
 
-include("$ENV{VITASDK}/share/vita.cmake")
+if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
+    set(
+        CMAKE_TOOLCHAIN_FILE
+        "$ENV{VITASDK}/share/vita.toolchain.cmake"
+        CACHE FILEPATH
+        "VitaSDK CMake toolchain file"
+    )
+endif()
 
 project(streamflix_nuvita C)
+
+include("$ENV{VITASDK}/share/vita.cmake")
 
 set(VITA_APP_NAME "Streamflix NuVita")
 set(VITA_TITLEID "STFN00001")
