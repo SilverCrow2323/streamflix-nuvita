@@ -4,6 +4,7 @@
 
 #include <psp2/io/fcntl.h>
 #include <psp2/io/dirent.h>
+#include <psp2/io/stat.h>
 
 #include "streamflix/http.h"
 #include "streamflix/tmdb.h"
