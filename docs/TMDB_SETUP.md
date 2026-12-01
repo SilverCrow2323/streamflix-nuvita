@@ -46,4 +46,4 @@ If HTTPS fails on the console, check the device's firmware certificate store and
 
 ## Host tests
 
-The TMDb JSON parser is covered by host-side tests. The actual HTTPS request, token-file flow and on-screen result behavior still require validation on a physical Vita connected to the network. The Search screen shows up to three matching results. The Film/Series detail view displays metadata and synopsis. Genre/category navigation, pagination, season and episode browsing, poster artwork and playback remain future work.
+The TMDb JSON parser is covered by host-side tests. The actual HTTPS request, token-file flow and on-screen result behavior still require validation on a physical Vita connected to the network. The Search screen shows up to three matching results. Film/Series lists and detail pages download poster JPEGs into a fixed four-slot cache (three list thumbnails plus one detail poster), keeping storage bounded. The detail view displays metadata, synopsis and poster. Genre/category navigation, pagination, season and episode browsing, full artwork browsing and playback remain future work.
