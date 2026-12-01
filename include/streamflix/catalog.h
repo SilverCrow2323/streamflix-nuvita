@@ -3,6 +3,8 @@
 
 #include <stddef.h>
 
+#define SF_CATALOG_QUERY_MAX 128u
+
 #include "streamflix/media.h"
 
 /* The catalogue owns its bounded in-memory records. */
