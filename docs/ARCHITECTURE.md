@@ -14,7 +14,7 @@ The imported Android project is a behavioral reference in streamflix-reborn-andr
 4. **Provider adapters** — one module per approved source, implementing the common C contract in include/streamflix/provider.h.
 5. **Transport** — native SceHttp/SceSsl HTTPS, bounded response bodies and explicit timeouts.
 6. **Playback** — stream selection, MP4/HLS session where supported, subtitles, resume and player telemetry.
-7. **Persistence** — bounded cache, preferences and playback history below ux0:data/streamflix-nuvita/.
+7. **Persistence** — favorites, bounded image cache, preferences and future playback history below ux0:data/streamflix-nuvita/.
 
 ## Normalized data model
 
@@ -53,7 +53,7 @@ The native transport:
 - Caps response bodies at 128 KiB.
 - Returns explicit unauthorized, network, parse and capacity errors.
 
-The JSON parser maps movie and TV search/discover payloads and individual detail responses into bounded SfMediaItem records. Film and Series tabs use discover endpoints for popularity-sorted lists; the Search tab uses the search endpoints; selecting a list item fetches its detail record. A fixed four-slot poster cache stores three list thumbnails and one detail poster, preventing unbounded image accumulation. The current detail view does not yet include genres or TV seasons/episodes. See TMDB_SETUP.md.
+The favorites module stores up to 64 normalized media records in a local JSON file, writes through a temporary file with backup/rollback behavior, and restores the list at startup. The JSON parser maps movie and TV search/discover payloads and individual detail responses into bounded SfMediaItem records. Film and Series tabs use discover endpoints for popularity-sorted lists; the Search tab uses the search endpoints; selecting a list item fetches its detail record. A fixed four-slot poster cache stores three list thumbnails and one detail poster, preventing unbounded image accumulation. The current detail view does not yet include genres or TV seasons/episodes. See TMDB_SETUP.md.
 
 ## Playback boundary
 
