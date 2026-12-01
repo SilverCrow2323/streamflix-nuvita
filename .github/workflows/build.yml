@@ -24,10 +24,8 @@ jobs:
 
       - name: Install Vita target libraries
         run: |
-          if [ ! -f "$VITASDK/arm-vita-eabi/lib/libvita2d.a" ] ||
-             [ ! -f "$VITASDK/arm-vita-eabi/include/jansson.h" ] ||
-             [ ! -f "$VITASDK/arm-vita-eabi/lib/libjansson.a" ]; then
-            "$VITASDK/bin/vdpm" install libvita2d jansson
+          if [ ! -f "$VITASDK/arm-vita-eabi/lib/libvita2d.a" ]; then
+            "$VITASDK/bin/vdpm" install libvita2d
           fi
 
       - name: Host-side core tests
@@ -35,6 +33,9 @@ jobs:
           cmake -S . -B build-tests -DSF_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
           cmake --build build-tests --parallel
           ctest --test-dir build-tests --output-on-failure
+
+      - name: Build Vita-safe Jansson
+        run: bash tools/build-jansson-vita.sh
 
       - name: Configure VitaSDK cross build
         run: |
