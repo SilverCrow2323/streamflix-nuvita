@@ -64,3 +64,9 @@ The upstream audit and native interfaces are committed. The host regression harn
 - [x] Bound provider IDs and media IDs against their fixed-size model capacities before identity lookup.
 - [x] Add host regressions for overlong provider/media identifiers and an overlong query; rejected search leaves the caller's output buffer unchanged.
 - [ ] Re-run the host harness and VitaSDK compile on the updated head; no VPK or physical Vita validation is inferred.
+
+## 2026-12-01 — VitaSDK toolchain selection correction
+
+- [x] Make the native build job verify the VitaSDK environment and `vita.toolchain.cmake` before configuring.
+- [x] Pass the VitaSDK toolchain file explicitly to CMake so the job cannot silently select the host compiler for a Vita target.
+- [ ] Re-run the workflow after this correction; the earlier failed run used the host compiler and lacked the VitaSDK headers, so it was not a valid Vita build result.
