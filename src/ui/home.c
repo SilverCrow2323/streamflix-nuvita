@@ -45,7 +45,6 @@ static SfMediaItem g_search_results[SF_SEARCH_RESULT_MAX];
 static size_t g_search_count;
 static unsigned int g_keyboard_index;
 static int g_search_tv;
-static SfProviderResult g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
 static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
 
 static size_t sf_current_list_count(void)
@@ -64,7 +63,6 @@ void sf_home_init(void)
     g_search_count = 0;
     g_keyboard_index = 0;
     g_search_tv = 0;
-    g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
     snprintf(g_search_message, sizeof(g_search_message),
         "Enter a title, then press TRIANGLE to search.");
 }
@@ -145,7 +143,6 @@ static void sf_search_execute(void)
         );
     }
 
-    g_search_result = result;
     if (result == SF_PROVIDER_OK && g_search_count == 0) {
         snprintf(g_search_message, sizeof(g_search_message),
             "No results found.");
