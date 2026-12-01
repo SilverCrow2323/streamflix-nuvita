@@ -2,7 +2,7 @@ name: VitaSDK build
 
 on:
   push:
-    branches: [main, import-originals]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -39,7 +39,8 @@ jobs:
       - name: Configure VitaSDK cross build
         run: |
           test -x "$VITASDK/bin/arm-vita-eabi-gcc"
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release             -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
 
       - name: Build Vita executable
         run: cmake --build build --parallel
