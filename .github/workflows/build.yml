@@ -2,7 +2,7 @@ name: VitaSDK build
 
 on:
   push:
-    branches: [main]
+    branches: [main, import-originals]
   pull_request:
   workflow_dispatch:
 
@@ -30,10 +30,18 @@ jobs:
             "$RUNNER_TEMP/vdpm/vdpm" libvita2d
           fi
 
-      - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Host-side core tests
+        run: |
+          cmake -S . -B build-tests -DSF_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-tests --parallel
+          ctest --test-dir build-tests --output-on-failure
 
-      - name: Build
+      - name: Configure VitaSDK cross build
+        run: |
+          test -x "$VITASDK/bin/arm-vita-eabi-gcc"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release             -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
+
+      - name: Build Vita executable
         run: cmake --build build --parallel
 
       - name: Upload Vita executable
