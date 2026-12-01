@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include <psp2/io/fcntl.h>
+#include <psp2/io/dirent.h>
 
 #include "streamflix/http.h"
 #include "streamflix/tmdb.h"
@@ -13,6 +14,7 @@
 #define SF_TMDB_URL_MAX 1024
 
 static char g_tmdb_response[SF_HTTP_MAX_BODY];
+static char g_tmdb_image_response[SF_HTTP_MAX_BODY];
 
 static int sf_tmdb_read_token(char *token, size_t capacity)
 {
@@ -366,8 +368,103 @@ SfProviderResult sf_tmdb_get_tv_details(
     return sf_tmdb_details("tv", media_id, item, 1);
 }
 
+
+static int sf_tmdb_poster_path(
+    unsigned int cache_slot,
+    char *path,
+    size_t path_capacity
+)
+{
+    int length;
+
+    if (cache_slot > 3 || path == NULL || path_capacity == 0) {
+        return 0;
+    }
+
+    length = snprintf(
+        path, path_capacity,
+        "ux0:data/streamflix-nuvita/cache/posters/poster_%u.jpg",
+        cache_slot
+    );
+    return length >= 0 && (size_t)length < path_capacity;
+}
+
+void sf_tmdb_clear_poster_slot(unsigned int cache_slot)
+{
+    char path[128];
+
+    if (sf_tmdb_poster_path(cache_slot, path, sizeof(path))) {
+        sceIoRemove(path);
+    }
+}
+
+SfProviderResult sf_tmdb_download_poster(
+    const SfMediaItem *item,
+    unsigned int cache_slot
+)
+{
+    char path[128];
+    size_t image_size = 0;
+    int http_status = 0;
+    SceUID file;
+    int bytes_written;
+    SfProviderResult result;
+
+    if (item == NULL || cache_slot > 3 ||
+        !sf_tmdb_poster_path(cache_slot, path, sizeof(path))) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    if (item->poster_url[0] == '\0') {
+        sf_tmdb_clear_poster_slot(cache_slot);
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    sceIoMkdir("ux0:data/streamflix-nuvita", 0777);
+    sceIoMkdir("ux0:data/streamflix-nuvita/cache", 0777);
+    sceIoMkdir("ux0:data/streamflix-nuvita/cache/posters", 0777);
+
+    result = sf_http_get(
+        item->poster_url,
+        NULL,
+        g_tmdb_image_response,
+        sizeof(g_tmdb_image_response),
+        &image_size,
+        &http_status
+    );
+    if (result != SF_PROVIDER_OK || http_status != 200 || image_size == 0) {
+        memset(g_tmdb_image_response, 0, sizeof(g_tmdb_image_response));
+        return result == SF_PROVIDER_OK
+            ? SF_PROVIDER_ERR_NETWORK : result;
+    }
+
+    file = sceIoOpen(
+        path,
+        SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC,
+        0666
+    );
+    if (file < 0) {
+        memset(g_tmdb_image_response, 0, sizeof(g_tmdb_image_response));
+        return SF_PROVIDER_ERR_NETWORK;
+    }
+
+    bytes_written = sceIoWrite(
+        file, g_tmdb_image_response, (unsigned int)image_size
+    );
+    sceIoClose(file);
+    memset(g_tmdb_image_response, 0, sizeof(g_tmdb_image_response));
+
+    if (bytes_written < 0 || (size_t)bytes_written != image_size) {
+        sceIoRemove(path);
+        return SF_PROVIDER_ERR_NETWORK;
+    }
+
+    return SF_PROVIDER_OK;
+}
+
 void sf_tmdb_shutdown(void)
 {
     memset(g_tmdb_response, 0, sizeof(g_tmdb_response));
+    memset(g_tmdb_image_response, 0, sizeof(g_tmdb_image_response));
     sf_http_shutdown();
 }
