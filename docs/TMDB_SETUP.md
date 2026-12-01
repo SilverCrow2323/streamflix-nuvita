@@ -34,7 +34,7 @@ The native client provides:
 
 Search requests use TMDb API v3, Italian metadata (it-IT), exclude adult results and clamp page numbers to the supported local range. The parser maps IDs, titles, overviews, poster paths, release/first-air years and ratings into bounded native records.
 
-The Film and Series tabs load TMDb discovery lists sorted by popularity. Use UP/DOWN to select a title, CROSS to open its details, TRIANGLE to refresh the list and CIRCLE to return from details. The first page contains up to 20 results; the screen shows six rows at a time.
+The Film and Series tabs load TMDb discovery lists sorted by popularity. Use UP/DOWN to select a title, CROSS to open its details, SQUARE to add or remove it from Favorites, TRIANGLE to refresh the list and CIRCLE to return from details. Favorites are saved locally (up to 64 titles) and do not require a TMDb request to browse. The first page contains up to 20 results; the screen shows six rows at a time.
 
 The Search tab is connected to movie and TV search. Use the controller keyboard: CROSS inserts a character, CIRCLE deletes the last character, SQUARE clears the query, TRIANGLE starts the search, L1 switches between movies and TV, and L2/R2 changes tabs. Requests run on a worker thread so the interface remains responsive.
 
