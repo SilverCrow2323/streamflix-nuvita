@@ -30,10 +30,11 @@ jobs:
             "$RUNNER_TEMP/vdpm/vdpm" libvita2d
           fi
 
-      - name: Verify VitaSDK toolchain
+      - name: Verify VitaSDK toolchain and kernel stub
         run: |
           test -n "$VITASDK"
           test -f "$VITASDK/share/vita.toolchain.cmake"
+          test -f "$VITASDK/arm-vita-eabi/lib/libSceLibKernel_stub.a"
           arm-vita-eabi-gcc --version
 
       - name: Configure
