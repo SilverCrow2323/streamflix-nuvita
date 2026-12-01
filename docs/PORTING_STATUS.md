@@ -70,3 +70,11 @@ The upstream audit and native interfaces are committed. The host regression harn
 - [x] Make the native build job verify the VitaSDK environment and `vita.toolchain.cmake` before configuring.
 - [x] Pass the VitaSDK toolchain file explicitly to CMake so the job cannot silently select the host compiler for a Vita target.
 - [ ] Re-run the workflow after this correction; the earlier failed run used the host compiler and lacked the VitaSDK headers, so it was not a valid Vita build result.
+
+
+## 2026-12-01 — provider registry validation
+
+- [x] Validate provider IDs as bounded lowercase identifiers before lookup.
+- [x] Validate registry descriptor strings, enum ranges, non-empty known capability masks and live-TV capability consistency.
+- [x] Reject duplicate provider IDs and add host assertions for malformed/overlong lookups.
+- [ ] Keep provider entries marked planned until a source adapter, transport security, source provenance and authorized-content behavior are implemented and tested.
