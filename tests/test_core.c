@@ -3,6 +3,7 @@
 
 #include "streamflix/catalog.h"
 #include "streamflix/provider_registry.h"
+#include "streamflix/tmdb.h"
 
 #define CHECK(condition) do { \
     if (!(condition)) { \
@@ -54,9 +55,62 @@ static int test_provider_registry(void)
     return 0;
 }
 
+static int test_tmdb_movie_parser(void)
+{
+    static const char response[] =
+        "{\"page\":1,\"results\":["
+        "{\"id\":550,\"title\":\"Fight Club\","
+        "\"overview\":\"A test synopsis\",\"poster_path\":\"/p.jpg\","
+        "\"release_date\":\"1999-10-15\",\"vote_average\":8.4},"
+        "{\"id\":11,\"title\":\"Spirited Away\","
+        "\"overview\":\"\",\"poster_path\":null,"
+        "\"release_date\":\"2001-07-20\",\"vote_average\":8.6}"
+        "],\"total_pages\":1}";
+    SfMediaItem items[2];
+    size_t written = 0;
+    SfProviderResult result;
+
+    result = sf_tmdb_parse_movie_search(
+        response, sizeof(response) - 1, items, 2, &written
+    );
+
+    CHECK(result == SF_PROVIDER_OK);
+    CHECK(written == 2);
+    CHECK(strcmp(items[0].id, "550") == 0);
+    CHECK(strcmp(items[0].provider_id, "tmdb") == 0);
+    CHECK(strcmp(items[0].title, "Fight Club") == 0);
+    CHECK(strcmp(items[0].poster_url,
+        "https://image.tmdb.org/t/p/w342/p.jpg") == 0);
+    CHECK(items[0].year == 1999);
+    CHECK(items[0].rating_tenths == 84);
+    CHECK(items[0].type == SF_MEDIA_MOVIE);
+
+    CHECK(strcmp(items[1].id, "11") == 0);
+    CHECK(strcmp(items[1].title, "Spirited Away") == 0);
+    CHECK(items[1].poster_url[0] == '\0');
+    CHECK(items[1].year == 2001);
+    CHECK(items[1].rating_tenths == 86);
+
+    written = 0;
+    result = sf_tmdb_parse_movie_search(
+        response, sizeof(response) - 1, items, 1, &written
+    );
+    CHECK(result == SF_PROVIDER_ERR_CAPACITY);
+    CHECK(written == 1);
+
+    written = 0;
+    result = sf_tmdb_parse_movie_search("{bad json", 9, items, 2, &written);
+    CHECK(result == SF_PROVIDER_ERR_PARSE);
+    CHECK(written == 0);
+
+    return 0;
+}
+
 int main(void)
 {
-    if (test_catalogue() != 0 || test_provider_registry() != 0) {
+    if (test_catalogue() != 0 ||
+        test_provider_registry() != 0 ||
+        test_tmdb_movie_parser() != 0) {
         return 1;
     }
 
