@@ -139,7 +139,7 @@ static SfProviderResult sf_tmdb_parse_search(
             snprintf(
                 item->poster_url,
                 sizeof(item->poster_url),
-                "https://image.tmdb.org/t/p/w342%s%s",
+                "https://image.tmdb.org/t/p/w185%s%s",
                 poster[0] == '/' ? "" : "/",
                 poster
             );
@@ -273,7 +273,7 @@ static SfProviderResult sf_tmdb_parse_details(
 
     if (poster != NULL && poster[0] != '\0') {
         snprintf(item->poster_url, sizeof(item->poster_url),
-            "https://image.tmdb.org/t/p/w342%s%s",
+            "https://image.tmdb.org/t/p/w185%s%s",
             poster[0] == '/' ? "" : "/", poster);
     }
     if (backdrop != NULL && backdrop[0] != '\0') {
