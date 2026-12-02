@@ -1231,9 +1231,10 @@ static void sf_start_ffmpeg_channel(const SfIptvChannel *channel)
         snprintf(headers[count].value, sizeof(headers[count].value), "%s", channel->referrer);
         ++count;
     }
+    g_search_message[0] = '\0';
     result = sf_ffmpeg_player_open(channel->url, headers, count);
     if (result < 0) {
-        snprintf(g_local_message, sizeof(g_local_message),
+        snprintf(g_search_message, sizeof(g_search_message),
             "Unable to start network player (%d)", result);
     }
 }
@@ -1323,11 +1324,16 @@ static void sf_draw_provider_directory(void)
             sf_text(494, 282, SF_COLOR_TEXT, 0.78f, channel->name);
             sf_text(494, 316, SF_COLOR_MUTED, 0.54f, channel->group);
             sf_text(494, 360, SF_COLOR_MUTED, 0.48f, channel->url);
+#ifdef SF_ENABLE_FFMPEG_HLS
+            sf_text(494, 418, SF_COLOR_ACCENT, 0.58f,
+                sf_i18n_translate("X PLAY CHANNEL"));
+#else
             sf_text(494, 418, SF_COLOR_WARNING, 0.55f,
-                sf_i18n_translate("Network player integration is not complete."));
+                sf_i18n_translate("Network player is not included in this build."));
+#endif
         }
         sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
-            sf_i18n_translate("UP/DOWN SELECT CHANNEL  O BACK TO PROVIDER"));
+            sf_i18n_translate("UP/DOWN SELECT CHANNEL  X PLAY  O BACK"));
         return;
     }
 
@@ -1378,11 +1384,16 @@ static void sf_draw_iptv_presets(void)
             sf_text(494, 282, SF_COLOR_TEXT, 0.78f, selected->name);
             sf_text(494, 316, SF_COLOR_MUTED, 0.54f, selected->group);
             sf_text(494, 360, SF_COLOR_MUTED, 0.48f, selected->url);
+#ifdef SF_ENABLE_FFMPEG_HLS
+            sf_text(494, 418, SF_COLOR_ACCENT, 0.58f,
+                sf_i18n_translate("X PLAY CHANNEL"));
+#else
             sf_text(494, 418, SF_COLOR_WARNING, 0.55f,
-                sf_i18n_translate("Network player integration is not complete."));
+                sf_i18n_translate("Network player is not included in this build."));
+#endif
         }
         sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
-            sf_i18n_translate("UP/DOWN SELECT CHANNEL  O BACK TO PLAYLISTS"));
+            sf_i18n_translate("UP/DOWN SELECT CHANNEL  X PLAY  O BACK"));
         return;
     }
 
