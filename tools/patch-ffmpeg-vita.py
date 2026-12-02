@@ -28,8 +28,11 @@ replacements = [
 ]
 for old, new in replacements:
     count = source.count(old)
-    if count != 1:
-        raise SystemExit(f"expected exactly one occurrence of {old!r}, found {count}")
-    source = source.replace(old, new, 1)
+    if count == 1:
+        source = source.replace(old, new, 1)
+    elif count == 0 and source.count(new) == 1:
+        continue
+    else:
+        raise SystemExit(f"expected one original or patched occurrence of {old!r}, found {count}")
 path.write_text(source, encoding="utf-8")
 print("Applied Vita GCC enum-pointer compatibility patch to libavutil/opt.c")
