@@ -202,7 +202,7 @@ static const SfTranslationPair g_translations[] = {
     {"Press TRIANGLE to search TMDb.", "Premi TRIANGOLO per cercare su TMDb."},
     {"MOVIES / POPULAR", "FILM / POPOLARI"},
     {"TV SERIES / POPULAR", "SERIE TV / POPOLARI"},
-    {"GENRE: %s", "GENERE: %s"}
+    {"GENRE: %s", "GENERE: %s"},
     {"IPTV", "IPTV"},
     {"IPTV PRESET DIRECTORY", "DIRECTORY PRESET IPTV"},
     {"Public GitHub playlist indexes. Select a preset to inspect it.", "Indici di playlist pubbliche GitHub. Seleziona un preset per consultarne i dettagli."},
