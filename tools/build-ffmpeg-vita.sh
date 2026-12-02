@@ -39,6 +39,10 @@ export PATH="$VITASDK/bin:$PATH"
     --disable-shared \
     --disable-programs \
     --disable-doc \
+    --disable-network \
+    --disable-pthreads \
+    --disable-w32threads \
+    --disable-os2threads \
     --disable-debug \
     --disable-autodetect \
       --disable-everything \
