@@ -24,6 +24,7 @@ typedef struct {
     SceUID audio_thread;
     volatile int audio_running;
     volatile int paused;
+    volatile int volume;
     int module_loaded;
     int opened;
     int ended;
@@ -38,7 +39,8 @@ typedef struct {
 
 static SfVitaPlayer g_player = {
     .handle = -1,
-    .audio_thread = -1
+    .audio_thread = -1,
+    .volume = 8
 };
 
 static unsigned int sf_next_power_of_two(unsigned int value)
@@ -196,9 +198,10 @@ static int sf_audio_worker(SceSize args, void *argp)
             current_frames = sample_frames;
         }
 
-        if (current_volume != 8) {
-            int volume[2] = { 26214, 26214 };
-            current_volume = 8;
+        if (current_volume != g_player.volume) {
+            int scaled_volume = 32768 * g_player.volume / 10;
+            int volume[2] = { scaled_volume, scaled_volume };
+            current_volume = g_player.volume;
             sceAudioOutSetVolume(
                 port,
                 SCE_AUDIO_VOLUME_FLAG_L_CH | SCE_AUDIO_VOLUME_FLAG_R_CH,
@@ -243,6 +246,7 @@ void sf_vita_player_stop(void)
 
     g_player.handle = -1;
     g_player.paused = 0;
+    g_player.volume = 8;
     g_player.ended = 0;
     g_player.polls_without_frame = 0;
     g_player.error = 0;
@@ -340,6 +344,13 @@ int sf_vita_player_seek(uint64_t position_ms)
         position_ms = g_player.duration_ms;
     }
     return sceAvPlayerJumpToTime(g_player.handle, position_ms);
+}
+
+void sf_vita_player_set_volume(int volume)
+{
+    if (volume < 0) volume = 0;
+    if (volume > 10) volume = 10;
+    g_player.volume = volume;
 }
 
 static void sf_player_update_duration(void)
