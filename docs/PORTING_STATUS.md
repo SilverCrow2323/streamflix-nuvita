@@ -62,6 +62,8 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 
 ## Milestone 4 — playback
 
+- [x] Add a host-testable NV12/NV21 to RGBA8888 frame conversion primitive with explicit pitch/alignment inputs and regression coverage.
+
 - [x] Define a provider-independent playback backend contract.
 - [x] Audit candidate player repositories and record license/security constraints.
 - [x] Vendor isolated MIT HLS, MPEG-TS demux and VOD parser modules with upstream notices.
