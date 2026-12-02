@@ -29,6 +29,55 @@ static const SfIptvPreset g_presets[] = {
         SF_IPTV_GROUP_COUNTRY
     },
     {
+        "pluto-tv-it",
+        "Pluto TV Italia",
+        "Regional Pluto TV playlist referenced by the bundled Reborn provider; maintained by a third party.",
+        "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_it.m3u",
+        SF_IPTV_GROUP_COUNTRY
+    },
+    {
+        "pluto-tv-us",
+        "Pluto TV US",
+        "Regional Pluto TV playlist referenced by the bundled Reborn provider; maintained by a third party.",
+        "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_us.m3u",
+        SF_IPTV_GROUP_COUNTRY
+    },
+    {
+        "pluto-tv-es",
+        "Pluto TV España",
+        "Regional Pluto TV playlist referenced by the bundled Reborn provider; maintained by a third party.",
+        "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_es.m3u",
+        SF_IPTV_GROUP_COUNTRY
+    },
+    {
+        "pluto-tv-fr",
+        "Pluto TV France",
+        "Regional Pluto TV playlist referenced by the bundled Reborn provider; maintained by a third party.",
+        "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_fr.m3u",
+        SF_IPTV_GROUP_COUNTRY
+    },
+    {
+        "pluto-tv-de",
+        "Pluto TV Deutschland",
+        "Regional Pluto TV playlist referenced by the bundled Reborn provider; maintained by a third party.",
+        "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_de.m3u",
+        SF_IPTV_GROUP_COUNTRY
+    },
+    {
+        "pluto-tv-mx",
+        "Pluto TV México",
+        "Regional Pluto TV playlist referenced by the bundled Reborn provider; maintained by a third party.",
+        "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_mx.m3u",
+        SF_IPTV_GROUP_COUNTRY
+    },
+    {
+        "pluto-tv-ar",
+        "Pluto TV Argentina",
+        "Regional Pluto TV playlist referenced by the bundled Reborn provider; maintained by a third party.",
+        "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_ar.m3u",
+        SF_IPTV_GROUP_COUNTRY
+    },
+    {
         "by-category",
         "Browse by category",
         "Public channels grouped by category.",
