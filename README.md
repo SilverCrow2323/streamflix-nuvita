@@ -4,7 +4,7 @@
 
 Streamflix NuVita is a from-scratch PS Vita application intended to reproduce the browsing and playback experience of Streamflix Reborn as closely as the Vita hardware and available software stack allow.
 
-**Development status:** native VitaSDK VPK builds in CI. The app includes controller-driven TMDb movie/TV discovery, search, details, seasons/episodes, posters, favorites and paged discovery. Film and Series support Square-driven genre cycling and filtered discovery, in addition to page navigation. The user has confirmed that the current VPK launches and works on a physical PS Vita. The bundled Outfit font now replaces the default system font in the UI (with PGF fallback). No video playback backend is integrated yet.
+**Development status:** native VitaSDK VPK builds in CI. The app includes controller-driven TMDb movie/TV discovery, search, details, seasons/episodes, posters, favorites and paged discovery. Film and Series support Square-driven genre cycling and filtered discovery, in addition to page navigation. The UI supports English and Italian (SELECT toggles the language; the choice is saved locally). A local MP4 library scans ux0:video/ and ux0:data/streamflix-nuvita/videos/. The first SceAvPlayer backend and playback controls are integrated, but playback still requires a successful fresh VitaSDK build and real-console validation before it can be called operational. The user has confirmed that an earlier VPK launches and works on a physical PS Vita. The bundled Outfit font replaces the default system font in the UI (with PGF fallback).
 
 ## Project goals
 
@@ -47,7 +47,7 @@ See:
 | Leanback / Android TV UI | Native Vita UI, controller-first |
 | Android Room persistence | Bounded files below ux0:data/streamflix-nuvita/ |
 
-The Favorites tab stores up to 64 titles in a local JSON file under ux0:data/streamflix-nuvita/. The provider directory displays declared capabilities and planned status. Film and Series tabs load TMDb discovery lists, support controller-driven page navigation (L1/R1), genre cycling (Square), open metadata details and support refresh. The first three visible list items and the current detail page can display cached poster thumbnails. The Search tab supports movie and TV queries with a controller keyboard and asynchronous HTTPS requests. A local API Read Access Token is required. Pluto TV Italia remains a research entry, not a working stream source.
+The Favorites tab stores up to 64 titles in a local JSON file under ux0:data/streamflix-nuvita/. The selected UI language is stored in ux0:data/streamflix-nuvita/language.cfg. Local video files can be placed in ux0:video/ or ux0:data/streamflix-nuvita/videos/; the library scans nested folders and currently lists MP4 files only. In the player, X pauses/resumes, left/right seek by 10 seconds, up/down adjust volume, and Circle stops playback. The initial AVPlayer frame path targets the NV12 layout observed in the audited Aniwatch Vita implementation and must be checked against real-device samples. The provider directory displays declared capabilities and planned status. Film and Series tabs load TMDb discovery lists, support controller-driven page navigation (L1/R1), genre cycling (Square), open metadata details and support refresh. The first three visible list items and the current detail page can display cached poster thumbnails. The Search tab supports movie and TV queries with a controller keyboard and asynchronous HTTPS requests. A local API Read Access Token is required. Pluto TV Italia remains a research entry, not a working stream source.
 
 ## Repository layout
 
@@ -60,6 +60,7 @@ The Favorites tab stores up to 64 titles in a local JSON file under ux0:data/str
     │   ├── net/
     │   ├── providers/
     │   ├── catalog/
+    │   ├── playback/
     │   └── ui/
     ├── tests/test_core.c
     ├── tools/build-jansson-vita.sh
