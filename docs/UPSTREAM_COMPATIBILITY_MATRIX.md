@@ -89,6 +89,15 @@ but each entry needs its own native adapter and explicit state. No provider beco
 AVAILABLE merely because an Android implementation exists. Language-specific
 instances (for example StreamingCommunity and Vavoo) remain separate configurations.
 
+### Verified language declarations
+
+NuVita currently exposes Italian, English, Spanish, French, German and unclassified
+language groups. The following assignments were checked against the bundled Kotlin
+provider implementations: Fanpelis (es), Serien Stream (de), Anime World (it),
+Wiflix (fr), Cuevana EU (es), CB01 (it), IPTV-Org (en), and Pluto TV regional
+instances (IT/EN/ES/FR/DE). Remaining provider instances stay unclassified until
+their own `language` property is audited.
+
 ## Extractor configurations
 
 The upstream `Extractor.extractors` registry contains **111 configured
@@ -241,16 +250,24 @@ bypasses, token theft, protected stream handling or insecure TLS behavior.
 
 The upstream IPTV providers and the public playlist presets are not the same thing.
 NuVita's first IPTV milestone is the public M3U preset directory documented in
-[IPTV_PRESETS.md](IPTV_PRESETS.md). The next milestones are a bounded M3U parser,
-remote playlist import/cache, channel search/favorites, optional EPG and playback
-only for streams that the Vita backend demonstrably supports.
+[IPTV_PRESETS.md](IPTV_PRESETS.md). NuVita now has a bounded M3U parser, verified-HTTPS remote preset loading and a
+controller-driven channel catalogue (first 96 entries shown). Search/favorites,
+EPG and network playback remain open. The regional Pluto TV providers reuse their
+audited Reborn playlist mappings and are marked EXPERIMENTAL, not AVAILABLE.
 
 ## Current implementation boundary
 
 - Native TMDb metadata integration is implemented.
-- Pluto TV Italia remains research-only.
-- The IPTV preset registry and Vita UI directory are implemented as a catalogue;
-  remote M3U download/import, channel parsing, EPG and IPTV playback are not yet
-  enabled.
-- The 71 provider configurations and 111 extractor configurations above are
-  inventoried; they are not yet ported as working Vita adapters.
+- The Providers UI follows language → provider → provider-native catalogue/status.
+- Pluto TV regional configurations (IT/US/ES/FR/DE/MX/AR) load their mapped M3U
+  catalogues through the native bounded parser and remain EXPERIMENTAL because
+  stream playback is not integrated.
+- The IPTV tab downloads public iptv-org presets over verified HTTPS, parses
+  channel metadata and shows the first 96 entries. EPG and playback are not
+  implemented.
+- An optional pinned LGPL FFmpeg-vita build, verified HTTPS sequential reader,
+  origin-filtered custom AVIO and HLS codec probe are under CI validation. These
+  are playback foundations, not a finished player.
+- The other 64 provider configurations and all 111 extractor configurations are
+  still inventory/research entries; no provider is marked AVAILABLE merely from
+  its Android source.
