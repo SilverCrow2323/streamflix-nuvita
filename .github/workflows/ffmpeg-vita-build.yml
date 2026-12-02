@@ -24,6 +24,10 @@ on:
       - ".github/workflows/ffmpeg-vita-build.yml"
   workflow_dispatch:
 
+concurrency:
+  group: ffmpeg-vita-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ffmpeg-vita:
     runs-on: ubuntu-latest
