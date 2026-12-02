@@ -47,5 +47,6 @@ void sf_i18n_toggle(void);
 SfLanguage sf_i18n_language(void);
 const char *sf_i18n_language_code(void);
 const char *sf_i18n_get(SfTextId id);
+const char *sf_i18n_translate(const char *text);
 
 #endif
