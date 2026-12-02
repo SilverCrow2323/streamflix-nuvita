@@ -692,6 +692,7 @@ void sf_home_update(const SceCtrlData *pad)
         }
         if (g_selected_tab != 4 && (pressed & SCE_CTRL_R1) && g_catalog_page < 500) {
             ++g_catalog_page;
+            g_selected_card = 0;
             sf_search_clear_results();
             sf_start_tmdb_task(
                 g_selected_tab == 2 ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES,
