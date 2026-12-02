@@ -11,6 +11,8 @@
 #include "streamflix/provider_registry.h"
 #include "streamflix/tmdb.h"
 #include "streamflix/i18n.h"
+#include "streamflix/local_library.h"
+#include "streamflix/vita_player.h"
 
 #define SF_SCREEN_W 960
 #define SF_SCREEN_H 544
@@ -28,14 +30,15 @@ static unsigned int g_selected_tab;
 static unsigned int g_selected_card;
 static unsigned int g_catalog_page;
 
-static const SfTextId g_tab_text[] = {
-    SF_TXT_HOME, SF_TXT_MOVIES, SF_TXT_SERIES,
-    SF_TXT_SEARCH, SF_TXT_FAVORITES, SF_TXT_PROVIDERS
+static const char *g_tab_text[] = {
+    "HOME", "MOVIES", "SERIES", "SEARCH",
+    "FAVORITES", "LIBRARY", "PROVIDERS"
 };
 
 #define SF_TAB_COUNT (sizeof(g_tab_text) / sizeof(g_tab_text[0]))
 #define SF_SEARCH_TAB 3
-#define SF_PROVIDER_TAB 5
+#define SF_LOCAL_TAB 5
+#define SF_PROVIDER_TAB 6
 #define SF_SEARCH_QUERY_MAX 64
 #define SF_SEARCH_RESULT_MAX 64
 
@@ -88,6 +91,10 @@ static volatile int g_search_complete;
 static int g_search_running;
 static vita2d_texture *g_poster_textures[3];
 static vita2d_texture *g_detail_texture;
+static size_t g_local_selected;
+static int g_player_active;
+static int g_player_volume = 8;
+static char g_player_title[SF_LOCAL_TITLE_MAX];
 
 static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
 
@@ -100,6 +107,9 @@ static void sf_catalog_load_details(void);
 
 static size_t sf_current_list_count(void)
 {
+    if (g_selected_tab == SF_LOCAL_TAB) {
+        return sf_local_library_count();
+    }
     if (g_selected_tab == SF_PROVIDER_TAB) {
         return sf_provider_registry_count();
     }
@@ -112,6 +122,11 @@ static size_t sf_current_list_count(void)
 
 void sf_home_init(void)
 {
+    g_local_selected = 0;
+    g_local_library_scan();
+    g_player_active = 0;
+    g_player_volume = 8;
+    g_player_title[0] = '\0';
     g_font = vita2d_load_font_file("app0:/assets/fonts/Outfit-Variable.ttf");
     g_fallback_font = g_font == NULL ? vita2d_load_default_pgf() : NULL;
     g_selected_tab = 0;
@@ -190,6 +205,8 @@ static void sf_load_detail_poster(void)
 static void sf_search_clear_results(void)
 {
     memset(g_search_results, 0, sizeof(g_search_results));
+    sf_vita_player_stop();
+    g_player_active = 0;
     sf_free_list_posters();
     sf_free_detail_poster();
     g_search_count = 0;
@@ -576,6 +593,9 @@ static void sf_on_tab_changed(void)
         sf_search_clear_results();
         snprintf(g_search_message, sizeof(g_search_message),
             "Enter a title, then press TRIANGLE to search.");
+    } else if (g_selected_tab == SF_LOCAL_TAB) {
+        g_local_selected = 0;
+        sf_local_library_scan();
     } else if (g_selected_tab == 4) {
         size_t i;
         size_t count = sf_favorites_count();
@@ -605,17 +625,86 @@ void sf_home_update(const SceCtrlData *pad)
         return;
     }
 
+    pressed = pad->buttons & ~previous_buttons;
+    previous_buttons = pad->buttons;
+
+    if (g_player_active) {
+        SfVitaPlayerStatus player_status;
+        sf_vita_player_update();
+        sf_vita_player_get_status(&player_status);
+        if (pressed & SCE_CTRL_SELECT) {
+            sf_i18n_toggle();
+            sf_i18n_save();
+        } else if (pressed & SCE_CTRL_CIRCLE) {
+            sf_vita_player_stop();
+            g_player_active = 0;
+        } else if (pressed & SCE_CTRL_CROSS) {
+            sf_vita_player_set_paused(
+                player_status.state != SF_VITA_PLAYER_PAUSED
+            );
+        } else if (pressed & SCE_CTRL_LEFT) {
+            uint64_t target = player_status.position_ms > 10000U
+                ? player_status.position_ms - 10000U : 0U;
+            sf_vita_player_seek(target);
+        } else if (pressed & SCE_CTRL_RIGHT) {
+            sf_vita_player_seek(player_status.position_ms + 10000U);
+        } else if (pressed & SCE_CTRL_UP) {
+            if (g_player_volume < 10) ++g_player_volume;
+            sf_vita_player_set_volume(g_player_volume);
+        } else if (pressed & SCE_CTRL_DOWN) {
+            if (g_player_volume > 0) --g_player_volume;
+            sf_vita_player_set_volume(g_player_volume);
+        }
+        return;
+    }
+
     sf_search_poll();
     if (g_search_running) {
         return;
     }
 
-    pressed = pad->buttons & ~previous_buttons;
-    previous_buttons = pad->buttons;
-
     if (pressed & SCE_CTRL_SELECT) {
         sf_i18n_toggle();
         sf_i18n_save();
+        return;
+    }
+
+    if (g_selected_tab == SF_LOCAL_TAB) {
+        if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
+            --g_selected_tab;
+            sf_on_tab_changed();
+            return;
+        }
+        if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
+            ++g_selected_tab;
+            sf_on_tab_changed();
+            return;
+        }
+        if ((pressed & SCE_CTRL_UP) && g_local_selected > 0) {
+            --g_local_selected;
+        }
+        if ((pressed & SCE_CTRL_DOWN) &&
+            g_local_selected + 1 < sf_local_library_count()) {
+            ++g_local_selected;
+        }
+        if (pressed & SCE_CTRL_TRIANGLE) {
+            g_local_selected = 0;
+            sf_local_library_scan();
+        }
+        if ((pressed & SCE_CTRL_CROSS) &&
+            g_local_selected < sf_local_library_count()) {
+            const SfLocalVideo *video = sf_local_library_get(g_local_selected);
+            if (video != NULL) {
+                int result = sf_vita_player_open(video->path);
+                if (result == 0) {
+                    snprintf(g_player_title, sizeof(g_player_title), "%s", video->title);
+                    g_player_active = 1;
+                } else {
+                    snprintf(g_search_message, sizeof(g_search_message),
+                        "Unable to open local video (0x%08X).", (unsigned int)result);
+                }
+            }
+        }
         return;
     }
 
@@ -1208,6 +1297,115 @@ static void sf_draw_search(void)
     }
 }
 
+
+static void sf_format_player_time(uint64_t milliseconds, char *out, size_t capacity)
+{
+    uint64_t total_seconds = milliseconds / 1000U;
+    uint64_t hours = total_seconds / 3600U;
+    uint64_t minutes = (total_seconds / 60U) % 60U;
+    uint64_t seconds = total_seconds % 60U;
+    if (hours > 0U) {
+        snprintf(out, capacity, "%llu:%02llu:%02llu",
+            (unsigned long long)hours,
+            (unsigned long long)minutes,
+            (unsigned long long)seconds);
+    } else {
+        snprintf(out, capacity, "%02llu:%02llu",
+            (unsigned long long)minutes,
+            (unsigned long long)seconds);
+    }
+}
+
+static void sf_draw_local_library(void)
+{
+    char line[180];
+    size_t count = sf_local_library_count();
+    size_t start = g_local_selected >= 7 ? g_local_selected - 6 : 0;
+
+    sf_text(34, 158, SF_COLOR_TEXT, 1.02f,
+        sf_i18n_translate("LOCAL MP4 LIBRARY"));
+    sf_text(34, 184, SF_COLOR_MUTED, 0.62f,
+        sf_i18n_translate("Place compatible MP4 files in ux0:video/ or ux0:data/streamflix-nuvita/videos/."));
+
+    if (count == 0) {
+        sf_text(54, 250, SF_COLOR_WARNING, 0.82f,
+            sf_i18n_translate("No local MP4 files found."));
+    } else {
+        for (size_t row = 0; row < 7 && start + row < count; ++row) {
+            size_t index = start + row;
+            const SfLocalVideo *video = sf_local_library_get(index);
+            float y = 238.0f + (float)row * 34.0f;
+            if (video == NULL) continue;
+            if (index == g_local_selected) {
+                vita2d_draw_rectangle(34, y - 24, 892, 30, SF_COLOR_PANEL_2);
+                vita2d_draw_rectangle(34, y - 24, 4, 30, SF_COLOR_ACCENT);
+            }
+            snprintf(line, sizeof(line), "%02u  %s  /  %.1f MB",
+                (unsigned int)(index + 1), video->title,
+                (double)video->size_bytes / (1024.0 * 1024.0));
+            sf_text(52, y, SF_COLOR_TEXT, 0.64f, line);
+        }
+    }
+
+    vita2d_draw_rectangle(34, 478, 892, 1, SF_COLOR_PANEL_2);
+    sf_text(34, 514, SF_COLOR_MUTED, 0.56f,
+        sf_i18n_translate("D-PAD SELECT  X PLAY  TRIANGLE RESCAN"));
+    sf_text(760, 514, SF_COLOR_ACCENT, 0.56f,
+        sf_i18n_translate("SCAN AGAIN"));
+}
+
+static void sf_draw_player(void)
+{
+    SfVitaPlayerStatus status;
+    vita2d_texture *texture;
+    char current[24];
+    char duration[24];
+
+    sf_vita_player_get_status(&status);
+    texture = sf_vita_player_get_texture();
+    vita2d_draw_rectangle(0, 0, SF_SCREEN_W, SF_SCREEN_H, RGBA8(0, 0, 0, 255));
+
+    if (texture != NULL && status.width > 0 && status.height > 0) {
+        float scale_x = 960.0f / (float)status.width;
+        float scale_y = 500.0f / (float)status.height;
+        float scale = scale_x < scale_y ? scale_x : scale_y;
+        float draw_w = (float)status.width * scale;
+        float draw_h = (float)status.height * scale;
+        vita2d_draw_texture_scale(
+            texture, (960.0f - draw_w) * 0.5f,
+            (500.0f - draw_h) * 0.5f, scale, scale
+        );
+    } else {
+        sf_text(34, 250, SF_COLOR_TEXT, 0.90f,
+            sf_i18n_translate("OPENING VIDEO..."));
+    }
+
+    vita2d_draw_rectangle(0, 478, 960, 66, RGBA8(8, 10, 15, 235));
+    sf_text(30, 504, SF_COLOR_TEXT, 0.76f, g_player_title);
+
+    if (status.state == SF_VITA_PLAYER_ERROR) {
+        sf_text(30, 528, SF_COLOR_WARNING, 0.58f,
+            sf_i18n_translate("PLAYBACK ERROR - CHECK MP4 H.264 + AAC"));
+    } else if (status.state == SF_VITA_PLAYER_ENDED) {
+        sf_text(30, 528, SF_COLOR_WARNING, 0.58f,
+            sf_i18n_translate("PLAYBACK FINISHED"));
+    } else {
+        sf_format_player_time(status.position_ms, current, sizeof(current));
+        sf_format_player_time(status.duration_ms, duration, sizeof(duration));
+        sf_text(30, 528, SF_COLOR_MUTED, 0.54f, current);
+        sf_text(900, 528, SF_COLOR_MUTED, 0.54f, duration);
+        vita2d_draw_rectangle(112, 518, 760, 4, SF_COLOR_PANEL_2);
+        if (status.duration_ms > 0U) {
+            float ratio = (float)status.position_ms / (float)status.duration_ms;
+            if (ratio > 1.0f) ratio = 1.0f;
+            vita2d_draw_rectangle(112, 518, 760.0f * ratio, 4, SF_COLOR_ACCENT);
+        }
+    }
+
+    sf_text(30, 458, SF_COLOR_MUTED, 0.54f,
+        sf_i18n_translate("X PAUSE/RESUME  LEFT/RIGHT SEEK  UP/DOWN VOLUME  O STOP"));
+}
+
 void sf_home_draw(void)
 {
     vita2d_draw_rectangle(0, 0, SF_SCREEN_W, SF_SCREEN_H, SF_COLOR_BG);
@@ -1217,17 +1415,24 @@ void sf_home_draw(void)
     sf_text(862, 46, SF_COLOR_ACCENT, 0.72f, sf_i18n_language_code());
 
     for (unsigned int i = 0; i < SF_TAB_COUNT; ++i) {
-        float x = 34.0f + (float)i * 142.0f;
+        float x = 24.0f + (float)i * 130.0f;
         unsigned int color = (i == g_selected_tab)
             ? SF_COLOR_ACCENT : SF_COLOR_MUTED;
 
-        sf_text(x, 105, color, 0.78f, sf_i18n_get(g_tab_text[i]));
+        sf_text(x, 105, color, 0.74f, sf_i18n_translate(g_tab_text[i]));
         if (i == g_selected_tab) {
-            vita2d_draw_rectangle(x, 116, 92, 3, SF_COLOR_ACCENT);
+            vita2d_draw_rectangle(x, 116, 88, 3, SF_COLOR_ACCENT);
         }
     }
 
-    if (g_selected_tab == SF_PROVIDER_TAB) {
+    if (g_player_active) {
+        sf_draw_player();
+        return;
+    }
+
+    if (g_selected_tab == SF_LOCAL_TAB) {
+        sf_draw_local_library();
+    } else if (g_selected_tab == SF_PROVIDER_TAB) {
         sf_draw_provider_directory();
     } else if (g_selected_tab == SF_SEARCH_TAB) {
         sf_draw_search();
