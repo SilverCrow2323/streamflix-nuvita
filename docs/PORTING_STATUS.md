@@ -8,11 +8,13 @@ Last updated: 2026-12-02
 - [x] Add VitaSDK/CMake application target and select the Vita toolchain before project initialization.
 - [x] Add native application entry point and vita2d lifecycle.
 - [x] Add controller-driven home-screen shell and provider directory.
-- [x] Add clean START-button exit and PGF module lifecycle.
+- [x] Add clean START-button exit and PGF fallback lifecycle.
+- [x] Bundle Inter typography with a system-PGF fallback and package its OFL license in the VPK.
 - [x] Add EBOOT/SELF and VPK generation targets.
 - [x] Produce successful VitaSDK cross-build and VPK artifacts in GitHub Actions.
 - [ ] Add final icon and LiveArea artwork.
-- [ ] Install and test the VPK on physical PS Vita hardware.
+- [x] User-confirmed: install and launch the current VPK on a physical PS Vita.
+- [ ] Record model/firmware and complete the remaining device checks (exit/relaunch, networking, cache and persistence).
 
 ## Milestone 1 — upstream parity audit and native contracts
 
@@ -72,7 +74,7 @@ Last updated: 2026-12-02
 ## Known technical risks
 
 - Android/Kotlin UI, Room, Retrofit and ExoPlayer cannot be transplanted directly.
-- A successful VPK build does not prove that the app launches or that networking works on hardware.
+- The user has confirmed that the current VPK installs, launches and works on their physical PS Vita; networking edge cases and actual media playback still require separate validation.
 - The Vita system certificate store may reject current HTTPS chains on an unupdated firmware environment; certificate verification must remain enabled.
 - HLS demuxing, codec compatibility and hardware decoder lifecycle are not implemented.
 - DRM-protected media and access-control bypasses are out of scope.
