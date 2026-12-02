@@ -63,7 +63,7 @@ include("$ENV{VITASDK}/share/vita.cmake")
 
 set(VITA_APP_NAME "Streamflix NuVita")
 set(VITA_TITLEID "STFN00001")
-set(VITA_VERSION "00.01")
+set(VITA_VERSION "00.02")
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
