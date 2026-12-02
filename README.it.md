@@ -82,6 +82,7 @@ NuVita non implementa aggiramento DRM o bypass dei controlli di accesso. I fluss
 ## Documentazione
 
 - [Stato del porting](docs/PORTING_STATUS.md)
+- [Architettura della riproduzione di rete](docs/NETWORK_PLAYBACK_DECISION.md)
 - [Requisiti release](docs/RELEASE_READINESS.md)
 - [Ricerca playback](docs/PLAYBACK_RESEARCH.md)
 - [Audit Aniwatch Vita](docs/ANIWATCH_AUDIT.md)
