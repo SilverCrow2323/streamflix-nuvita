@@ -1,0 +1,133 @@
+#include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <psp2/net/http.h>
+
+#include "streamflix/http.h"
+#include "streamflix/http_stream.h"
+
+struct SfHttpStream {
+    int template_id;
+    int connection_id;
+    int request_id;
+    size_t max_bytes;
+    size_t bytes_read;
+    unsigned long long content_length;
+};
+
+static int sf_header_valid(const SfHttpStreamHeader *header)
+{
+    size_t i;
+    if (header == NULL || header->name[0] == '\0') return 0;
+    for (i = 0; header->name[i] != '\0'; ++i) {
+        unsigned char ch = (unsigned char)header->name[i];
+        if (!(isalnum(ch) || ch == '-')) return 0;
+    }
+    for (i = 0; header->value[i] != '\0'; ++i) {
+        if (header->value[i] == '\r' || header->value[i] == '\n') return 0;
+    }
+    return 1;
+}
+
+void sf_http_stream_close(SfHttpStream *stream)
+{
+    if (stream == NULL) return;
+    if (stream->request_id >= 0) sceHttpDeleteRequest(stream->request_id);
+    if (stream->connection_id >= 0) sceHttpDeleteConnection(stream->connection_id);
+    if (stream->template_id >= 0) sceHttpDeleteTemplate(stream->template_id);
+    free(stream);
+}
+
+SfProviderResult sf_http_stream_open(
+    const char *url,
+    const SfHttpStreamHeader *headers,
+    size_t header_count,
+    size_t max_bytes,
+    SfHttpStream **out_stream,
+    unsigned long long *content_length)
+{
+    SfHttpStream *stream;
+    unsigned long long length = 0;
+    int status = 0;
+    size_t i;
+    SfProviderResult result;
+
+    if (out_stream == NULL || url == NULL || header_count > SF_HTTP_STREAM_HEADER_MAX ||
+        (headers == NULL && header_count != 0)) return SF_PROVIDER_ERR_PARSE;
+    *out_stream = NULL;
+    if (content_length != NULL) *content_length = 0;
+    if (!sf_http_url_is_allowed(url)) return SF_PROVIDER_ERR_PARSE;
+
+    result = sf_http_init();
+    if (result != SF_PROVIDER_OK) return result;
+
+    stream = calloc(1, sizeof(*stream));
+    if (stream == NULL) return SF_PROVIDER_ERR_CAPACITY;
+    stream->template_id = -1;
+    stream->connection_id = -1;
+    stream->request_id = -1;
+    stream->max_bytes = max_bytes == 0 ? SF_HTTP_STREAM_DEFAULT_LIMIT : max_bytes;
+
+    stream->template_id = sceHttpCreateTemplate("Streamflix NuVita/0.3", SCE_HTTP_VERSION_1_1, 1);
+    if (stream->template_id < 0) goto network_error;
+    if (sceHttpSetResolveTimeOut(stream->template_id, 10u * 1000u * 1000u) < 0 ||
+        sceHttpSetConnectTimeOut(stream->template_id, 15u * 1000u * 1000u) < 0 ||
+        sceHttpSetSendTimeOut(stream->template_id, 20u * 1000u * 1000u) < 0 ||
+        sceHttpSetRecvTimeOut(stream->template_id, 20u * 1000u * 1000u) < 0 ||
+        sceHttpSetAutoRedirect(stream->template_id, 0) < 0) goto network_error;
+
+    if (sceHttpAddRequestHeader(stream->template_id, "Accept", "*/*", SCE_HTTP_HEADER_ADD) < 0)
+        goto network_error;
+
+    for (i = 0; i < header_count; ++i) {
+        if (!sf_header_valid(&headers[i])) goto parse_error;
+        if (sceHttpAddRequestHeader(stream->template_id, headers[i].name,
+                headers[i].value, SCE_HTTP_HEADER_ADD) < 0) goto network_error;
+    }
+
+    stream->connection_id = sceHttpCreateConnectionWithURL(stream->template_id, url, 0);
+    if (stream->connection_id < 0) goto network_error;
+    stream->request_id = sceHttpCreateRequestWithURL(
+        stream->connection_id, SCE_HTTP_METHOD_GET, url, 0
+    );
+    if (stream->request_id < 0) goto network_error;
+    if (sceHttpSendRequest(stream->request_id, NULL, 0) < 0) goto network_error;
+    if (sceHttpGetStatusCode(stream->request_id, &status) < 0) goto network_error;
+    if (status == 401 || status == 403) {
+        sf_http_stream_close(stream);
+        return SF_PROVIDER_ERR_UNAUTHORIZED;
+    }
+    if (status < 200 || status >= 300) goto network_error;
+
+    if (sceHttpGetResponseContentLength(stream->request_id, &length) >= 0) {
+        if (length > stream->max_bytes) {
+            sf_http_stream_close(stream);
+            return SF_PROVIDER_ERR_CAPACITY;
+        }
+    }
+    stream->content_length = length;
+    if (content_length != NULL) *content_length = length;
+    *out_stream = stream;
+    return SF_PROVIDER_OK;
+
+parse_error:
+    sf_http_stream_close(stream);
+    return SF_PROVIDER_ERR_PARSE;
+network_error:
+    sf_http_stream_close(stream);
+    return SF_PROVIDER_ERR_NETWORK;
+}
+
+int sf_http_stream_read(SfHttpStream *stream, void *buffer, size_t capacity)
+{
+    int bytes;
+    if (stream == NULL || buffer == NULL || capacity == 0) return -1;
+    if (stream->bytes_read >= stream->max_bytes) return -1;
+    if (capacity > stream->max_bytes - stream->bytes_read)
+        capacity = stream->max_bytes - stream->bytes_read;
+    bytes = sceHttpReadData(stream->request_id, buffer, (unsigned int)capacity);
+    if (bytes < 0) return -1;
+    stream->bytes_read += (size_t)bytes;
+    return bytes;
+}
