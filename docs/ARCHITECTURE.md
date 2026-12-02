@@ -57,9 +57,9 @@ The favorites module stores up to 64 normalized media records in a local JSON fi
 
 ## Playback boundary
 
-The application will consume a small internal playback interface rather than binding UI code to a specific decoder library. The adapter must own stream opening, state transitions, seek, pause/resume, subtitle selection and teardown. It must not claim HLS support until a real HLS path has been integrated and tested.
+The application consumes the backend contract in include/streamflix/playback.h rather than binding UI code to a specific decoder library. The contract is defined but no backend is integrated yet. The adapter must own stream opening, state transitions, seek, pause/resume, subtitle selection and teardown. It must not claim HLS support until a real HLS path has been integrated and tested.
 
-The upstream Android app uses Media3/ExoPlayer, including HLS and DASH modules. Those Android libraries cannot be linked into the native Vita application. VitaMediaDeck is a research reference, not an assumed drop-in dependency; its precise module APIs, license obligations and format support must be checked before integration.
+The upstream Android app uses Media3/ExoPlayer, including HLS and DASH modules. Those Android libraries cannot be linked into the native Vita application. VitaMediaDeck is GPL-3.0 and remains a technical reference only. The MIT-licensed VitaIPTV media stack is the current integration candidate, but its custom TLS transport disables certificate verification and must not be reused unchanged. See PLAYBACK_RESEARCH.md for the licensing and security assessment.
 
 ## Network and storage safeguards
 
