@@ -44,9 +44,7 @@ The upstream `Provider` interface exposes these operations:
 11. `getVideo(server)`
 12. Provider capability metadata for movie / TV support is maintained separately.
 
-The source tree contains 78 Kotlin files in the provider area after excluding the provider interface and the three provider-screen/view-model files. The directory also includes multiple locale-specific and specialized implementations. This is a source inventory, not a count of verified working services.
-
-The upstream extractor area contains 100 Kotlin files including the common extractor base and a parser test. Extractors are separate from catalogue providers: they resolve a selected server into a video object. They are not a safe or portable drop-in for Vita.
+The source tree contains 78 Kotlin files in the provider area after excluding the provider interface and the three provider-screen/view-model files. The upstream Provider.providers map contains 71 configured provider instances, including locale-specific variants. The extractor registry contains 111 configured extractor instances; the extractor area contains 100 Kotlin files including the common extractor base and a parser test. See [UPSTREAM_COMPATIBILITY_MATRIX.md](UPSTREAM_COMPATIBILITY_MATRIX.md) for the full, source-derived name inventory. These counts describe source configuration, not verified working services.
 
 ## Media and playback model observed
 
