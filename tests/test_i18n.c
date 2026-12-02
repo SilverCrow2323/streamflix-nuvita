@@ -20,6 +20,9 @@ int main(void)
     CHECK(strcmp(sf_i18n_translate("GENRE: %s"), "GENERE: %s") == 0);
     CHECK(strcmp(sf_i18n_translate("CHOOSE CONTENT LANGUAGE"), "SCEGLI LA LINGUA DEI CONTENUTI") == 0);
     CHECK(strcmp(sf_i18n_translate("English"), "Inglese") == 0);
+    CHECK(strcmp(sf_i18n_translate("Español"), "Spagnolo") == 0);
+    CHECK(strcmp(sf_i18n_translate("Français"), "Francese") == 0);
+    CHECK(strcmp(sf_i18n_translate("Deutsch"), "Tedesco") == 0);
     CHECK(strcmp(sf_i18n_translate("O BACK TO PROVIDERS"), "O TORNA AI PROVIDER") == 0);
     CHECK(strcmp(sf_i18n_translate("X PLAY CHANNEL"), "X RIPRODUCI CANALE") == 0);
     CHECK(strcmp(sf_i18n_translate("STREAM ENDED"), "FLUSSO TERMINATO") == 0);
