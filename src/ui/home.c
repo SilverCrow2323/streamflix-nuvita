@@ -34,7 +34,7 @@ static unsigned int g_catalog_page;
 
 static const char *g_tab_text[] = {
     "HOME", "MOVIES", "SERIES", "SEARCH",
-    "FAVORITES", "LIBRARY", "PROVIDERS", "IPTV", "EXTRACTORS"
+    "FAVORITES", "LIBRARY", "PROVIDERS", "IPTV"
 };
 
 #define SF_TAB_COUNT (sizeof(g_tab_text) / sizeof(g_tab_text[0]))
@@ -42,7 +42,6 @@ static const char *g_tab_text[] = {
 #define SF_LOCAL_TAB 5
 #define SF_PROVIDER_TAB 6
 #define SF_IPTV_TAB 7
-#define SF_EXTRACTOR_TAB 8
 #define SF_SEARCH_QUERY_MAX 64
 #define SF_SEARCH_RESULT_MAX 64
 
@@ -100,6 +99,11 @@ static int g_player_active;
 static int g_player_volume = 8;
 static char g_player_title[SF_LOCAL_TITLE_MAX];
 static char g_local_message[112];
+static unsigned int g_provider_nav_mode;
+static unsigned int g_provider_language;
+static unsigned int g_provider_selected;
+static const char *g_provider_languages[] = { "it", "en", "und" };
+#define SF_PROVIDER_LANGUAGE_COUNT (sizeof(g_provider_languages) / sizeof(g_provider_languages[0]))
 
 static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
 
@@ -116,13 +120,19 @@ static size_t sf_current_list_count(void)
         return sf_local_library_count();
     }
     if (g_selected_tab == SF_PROVIDER_TAB) {
-        return sf_provider_registry_count();
+        if (g_provider_nav_mode == 0) return SF_PROVIDER_LANGUAGE_COUNT;
+        if (g_provider_nav_mode == 1) {
+            size_t i, count = 0;
+            for (i = 0; i < sf_provider_registry_count(); ++i) {
+                const SfProviderDescriptor *p = sf_provider_registry_get(i);
+                if (p != NULL && strcmp(p->language, g_provider_languages[g_provider_language]) == 0) ++count;
+            }
+            return count;
+        }
+        return 1;
     }
     if (g_selected_tab == SF_IPTV_TAB) {
         return sf_iptv_presets_count();
-    }
-    if (g_selected_tab == SF_EXTRACTOR_TAB) {
-        return sf_extractor_registry_count();
     }
     if (g_selected_tab == 1 || g_selected_tab == 2 ||
         g_selected_tab == 4) {
@@ -143,6 +153,9 @@ void sf_home_init(void)
     g_fallback_font = g_font == NULL ? vita2d_load_default_pgf() : NULL;
     g_selected_tab = 0;
     g_selected_card = 0;
+    g_provider_nav_mode = 0;
+    g_provider_language = 0;
+    g_provider_selected = 0;
     g_catalog_page = 1;
     g_genre_count = 0;
     g_selected_genre = 0;
@@ -693,6 +706,41 @@ void sf_home_update(const SceCtrlData *pad)
         return;
     }
 
+    if (g_selected_tab == SF_PROVIDER_TAB) {
+        if (g_provider_nav_mode == 2) {
+            if (pressed & SCE_CTRL_CIRCLE) g_provider_nav_mode = 1;
+            return;
+        }
+        if (g_provider_nav_mode == 1 && (pressed & SCE_CTRL_CIRCLE)) {
+            g_provider_nav_mode = 0;
+            g_selected_card = g_provider_language;
+            return;
+        }
+        if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
+        if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < sf_current_list_count()) ++g_selected_card;
+        if (pressed & SCE_CTRL_CROSS) {
+            if (g_provider_nav_mode == 0) {
+                g_provider_language = g_selected_card;
+                g_provider_nav_mode = 1;
+                g_selected_card = 0;
+            } else if (g_provider_nav_mode == 1) {
+                size_t i, visible = 0;
+                for (i = 0; i < sf_provider_registry_count(); ++i) {
+                    const SfProviderDescriptor *p = sf_provider_registry_get(i);
+                    if (p != NULL && strcmp(p->language, g_provider_languages[g_provider_language]) == 0) {
+                        if (visible == g_selected_card) {
+                            g_provider_selected = (unsigned int)i;
+                            g_provider_nav_mode = 2;
+                            break;
+                        }
+                        ++visible;
+                    }
+                }
+            }
+        }
+        return;
+    }
+
     if (g_selected_tab == SF_LOCAL_TAB) {
         if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
             --g_selected_tab;
@@ -1002,57 +1050,77 @@ static const char *sf_provider_kind_name(SfProviderKind kind)
 
 static void sf_draw_provider_directory(void)
 {
-    size_t count = sf_provider_registry_count();
-    size_t first = g_selected_card > 7 ? g_selected_card - 7 : 0;
-    size_t end = first + 8;
-    size_t i;
-    const SfProviderDescriptor *selected =
-        sf_provider_registry_get(g_selected_card);
+    size_t i, visible = 0;
+    const char *language = g_provider_languages[g_provider_language];
+    const SfProviderDescriptor *selected = NULL;
 
-    if (end > count) {
-        end = count;
-        first = end > 8 ? end - 8 : 0;
+    sf_text(34, 158, SF_COLOR_TEXT, 1.02f,
+        g_provider_nav_mode == 0 ? sf_i18n_translate("CHOOSE CONTENT LANGUAGE") :
+        (g_provider_nav_mode == 1 ? sf_i18n_translate("CHOOSE PROVIDER") :
+                                    sf_i18n_translate("PROVIDER STATUS")));
+
+    if (g_provider_nav_mode == 0) {
+        static const char *labels[] = { "Italiano", "English", "Unclassified" };
+        for (i = 0; i < SF_PROVIDER_LANGUAGE_COUNT; ++i) {
+            size_t count = 0, j;
+            char count_text[48];
+            for (j = 0; j < sf_provider_registry_count(); ++j) {
+                const SfProviderDescriptor *p = sf_provider_registry_get(j);
+                if (p != NULL && strcmp(p->language, g_provider_languages[i]) == 0) ++count;
+            }
+            vita2d_draw_rectangle(34, 198 + (float)i * 62, 892, 48,
+                i == g_selected_card ? SF_COLOR_PANEL_2 : SF_COLOR_PANEL);
+            if (i == g_selected_card)
+                vita2d_draw_rectangle(34, 198 + (float)i * 62, 4, 48, SF_COLOR_ACCENT);
+            sf_text(56, 228 + (float)i * 62, SF_COLOR_TEXT, 0.82f, labels[i]);
+            snprintf(count_text, sizeof(count_text), "%u PROVIDERS", (unsigned int)count);
+            sf_text(760, 228 + (float)i * 62, SF_COLOR_MUTED, 0.60f, count_text);
+        }
+        sf_text(34, 430, SF_COLOR_MUTED, 0.62f,
+            sf_i18n_translate("Languages are based on upstream provider declarations."));
+        sf_text(34, 514, SF_COLOR_MUTED, 0.56f,
+            sf_i18n_translate("UP/DOWN SELECT LANGUAGE  X CONTINUE"));
+        return;
     }
 
-    sf_text(34, 160, SF_COLOR_TEXT, 1.05f,
-        sf_i18n_translate("PROVIDER DIRECTORY"));
-    sf_text(34, 184, SF_COLOR_MUTED, 0.62f,
-        sf_i18n_translate("All imported Reborn sources are listed; PLANNED is not operational."));
-
-    for (i = first; i < end; ++i) {
-        const SfProviderDescriptor *provider = sf_provider_registry_get(i);
-        float y = 216.0f + (float)(i - first) * 34.0f;
-        unsigned int panel = i == g_selected_card
-            ? SF_COLOR_PANEL_2 : SF_COLOR_PANEL;
-        if (provider == NULL) {
-            continue;
+    if (g_provider_nav_mode == 1) {
+        sf_text(34, 184, SF_COLOR_MUTED, 0.62f, language);
+        for (i = 0; i < sf_provider_registry_count(); ++i) {
+            const SfProviderDescriptor *p = sf_provider_registry_get(i);
+            float y;
+            if (p == NULL || strcmp(p->language, language) != 0) continue;
+            if (visible >= g_selected_card && visible < g_selected_card + 8) {
+                y = 220.0f + (float)(visible - g_selected_card) * 34.0f;
+                vita2d_draw_rectangle(34, y - 22, 892, 29,
+                    visible == g_selected_card ? SF_COLOR_PANEL_2 : SF_COLOR_PANEL);
+                if (visible == g_selected_card)
+                    vita2d_draw_rectangle(34, y - 22, 4, 29, SF_COLOR_ACCENT);
+                sf_text(52, y, SF_COLOR_TEXT, 0.68f, p->name);
+                sf_text(760, y, SF_COLOR_WARNING, 0.50f, sf_provider_status_name(p->status));
+            }
+            ++visible;
         }
-        vita2d_draw_rectangle(34, y - 22, 420, 29, panel);
-        if (i == g_selected_card) {
-            vita2d_draw_rectangle(34, y - 22, 4, 29, SF_COLOR_ACCENT);
-        }
-        sf_text(48, y, SF_COLOR_TEXT, 0.64f, provider->name);
-        sf_text(344, y, SF_COLOR_WARNING, 0.48f,
-            sf_provider_status_name(provider->status));
+        if (visible == 0)
+            sf_text(52, 250, SF_COLOR_WARNING, 0.78f,
+                sf_i18n_translate("No provider is registered for this language."));
+        sf_text(34, 514, SF_COLOR_MUTED, 0.56f,
+            sf_i18n_translate("UP/DOWN SELECT PROVIDER  X DETAILS  O BACK"));
+        return;
     }
 
-    vita2d_draw_rectangle(474, 206, 452, 258, SF_COLOR_PANEL);
-    sf_text(494, 244, SF_COLOR_ACCENT, 0.76f,
-        sf_i18n_translate("SELECTED PROVIDER"));
+    selected = sf_provider_registry_get(g_provider_selected);
+    vita2d_draw_rectangle(34, 194, 892, 230, SF_COLOR_PANEL);
     if (selected != NULL) {
-        sf_text(494, 282, SF_COLOR_TEXT, 0.84f, selected->name);
-        sf_text(494, 316, SF_COLOR_MUTED, 0.60f,
-            sf_provider_kind_name(selected->kind));
-        sf_text(494, 344, SF_COLOR_MUTED, 0.60f, selected->language);
-        sf_text(494, 380, SF_COLOR_WARNING, 0.62f,
-            sf_provider_status_name(selected->status));
-        sf_text(494, 414, SF_COLOR_MUTED, 0.54f,
-            sf_i18n_translate("Capabilities are inventory hints, not enabled features."));
+        sf_text(58, 238, SF_COLOR_TEXT, 0.92f, selected->name);
+        sf_text(58, 272, SF_COLOR_MUTED, 0.64f, selected->language);
+        sf_text(58, 308, SF_COLOR_WARNING, 0.66f, sf_provider_status_name(selected->status));
+        sf_text(58, 350, SF_COLOR_MUTED, 0.62f,
+            sf_i18n_translate("This source is inventoried, but its Vita adapter is not implemented."));
+        sf_text(58, 382, SF_COLOR_MUTED, 0.60f,
+            sf_i18n_translate("No fake catalogue is loaded from TMDb."));
     }
-
-    vita2d_draw_rectangle(34, 486, 892, 1, SF_COLOR_PANEL_2);
-    sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
-        sf_i18n_translate("D-PAD UP/DOWN  SELECT SOURCE  /  NATIVE ADAPTERS IN DEVELOPMENT"));
+    sf_text(34, 514, SF_COLOR_MUTED, 0.56f,
+        sf_i18n_translate("O BACK TO PROVIDERS"));
 }
 
 static void sf_draw_iptv_presets(void)
@@ -1104,57 +1172,6 @@ static void sf_draw_iptv_presets(void)
     vita2d_draw_rectangle(34, 486, 892, 1, SF_COLOR_PANEL_2);
     sf_text(34, 516, SF_COLOR_MUTED, 0.58f,
         sf_i18n_translate("D-PAD UP/DOWN  SELECT PRESET  /  REMOTE IMPORT IN DEVELOPMENT"));
-}
-
-static void sf_draw_extractor_directory(void)
-{
-    size_t count = sf_extractor_registry_count();
-    size_t first = g_selected_card > 7 ? g_selected_card - 7 : 0;
-    size_t end = first + 8;
-    size_t i;
-    const SfExtractorDescriptor *selected =
-        sf_extractor_registry_get(g_selected_card);
-
-    if (end > count) {
-        end = count;
-        first = end > 8 ? end - 8 : 0;
-    }
-
-    sf_text(34, 160, SF_COLOR_TEXT, 1.05f,
-        sf_i18n_translate("EXTRACTOR DIRECTORY"));
-    sf_text(34, 184, SF_COLOR_MUTED, 0.62f,
-        sf_i18n_translate("All upstream server resolvers are inventoried; none is enabled yet."));
-
-    for (i = first; i < end; ++i) {
-        const SfExtractorDescriptor *extractor =
-            sf_extractor_registry_get(i);
-        float y = 216.0f + (float)(i - first) * 34.0f;
-        unsigned int panel = i == g_selected_card
-            ? SF_COLOR_PANEL_2 : SF_COLOR_PANEL;
-        if (extractor == NULL) {
-            continue;
-        }
-        vita2d_draw_rectangle(34, y - 22, 420, 29, panel);
-        if (i == g_selected_card) {
-            vita2d_draw_rectangle(34, y - 22, 4, 29, SF_COLOR_ACCENT);
-        }
-        sf_text(48, y, SF_COLOR_TEXT, 0.62f, extractor->name);
-        sf_text(344, y, SF_COLOR_WARNING, 0.48f, sf_i18n_translate("RESEARCH"));
-    }
-
-    vita2d_draw_rectangle(474, 206, 452, 258, SF_COLOR_PANEL);
-    sf_text(494, 244, SF_COLOR_ACCENT, 0.76f,
-        sf_i18n_translate("SELECTED EXTRACTOR"));
-    if (selected != NULL) {
-        sf_text(494, 282, SF_COLOR_TEXT, 0.80f, selected->name);
-        sf_text(494, 316, SF_COLOR_MUTED, 0.58f, selected->upstream_class);
-        sf_text(494, 354, SF_COLOR_WARNING, 0.62f, sf_i18n_translate("RESEARCH"));
-        sf_text(494, 396, SF_COLOR_MUTED, 0.54f,
-            sf_i18n_translate("Native resolver requires independent review and testing."));
-    }
-    vita2d_draw_rectangle(34, 486, 892, 1, SF_COLOR_PANEL_2);
-    sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
-        sf_i18n_translate("D-PAD UP/DOWN  SELECT EXTRACTOR  /  NATIVE PORTING IN DEVELOPMENT"));
 }
 
 static void sf_draw_home_placeholder(void)
@@ -1571,8 +1588,6 @@ void sf_home_draw(void)
         sf_draw_provider_directory();
     } else if (g_selected_tab == SF_IPTV_TAB) {
         sf_draw_iptv_presets();
-    } else if (g_selected_tab == SF_EXTRACTOR_TAB) {
-        sf_draw_extractor_directory();
     } else if (g_selected_tab == SF_SEARCH_TAB) {
         sf_draw_search();
     } else if (g_selected_tab == 0) {
