@@ -14,6 +14,11 @@ int main(void)
     CHECK(sf_i18n_language() == SF_LANG_IT);
     CHECK(strcmp(sf_i18n_language_code(), "IT") == 0);
     CHECK(strcmp(sf_i18n_get(SF_TXT_MOVIES), "FILM") == 0);
+    CHECK(strcmp(sf_i18n_translate("CONTINUE WATCHING"), "CONTINUA A GUARDARE") == 0);
+    CHECK(strcmp(sf_i18n_translate("No results found."), "Nessun risultato trovato.") == 0);
+    sf_i18n_set_language(SF_LANG_EN);
+    CHECK(strcmp(sf_i18n_translate("CONTINUA A GUARDARE"), "CONTINUE WATCHING") == 0);
+    CHECK(strcmp(sf_i18n_translate("unknown"), "unknown") == 0);
     sf_i18n_set_language((SfLanguage)99);
     CHECK(sf_i18n_language() == SF_LANG_EN);
     CHECK(strcmp(sf_i18n_get((SfTextId)999), "") == 0);
