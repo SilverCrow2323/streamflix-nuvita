@@ -11,7 +11,8 @@
 ## Phase 2 — Metadata catalogue
 - [ ] Complete home/category/search/detail navigation for movies and TV.
 - [ ] Complete seasons, episodes, genres and people views with stable IDs.
-- [ ] Add deterministic pagination, empty/error/loading states and retry behavior.
+- [x] Add controller-driven pagination for movie and TV discovery.
+- [ ] Add deterministic total-page handling, genre filters, empty/error/loading states and retry behavior.
 - [ ] Keep provider capability labels separate from working-source claims.
 
 Acceptance: host parser/registry tests pass; metadata requests are bounded and HTTPS-only; all visible navigation works with Vita controls; no provider is labelled playable without a tested source adapter.
