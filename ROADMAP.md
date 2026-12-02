@@ -44,3 +44,10 @@ Acceptance: host tests and VitaSDK build pass; all release claims have matching 
 - **0.1.x development VPK:** native shell, metadata catalogue and HTTPS provider foundation.
 - **0.5.0 beta:** complete metadata workflows, local state and at least one authorized playback path validated on Vita hardware.
 - **1.0.0 stable:** supported-device matrix, tested playback, bounded resource behavior, reproducible packaging and complete documentation.
+
+
+## 2026-12-02 — TMDb search capacity semantics
+
+- [x] Skip malformed or non-positive media IDs before deciding that the caller's output capacity has been exhausted.
+- [x] Add a host regression proving an invalid row after the last valid slot does not turn a complete result into a capacity error.
+- [ ] Keep provider/search behavior host-tested before expanding the native catalogue UI; VitaSDK packaging and physical Vita playback remain separate gates.
