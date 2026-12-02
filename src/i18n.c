@@ -1,5 +1,8 @@
 #include "streamflix/i18n.h"
 
+#include <stddef.h>
+#include <string.h>
+
 static SfLanguage g_language = SF_LANG_EN;
 
 static const char *const g_english[SF_TXT_COUNT] = {
