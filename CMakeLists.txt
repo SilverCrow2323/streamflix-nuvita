@@ -20,6 +20,7 @@ if(SF_BUILD_TESTS)
         src/catalog/catalog.c
         src/providers/provider_registry.c
         src/providers/tmdb_parser.c
+        src/net/url_policy.c
     )
     target_include_directories(streamflix_core PUBLIC include)
     target_link_libraries(streamflix_core PUBLIC ${JANSSON_LIBRARY})
@@ -83,6 +84,7 @@ add_executable(${PROJECT_NAME}.elf
     src/providers/tmdb_parser.c
     src/providers/tmdb.c
     src/net/http.c
+    src/net/url_policy.c
 )
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE include)
