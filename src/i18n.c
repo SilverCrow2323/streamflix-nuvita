@@ -213,6 +213,7 @@ static const SfTranslationPair g_translations[] = {
     {"Network player integration is not complete.", "Il lettore di rete non e ancora integrato."},
     {"UP/DOWN SELECT CHANNEL  O BACK TO PLAYLISTS", "SU/GIU SELEZIONA CANALE  O TORNA ALLE PLAYLIST"},
     {"%u channels loaded from GitHub playlist.", "%u canali caricati dalla playlist GitHub."},
+    {"Showing first %u channels; more pages are not implemented.", "Visualizzati i primi %u canali; la paginazione non e ancora implementata."},
     {"Downloading and parsing public playlist...", "Download e analisi della playlist pubblica..."},
     {"All imported Reborn sources are listed; PLANNED is not operational.", "Tutte le fonti Reborn importate sono elencate; PLANNED non significa operativo."},
     {"SELECTED PROVIDER", "PROVIDER SELEZIONATO"},
