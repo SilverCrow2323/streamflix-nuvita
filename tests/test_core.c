@@ -5,6 +5,8 @@
 #include "streamflix/provider_registry.h"
 #include "streamflix/tmdb.h"
 #include "streamflix/http.h"
+#include "hls.h"
+#include "vod.h"
 
 #define CHECK(condition) do { \
     if (!(condition)) { \
@@ -270,6 +272,69 @@ static int test_tmdb_seasons_episodes_parser(void)
     return 0;
 }
 
+static int test_vitaiptv_hls_parser(void)
+{
+    static const char master[] =
+        "#EXTM3U\\n"
+        "#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360,CODECS=\\\"avc1.42E01E,mp4a.40.2\\\"\\n"
+        "low/index.m3u8\\n"
+        "#EXT-X-STREAM-INF:BANDWIDTH=1800000,RESOLUTION=1280x720,CODECS=\\\"avc1.64001F,mp4a.40.2\\\"\\n"
+        "high/index.m3u8\\n";
+    static const char media[] =
+        "#EXTM3U\\n"
+        "#EXT-X-TARGETDURATION:6\\n"
+        "#EXT-X-MEDIA-SEQUENCE:42\\n"
+        "#EXTINF:5.5,\\n"
+        "seg-42.ts\\n"
+        "#EXT-X-DISCONTINUITY\\n"
+        "#EXTINF:6.0,\\n"
+        "seg-43.ts\\n"
+        "#EXT-X-ENDLIST\\n";
+    HlsVariant variants[4];
+    HlsMedia parsed;
+    int count;
+
+    CHECK(hls_is_playlist(master, sizeof(master) - 1));
+    CHECK(hls_is_master(master));
+    count = hls_parse_master(master, "https://cdn.example.test/live/master.m3u8",
+        variants, 4);
+    CHECK(count == 2);
+    CHECK(variants[0].width == 640 && variants[0].height == 360);
+    CHECK(variants[1].width == 1280 && variants[1].height == 720);
+    CHECK(strcmp(variants[0].uri,
+        "https://cdn.example.test/live/low/index.m3u8") == 0);
+    CHECK(hls_pick_variant(variants, count, 720) == 1);
+
+    memset(&parsed, 0, sizeof(parsed));
+    CHECK(hls_parse_media(media, &parsed) == 0);
+    CHECK(parsed.target_ms == 6000);
+    CHECK(parsed.first_seq == 42);
+    CHECK(parsed.nseg == 2);
+    CHECK(parsed.seg[0].duration_ms == 5500);
+    CHECK(parsed.seg[0].seq == 42);
+    CHECK(parsed.seg[1].seq == 43);
+    CHECK(parsed.seg[1].discontinuity == 1);
+    CHECK(parsed.endlist == 1);
+    hls_media_free(&parsed);
+    return 0;
+}
+
+static int test_vitaiptv_vod_container_probe(void)
+{
+    uint8_t mp4[12] = { 0 };
+    uint8_t ts[377] = { 0 };
+
+    memcpy(mp4 + 4, "ftyp", 4);
+    CHECK(vod_container(mp4, sizeof(mp4)) == VOD_MP4);
+
+    ts[0] = 0x47;
+    ts[188] = 0x47;
+    ts[376] = 0x47;
+    CHECK(vod_container(ts, sizeof(ts)) == VOD_TS);
+    CHECK(strcmp(vod_container_name(VOD_MP4), "MP4") == 0);
+    return 0;
+}
+
 static int test_https_url_policy(void)
 {
     CHECK(sf_http_url_is_allowed("https://api.themoviedb.org/3/search/movie"));
@@ -290,7 +355,9 @@ static int test_https_url_policy(void)
 
 int main(void)
 {
-    if (test_https_url_policy() != 0 ||
+    if (test_vitaiptv_hls_parser() != 0 ||
+        test_vitaiptv_vod_container_probe() != 0 ||
+        test_https_url_policy() != 0 ||
         test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
         test_tmdb_movie_parser() != 0 ||
