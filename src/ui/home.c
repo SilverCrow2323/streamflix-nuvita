@@ -10,6 +10,7 @@
 #include "streamflix/favorites.h"
 #include "streamflix/provider_registry.h"
 #include "streamflix/iptv_presets.h"
+#include "streamflix/extractor_registry.h"
 #include "streamflix/tmdb.h"
 #include "streamflix/i18n.h"
 #include "streamflix/local_library.h"
@@ -33,7 +34,7 @@ static unsigned int g_catalog_page;
 
 static const char *g_tab_text[] = {
     "HOME", "MOVIES", "SERIES", "SEARCH",
-    "FAVORITES", "LIBRARY", "PROVIDERS", "IPTV"
+    "FAVORITES", "LIBRARY", "PROVIDERS", "IPTV", "EXTRACTORS"
 };
 
 #define SF_TAB_COUNT (sizeof(g_tab_text) / sizeof(g_tab_text[0]))
@@ -41,6 +42,7 @@ static const char *g_tab_text[] = {
 #define SF_LOCAL_TAB 5
 #define SF_PROVIDER_TAB 6
 #define SF_IPTV_TAB 7
+#define SF_EXTRACTOR_TAB 8
 #define SF_SEARCH_QUERY_MAX 64
 #define SF_SEARCH_RESULT_MAX 64
 
@@ -118,6 +120,9 @@ static size_t sf_current_list_count(void)
     }
     if (g_selected_tab == SF_IPTV_TAB) {
         return sf_iptv_presets_count();
+    }
+    if (g_selected_tab == SF_EXTRACTOR_TAB) {
+        return sf_extractor_registry_count();
     }
     if (g_selected_tab == 1 || g_selected_tab == 2 ||
         g_selected_tab == 4) {
@@ -1101,6 +1106,57 @@ static void sf_draw_iptv_presets(void)
         sf_i18n_translate("D-PAD UP/DOWN  SELECT PRESET  /  REMOTE IMPORT IN DEVELOPMENT"));
 }
 
+static void sf_draw_extractor_directory(void)
+{
+    size_t count = sf_extractor_registry_count();
+    size_t first = g_selected_card > 7 ? g_selected_card - 7 : 0;
+    size_t end = first + 8;
+    size_t i;
+    const SfExtractorDescriptor *selected =
+        sf_extractor_registry_get(g_selected_card);
+
+    if (end > count) {
+        end = count;
+        first = end > 8 ? end - 8 : 0;
+    }
+
+    sf_text(34, 160, SF_COLOR_TEXT, 1.05f,
+        sf_i18n_translate("EXTRACTOR DIRECTORY"));
+    sf_text(34, 184, SF_COLOR_MUTED, 0.62f,
+        sf_i18n_translate("All upstream server resolvers are inventoried; none is enabled yet."));
+
+    for (i = first; i < end; ++i) {
+        const SfExtractorDescriptor *extractor =
+            sf_extractor_registry_get(i);
+        float y = 216.0f + (float)(i - first) * 34.0f;
+        unsigned int panel = i == g_selected_card
+            ? SF_COLOR_PANEL_2 : SF_COLOR_PANEL;
+        if (extractor == NULL) {
+            continue;
+        }
+        vita2d_draw_rectangle(34, y - 22, 420, 29, panel);
+        if (i == g_selected_card) {
+            vita2d_draw_rectangle(34, y - 22, 4, 29, SF_COLOR_ACCENT);
+        }
+        sf_text(48, y, SF_COLOR_TEXT, 0.62f, extractor->name);
+        sf_text(344, y, SF_COLOR_WARNING, 0.48f, "RESEARCH");
+    }
+
+    vita2d_draw_rectangle(474, 206, 452, 258, SF_COLOR_PANEL);
+    sf_text(494, 244, SF_COLOR_ACCENT, 0.76f,
+        sf_i18n_translate("SELECTED EXTRACTOR"));
+    if (selected != NULL) {
+        sf_text(494, 282, SF_COLOR_TEXT, 0.80f, selected->name);
+        sf_text(494, 316, SF_COLOR_MUTED, 0.58f, selected->upstream_class);
+        sf_text(494, 354, SF_COLOR_WARNING, 0.62f, "RESEARCH");
+        sf_text(494, 396, SF_COLOR_MUTED, 0.54f,
+            sf_i18n_translate("Native resolver requires independent review and testing."));
+    }
+    vita2d_draw_rectangle(34, 486, 892, 1, SF_COLOR_PANEL_2);
+    sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
+        sf_i18n_translate("D-PAD UP/DOWN  SELECT EXTRACTOR  /  NATIVE PORTING IN DEVELOPMENT"));
+}
+
 static void sf_draw_home_placeholder(void)
 {
     sf_text(34, 160, SF_COLOR_TEXT, 1.05f, sf_i18n_translate("Continue watching"));
@@ -1515,6 +1571,8 @@ void sf_home_draw(void)
         sf_draw_provider_directory();
     } else if (g_selected_tab == SF_IPTV_TAB) {
         sf_draw_iptv_presets();
+    } else if (g_selected_tab == SF_EXTRACTOR_TAB) {
+        sf_draw_extractor_directory();
     } else if (g_selected_tab == SF_SEARCH_TAB) {
         sf_draw_search();
     } else if (g_selected_tab == 0) {
