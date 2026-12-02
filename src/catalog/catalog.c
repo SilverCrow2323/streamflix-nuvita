@@ -40,7 +40,7 @@ static int sf_query_valid(const char *query)
     size_t index;
     int has_visible_character = 0;
 
-    if (!sf_query_valid(query)) {
+    if (!sf_text_fits(query, SF_CATALOG_QUERY_MAX, 0)) {
         return 0;
     }
     for (index = 0u; query[index] != '\0'; ++index) {
@@ -130,7 +130,7 @@ size_t sf_catalog_search(
     size_t index;
     size_t written = 0;
 
-    if (!sf_text_fits(query, SF_CATALOG_QUERY_MAX, 0) ||
+    if (!sf_query_valid(query) ||
         out_items == NULL || capacity == 0u) {
         return 0;
     }
