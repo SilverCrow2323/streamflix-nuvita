@@ -275,29 +275,29 @@ static int test_tmdb_seasons_episodes_parser(void)
 static int test_vitaiptv_hls_parser(void)
 {
     static const char master[] =
-        "#EXTM3U\\n"
-        "#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360,CODECS=\\\"avc1.42E01E,mp4a.40.2\\\"\\n"
-        "low/index.m3u8\\n"
-        "#EXT-X-STREAM-INF:BANDWIDTH=1800000,RESOLUTION=1280x720,CODECS=\\\"avc1.64001F,mp4a.40.2\\\"\\n"
-        "high/index.m3u8\\n";
+        "#EXTM3U\n"
+        "#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360,CODECS=\"avc1.42E01E,mp4a.40.2\"\n"
+        "low/index.m3u8\n"
+        "#EXT-X-STREAM-INF:BANDWIDTH=1800000,RESOLUTION=1280x720,CODECS=\"avc1.64001F,mp4a.40.2\"\n"
+        "high/index.m3u8\n";
     static const char media[] =
-        "#EXTM3U\\n"
-        "#EXT-X-TARGETDURATION:6\\n"
-        "#EXT-X-MEDIA-SEQUENCE:42\\n"
-        "#EXTINF:5.5,\\n"
-        "seg-42.ts\\n"
-        "#EXT-X-DISCONTINUITY\\n"
-        "#EXTINF:6.0,\\n"
-        "seg-43.ts\\n"
-        "#EXT-X-ENDLIST\\n";
+        "#EXTM3U\n"
+        "#EXT-X-TARGETDURATION:6\n"
+        "#EXT-X-MEDIA-SEQUENCE:42\n"
+        "#EXTINF:5.5,\n"
+        "seg-42.ts\n"
+        "#EXT-X-DISCONTINUITY\n"
+        "#EXTINF:6.0,\n"
+        "seg-43.ts\n"
+        "#EXT-X-ENDLIST\n";
     static const char unsupported_media[] =
-        "#EXTM3U\\n"
-        "#EXT-X-TARGETDURATION:4\\n"
-        "#EXT-X-KEY:METHOD=AES-128,URI=\\\"key.bin\\\"\\n"
-        "#EXT-X-MAP:URI=\\\"init.mp4\\\"\\n"
-        "#EXTINF:4.0,\\n"
-        "seg-1.m4s\\n"
-        "#EXT-X-ENDLIST\\n";
+        "#EXTM3U\n"
+        "#EXT-X-TARGETDURATION:4\n"
+        "#EXT-X-KEY:METHOD=AES-128,URI=\"key.bin\"\n"
+        "#EXT-X-MAP:URI=\"init.mp4\"\n"
+        "#EXTINF:4.0,\n"
+        "seg-1.m4s\n"
+        "#EXT-X-ENDLIST\n";
     HlsVariant variants[4];
     HlsMedia parsed;
     int count;
