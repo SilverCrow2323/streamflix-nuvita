@@ -25,6 +25,7 @@ See:
 
 - Upstream source audit: docs/UPSTREAM_AUDIT.md
 - Native architecture: docs/ARCHITECTURE.md
+- Playback research and licensing assessment: docs/PLAYBACK_RESEARCH.md
 - TMDb setup: docs/TMDB_SETUP.md
 - Porting status: docs/PORTING_STATUS.md
 
