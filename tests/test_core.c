@@ -56,6 +56,10 @@ static int test_provider_registry(void)
     CHECK((pluto->capabilities & SF_PROVIDER_CAP_LIVE) != 0);
 
     CHECK(sf_provider_registry_find("streaming-community-it") != NULL);
+    CHECK(strcmp(sf_provider_registry_find("fanpelis")->language, "es") == 0);
+    CHECK(strcmp(sf_provider_registry_find("serien-stream")->language, "de") == 0);
+    CHECK(strcmp(sf_provider_registry_find("wiflix")->language, "fr") == 0);
+    CHECK(strcmp(sf_provider_registry_find("iptv-org")->language, "en") == 0);
     CHECK(sf_provider_registry_find("vavoo-en") != NULL);
     CHECK(sf_provider_registry_find("iptv-org") != NULL);
     CHECK(sf_provider_registry_find("not-a-provider") == NULL);
