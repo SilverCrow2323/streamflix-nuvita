@@ -42,6 +42,25 @@ int main(void)
     assert(sf_catalog_search("provider", matches, 0u) == 0u);
 
     {
+        struct GuardedPair {
+            unsigned char before[16];
+            SfMediaItem output[2];
+            unsigned char after[16];
+        } guarded;
+        size_t index;
+
+        memset(&guarded, 0xA5, sizeof(guarded));
+        written = sf_catalog_search("pending", guarded.output, 2u);
+        assert(written == 2u);
+        assert(strcmp(guarded.output[0].id, "pending-001") == 0);
+        assert(strcmp(guarded.output[1].id, "pending-002") == 0);
+        for (index = 0u; index < sizeof(guarded.before); ++index) {
+            assert(guarded.before[index] == 0xA5u);
+            assert(guarded.after[index] == 0xA5u);
+        }
+    }
+
+    {
         struct GuardedOutput {
             unsigned char before[16];
             SfMediaItem output;
