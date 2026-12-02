@@ -609,6 +609,11 @@ static void sf_on_tab_changed(void)
 {
     g_selected_card = 0;
     g_detail_mode = 0;
+    if (g_selected_tab == SF_PROVIDER_TAB) {
+        g_provider_nav_mode = 0;
+        g_provider_language = 0;
+        g_provider_selected = 0;
+    }
 
     if (g_selected_tab == 1) {
         sf_catalog_load_discover(0);
