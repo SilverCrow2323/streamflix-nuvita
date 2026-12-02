@@ -10,7 +10,7 @@ Streamflix NuVita è un'applicazione PS Vita sviluppata da zero in C/VitaSDK, co
 
 L'app include ricerca e cataloghi TMDb per film e serie, dettagli, stagioni/episodi, locandine, preferiti e paginazione. I filtri per genere sono accessibili con QUADRATO.
 
-L'interfaccia supporta **inglese e italiano**: premi SELECT per cambiare lingua. La scelta viene salvata in `ux0:data/streamflix-nuvita/language.cfg` e determina anche la lingua dei metadati TMDb.
+L'interfaccia supporta **italiano e inglese** (italiano al primo avvio): premi SELECT per cambiare lingua. La scelta viene salvata in `ux0:data/streamflix-nuvita/language.cfg` e determina anche la lingua dei metadati TMDb.
 
 È integrata una libreria video locale che cerca file MP4 in:
 
