@@ -616,6 +616,20 @@ static void sf_on_tab_changed(void)
     }
 }
 
+static void sf_change_language(void)
+{
+    sf_i18n_toggle();
+    sf_i18n_save();
+
+    if (g_detail_mode &&
+        (g_selected_tab == 1 || g_selected_tab == 2 || g_selected_tab == 4)) {
+        sf_catalog_load_details();
+    } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
+               g_selected_tab == SF_SEARCH_TAB || g_selected_tab == 4) {
+        sf_on_tab_changed();
+    }
+}
+
 void sf_home_update(const SceCtrlData *pad)
 {
     static unsigned int previous_buttons;
@@ -633,8 +647,7 @@ void sf_home_update(const SceCtrlData *pad)
         sf_vita_player_update();
         sf_vita_player_get_status(&player_status);
         if (pressed & SCE_CTRL_SELECT) {
-            sf_i18n_toggle();
-            sf_i18n_save();
+            sf_change_language();
         } else if (pressed & SCE_CTRL_CIRCLE) {
             sf_vita_player_stop();
             g_player_active = 0;
@@ -664,8 +677,7 @@ void sf_home_update(const SceCtrlData *pad)
     }
 
     if (pressed & SCE_CTRL_SELECT) {
-        sf_i18n_toggle();
-        sf_i18n_save();
+        sf_change_language();
         return;
     }
 
