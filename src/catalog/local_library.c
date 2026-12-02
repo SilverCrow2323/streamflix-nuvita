@@ -116,6 +116,7 @@ size_t sf_local_library_scan(void)
     memset(g_videos, 0, sizeof(g_videos));
     g_video_count = 0;
 
+    sceIoMkdir("ux0:data/streamflix-nuvita", 0777);
     sceIoMkdir(SF_LOCAL_APP_DIR, 0777);
     sf_scan_directory("ux0:video", 0);
     sf_scan_directory(SF_LOCAL_APP_DIR, 0);
