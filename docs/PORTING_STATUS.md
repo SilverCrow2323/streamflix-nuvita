@@ -183,7 +183,7 @@ The IPTV preset workflow now downloads and parses actual public M3U channel list
 - [x] Mark these entries EXPERIMENTAL rather than AVAILABLE because the native catalogue works but playback does not.
 - [x] Keep direct stream URLs and optional request headers in bounded channel records.
 - [ ] Implement a network playback backend for supported non-DRM HLS/MP4 streams.
-- [ ] Add catalogue paging beyond the first 96 channels.
+- [ ] Add catalogue paging beyond the first 256 channels.
 - [ ] Verify the third-party playlist source's availability and content rights before any public release.
 - [ ] Validate each regional catalogue and playback on physical PS Vita hardware.
 
