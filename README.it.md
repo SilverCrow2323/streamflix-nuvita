@@ -19,7 +19,7 @@ L'interfaccia supporta **italiano e inglese** (italiano al primo avvio): premi S
 
 La scansione include le sottocartelle. Il primo backend locale basato su SceAvPlayer e i controlli di riproduzione sono collegati all'interfaccia. La riproduzione deve ancora superare una nuova build VitaSDK e le prove su console reale: non è ancora dichiarata funzionante.
 
-Una versione VPK precedente è stata installata e avviata correttamente su una PS Vita fisica. Il font Outfit è incluso nel pacchetto, con fallback PGF. La sezione IPTV scarica le playlist pubbliche iptv-org tramite HTTPS verificato, ne analizza canali, gruppi, loghi, URL e header opzionali e mostra fino a 96 canali per playlist. La riproduzione di rete non è ancora integrata: SceAvPlayer al momento riceve file locali. Pluto TV Italia non è ancora un provider operativo.
+Una versione VPK precedente è stata installata e avviata correttamente su una PS Vita fisica. Il font Outfit è incluso nel pacchetto, con fallback PGF. La sezione IPTV scarica le playlist pubbliche iptv-org tramite HTTPS verificato, ne analizza canali, gruppi, loghi, URL e header opzionali e mostra fino a 96 canali per playlist. La riproduzione di rete non è ancora integrata: SceAvPlayer al momento riceve file locali. Le varianti regionali Pluto TV (IT/US/ES/FR/DE/MX/AR) caricano ora i rispettivi cataloghi M3U di terze parti nella sezione Provider e sono marcate SPERIMENTALI. La riproduzione dei flussi non è ancora disponibile finché non sarà integrato un backend di rete.
 
 ## Controlli del player
 
