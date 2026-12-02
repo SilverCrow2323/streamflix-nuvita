@@ -48,8 +48,13 @@ The current top-level navigation also exposes an Extractors directory. This is u
 
 The current TMDb search/discovery flow must remain separate from provider-native catalogue browsing. TMDb can enrich a provider item with artwork or external metadata when identifiers are available, but it must not fabricate a provider's home, categories, search results, server list, or stream.
 
-## 4. Vita-native architecture to implement
+## 4. Vita-native architecture
 
+The native public adapter contract in `include/streamflix/provider.h` now models the complete provider-side operation sequence: home, movies, TV shows, category pages, search, details, seasons, episodes, server candidates and provider-specific video resolution. The separate extractor contract accepts a selected server URL and returns a normalized `SfStream`. Callbacks use caller-owned bounded buffers.
+
+These are interfaces, not proof of working adapters. At present, the registry is still inventory-only and the provider navigation explicitly reports that the native adapter is missing. Do not mark a provider AVAILABLE until its callbacks are connected to real transport/parser code and pass end-to-end checks.
+
+## 5. Vita-native implementation constraints\n
 Keep the native C/Vita2D application. Do not attempt to run Android/Kotlin code on Vita. Port provider behavior into bounded, testable C adapters.
 
 Recommended layers:
@@ -65,7 +70,7 @@ Recommended layers:
 
 All callbacks must be asynchronous from the UI's perspective, use bounded buffers, report pagination, and expose explicit errors. No adapter is marked available until its live requests, parser fixtures, and end-to-end server resolution pass tests.
 
-## 5. Porting constraints and acceptance criteria
+## 6. Porting constraints and acceptance criteria
 
 PS Vita is not Android: there is no Android WebView, Cronet, Retrofit, Jsoup, Kotlin coroutine runtime, or ExoPlayer. Providers that depend on interactive browser challenges, WebView cookie acquisition, JavaScript execution, DRM, or unsupported adaptive-stream behavior cannot be treated as direct ports. They require a separate feasibility review and must not be advertised as working merely because their Kotlin source exists.
 
@@ -82,7 +87,7 @@ A provider adapter is accepted only when all of the following pass:
 9. Host-side parser tests use saved fixtures; live tests are clearly separated from deterministic tests.
 10. The feature is tested on Vita hardware before being described as hardware-verified.
 
-## 6. Implementation order
+## 7. Implementation order
 
 1. Replace the flat provider directory with language selection and language-filtered provider selection.
 2. Remove the Extractors top-level tab; keep resolver details internal.
@@ -92,7 +97,7 @@ A provider adapter is accepted only when all of the following pass:
 6. Connect provider server results to the internal resolver and the player only for stream formats the Vita backend can actually decode.
 7. Keep IPTV as its own section and workflow.
 
-## 7. Source snapshot and provenance
+## 8. Source snapshot and provenance
 
 The bundled source snapshot identifies Streamflix Reborn as an independent continuation of the original Streamflix project and declares Apache-2.0 licensing. The snapshot's README points to the Reborn project at `streamflix-reborn2/streamflix`. The current upstream GitHub repository was not retrievable through the connected GitHub service during this audit, so the findings above are grounded in the source snapshot bundled in this repository. Re-check upstream before implementing provider-specific behavior because domains, APIs, and extractors change frequently.
 
