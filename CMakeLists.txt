@@ -23,6 +23,7 @@ if(SF_BUILD_TESTS)
         src/net/url_policy.c
         src/playback/yuv.c
         src/i18n.c
+        src/playback/vita_player.c
         third_party/vitaiptv/src/hls.c
         third_party/vitaiptv/src/tsdemux.c
         third_party/vitaiptv/src/vod.c
@@ -97,6 +98,7 @@ add_executable(${PROJECT_NAME}.elf
     src/net/url_policy.c
     src/playback/yuv.c
     src/i18n.c
+    src/playback/vita_player.c
 )
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE include)
@@ -128,6 +130,8 @@ target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     SceGxm_stub
     ScePgf_stub
     SceSysmodule_stub
+    SceAvPlayer_stub
+    SceAudio_stub
     SceLibKernel_stub
 )
 
