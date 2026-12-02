@@ -164,3 +164,12 @@ The language-first screen is a navigation milestone, not a finished provider run
 - [ ] Validate playlist availability, stream rights and playback on physical Vita hardware.
 
 The IPTV preset workflow now downloads and parses actual public M3U channel listings rather than only showing preset URLs. Channel playback is deliberately not advertised yet: the current player accepts local paths, not network stream descriptors. Public playlist availability and rights vary by broadcaster and jurisdiction.
+
+
+## Milestone 8 — Verified provider language metadata (2026-12-02)
+
+- [x] Correct language declarations for Fanpelis (es), Serien Stream (de), Anime World (it), Wiflix (fr), Cuevana EU (es), CB01 (it), IPTV-Org (en), and Pluto TV regional instances (it/en/es/fr/de) against the bundled Kotlin implementations.
+- [x] Expand the language selector to Italian, English, Spanish, French, German and unclassified sources.
+- [x] Add host-side assertions for selected upstream language declarations.
+- [ ] Audit every remaining provider instance; unverified entries intentionally remain unclassified.
+- [ ] Port provider catalogue adapters and connect them to the new navigation.
