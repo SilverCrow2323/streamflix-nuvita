@@ -801,7 +801,15 @@ void sf_home_update(const SceCtrlData *pad)
             g_selected_card++;
         }
         if ((pressed & SCE_CTRL_TRIANGLE) && g_selected_tab != 4) {
-            sf_catalog_load_discover(g_selected_tab == 2);
+            g_catalog_page = 1;
+            g_selected_card = 0;
+            sf_search_clear_results();
+            sf_start_tmdb_task(
+                g_active_genre_id != 0
+                    ? (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV_GENRE : SF_TASK_DISCOVER_MOVIE_GENRE)
+                    : (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES),
+                "Refreshing catalogue..."
+            );
         }
         if (pressed & SCE_CTRL_CROSS) {
             sf_catalog_load_details();
