@@ -127,6 +127,24 @@ static int test_tmdb_movie_parser(void)
 }
 
 
+static int test_tmdb_search_capacity_ignores_invalid_rows(void)
+{
+    static const char response[] =
+        "{\"results\":["
+        "{\"id\":550,\"title\":\"Fight Club\"},"
+        "{\"id\":0,\"title\":\"Invalid zero ID\"}]}";
+    SfMediaItem item;
+    size_t written = 0;
+
+    CHECK(sf_tmdb_parse_movie_search(
+        response, sizeof(response) - 1, &item, 1, &written
+    ) == SF_PROVIDER_OK);
+    CHECK(written == 1);
+    CHECK(strcmp(item.id, "550") == 0);
+    return 0;
+}
+
+
 static int test_tmdb_detail_parser(void)
 {
     static const char movie_json[] =
@@ -242,6 +260,7 @@ int main(void)
         test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
         test_tmdb_movie_parser() != 0 ||
+        test_tmdb_search_capacity_ignores_invalid_rows() != 0 ||
         test_tmdb_detail_parser() != 0 ||
         test_tmdb_seasons_episodes_parser() != 0) {
         return 1;
