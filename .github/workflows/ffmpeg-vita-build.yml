@@ -6,6 +6,11 @@ on:
     paths:
       - "tools/build-ffmpeg-vita.sh"
       - "docs/NETWORK_PLAYBACK_DECISION.md"
+      - "CMakeLists.txt"
+      - "src/net/ffmpeg_http.c"
+      - "src/net/http_stream.c"
+      - "include/streamflix/ffmpeg_http.h"
+      - "include/streamflix/http_stream.h"
       - ".github/workflows/ffmpeg-vita-build.yml"
   workflow_dispatch:
 
