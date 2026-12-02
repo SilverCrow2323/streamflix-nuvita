@@ -11,6 +11,9 @@
 #include "streamflix/provider_registry.h"
 #include "streamflix/iptv_presets.h"
 #include "streamflix/iptv.h"
+#ifdef SF_ENABLE_FFMPEG_HLS
+#include "streamflix/ffmpeg_player.h"
+#endif
 #include "streamflix/extractor_registry.h"
 #include "streamflix/tmdb.h"
 #include "streamflix/i18n.h"
@@ -736,6 +739,21 @@ void sf_home_update(const SceCtrlData *pad)
     pressed = pad->buttons & ~previous_buttons;
     previous_buttons = pad->buttons;
 
+#ifdef SF_ENABLE_FFMPEG_HLS
+    sf_ffmpeg_player_update();
+    if (sf_ffmpeg_player_is_active()) {
+        SfFfmpegPlayerStatus network_status;
+        sf_ffmpeg_player_get_status(&network_status);
+        if (pressed & SCE_CTRL_CIRCLE) {
+            sf_ffmpeg_player_stop();
+        } else if (pressed & SCE_CTRL_CROSS) {
+            sf_ffmpeg_player_set_paused(
+                network_status.state != SF_FFMPEG_PLAYER_PAUSED);
+        }
+        return;
+    }
+#endif
+
     if (g_player_active) {
         SfVitaPlayerStatus player_status;
         sf_vita_player_update();
@@ -794,6 +812,10 @@ void sf_home_update(const SceCtrlData *pad)
             }
             if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
             if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < g_iptv_channel_count) ++g_selected_card;
+#ifdef SF_ENABLE_FFMPEG_HLS
+            if (pressed & SCE_CTRL_CROSS)
+                sf_start_ffmpeg_channel(&g_iptv_channels[g_selected_card]);
+#endif
             return;
         }
         if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
@@ -830,6 +852,10 @@ void sf_home_update(const SceCtrlData *pad)
             }
             if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
             if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < g_iptv_channel_count) ++g_selected_card;
+#ifdef SF_ENABLE_FFMPEG_HLS
+            if (pressed & SCE_CTRL_CROSS)
+                sf_start_ffmpeg_channel(&g_iptv_channels[g_selected_card]);
+#endif
             return;
         }
         if (g_provider_nav_mode == 2) {
@@ -1186,6 +1212,32 @@ static const char *sf_provider_kind_name(SfProviderKind kind)
     default: return sf_i18n_translate("METADATA");
     }
 }
+
+#ifdef SF_ENABLE_FFMPEG_HLS
+static void sf_start_ffmpeg_channel(const SfIptvChannel *channel)
+{
+    SfHttpStreamHeader headers[2];
+    size_t count = 0;
+    int result;
+    memset(headers, 0, sizeof(headers));
+    if (channel == NULL || channel->url[0] == '\0') return;
+    if (channel->user_agent[0] != '\0') {
+        snprintf(headers[count].name, sizeof(headers[count].name), "User-Agent");
+        snprintf(headers[count].value, sizeof(headers[count].value), "%s", channel->user_agent);
+        ++count;
+    }
+    if (channel->referrer[0] != '\0' && count < 2) {
+        snprintf(headers[count].name, sizeof(headers[count].name), "Referer");
+        snprintf(headers[count].value, sizeof(headers[count].value), "%s", channel->referrer);
+        ++count;
+    }
+    result = sf_ffmpeg_player_open(channel->url, headers, count);
+    if (result < 0) {
+        snprintf(g_local_message, sizeof(g_local_message),
+            "Unable to start network player (%d)", result);
+    }
+}
+#endif
 
 static void sf_draw_provider_directory(void)
 {
@@ -1791,6 +1843,29 @@ void sf_home_draw(void)
         return;
     }
 
+#ifdef SF_ENABLE_FFMPEG_HLS
+    if (sf_ffmpeg_player_is_active()) {
+        SfFfmpegPlayerStatus network_status;
+        char status_line[96];
+        sf_ffmpeg_player_draw();
+        sf_ffmpeg_player_get_status(&network_status);
+        if (network_status.state == SF_FFMPEG_PLAYER_OPENING) {
+            sf_text(34, 38, SF_COLOR_TEXT, 0.72f, "CONNECTING TO STREAM...");
+        } else if (network_status.state == SF_FFMPEG_PLAYER_PLAYING) {
+            sf_text(34, 38, SF_COLOR_TEXT, 0.72f, "PLAYING");
+        } else if (network_status.state == SF_FFMPEG_PLAYER_PAUSED) {
+            sf_text(34, 38, SF_COLOR_TEXT, 0.72f, "PAUSED");
+        } else if (network_status.state == SF_FFMPEG_PLAYER_ENDED) {
+            sf_text(34, 38, SF_COLOR_WARNING, 0.72f, "STREAM ENDED");
+        } else if (network_status.state == SF_FFMPEG_PLAYER_ERROR) {
+            snprintf(status_line, sizeof(status_line), "STREAM ERROR: %d", network_status.error_code);
+            sf_text(34, 38, SF_COLOR_WARNING, 0.72f, status_line);
+        }
+        sf_text(34, 524, SF_COLOR_TEXT, 0.58f, "X PAUSE / RESUME     O STOP");
+        return;
+    }
+#endif
+
     if (g_selected_tab == SF_LOCAL_TAB) {
         sf_draw_local_library();
     } else if (g_selected_tab == SF_PROVIDER_TAB) {
@@ -1851,6 +1926,9 @@ void sf_home_draw(void)
 
 void sf_home_shutdown(void)
 {
+#ifdef SF_ENABLE_FFMPEG_HLS
+    sf_ffmpeg_player_stop();
+#endif
     while (g_search_running && !g_search_complete) {
         sceKernelDelayThread(10000);
     }
