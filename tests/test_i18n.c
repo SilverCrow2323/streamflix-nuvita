@@ -1,0 +1,21 @@
+#include <string.h>
+
+#include "streamflix/i18n.h"
+
+#define CHECK(expr) do { if (!(expr)) return __LINE__; } while (0)
+
+int main(void)
+{
+    sf_i18n_init(SF_LANG_EN);
+    CHECK(sf_i18n_language() == SF_LANG_EN);
+    CHECK(strcmp(sf_i18n_language_code(), "EN") == 0);
+    CHECK(strcmp(sf_i18n_get(SF_TXT_HOME), "HOME") == 0);
+    sf_i18n_toggle();
+    CHECK(sf_i18n_language() == SF_LANG_IT);
+    CHECK(strcmp(sf_i18n_language_code(), "IT") == 0);
+    CHECK(strcmp(sf_i18n_get(SF_TXT_MOVIES), "FILM") == 0);
+    sf_i18n_set_language((SfLanguage)99);
+    CHECK(sf_i18n_language() == SF_LANG_EN);
+    CHECK(strcmp(sf_i18n_get((SfTextId)999), "") == 0);
+    return 0;
+}
