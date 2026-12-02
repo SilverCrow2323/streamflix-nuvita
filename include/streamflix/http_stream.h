@@ -1,0 +1,33 @@
+#ifndef STREAMFLIX_HTTP_STREAM_H
+#define STREAMFLIX_HTTP_STREAM_H
+
+#include <stddef.h>
+#include "streamflix/provider.h"
+
+#define SF_HTTP_STREAM_HEADER_MAX 8
+#define SF_HTTP_STREAM_HEADER_NAME_MAX 48
+#define SF_HTTP_STREAM_HEADER_VALUE_MAX 256
+#define SF_HTTP_STREAM_DEFAULT_LIMIT (16u * 1024u * 1024u)
+
+typedef struct {
+    char name[SF_HTTP_STREAM_HEADER_NAME_MAX];
+    char value[SF_HTTP_STREAM_HEADER_VALUE_MAX];
+} SfHttpStreamHeader;
+
+typedef struct SfHttpStream SfHttpStream;
+
+/* Opens one verified-HTTPS response for bounded sequential reading. */
+SfProviderResult sf_http_stream_open(
+    const char *url,
+    const SfHttpStreamHeader *headers,
+    size_t header_count,
+    size_t max_bytes,
+    SfHttpStream **out_stream,
+    unsigned long long *content_length
+);
+
+/* Returns bytes read, 0 at EOF, or a negative value on failure. */
+int sf_http_stream_read(SfHttpStream *stream, void *buffer, size_t capacity);
+void sf_http_stream_close(SfHttpStream *stream);
+
+#endif
