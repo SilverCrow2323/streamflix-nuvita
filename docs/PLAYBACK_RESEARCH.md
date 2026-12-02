@@ -61,3 +61,8 @@ It contains PS Vita streaming/player code and SceAvPlayer integrations. No repos
 - Physical PS Vita validation across Wi-Fi conditions, resolutions, frame rates and stream types.
 
 DRM circumvention and access-control bypasses are out of scope.
+
+
+## Transport boundary (2026-12-02)
+
+The native HTTP adapter now accepts only absolute HTTPS URLs with a non-empty, syntactically bounded authority. It rejects user-info, whitespace/control characters, malformed DNS labels and invalid ports before creating a Vita HTTP request. TLS certificate, hostname, validity-date and known-CA checks remain enabled in the Vita transport. Host tests exercise the pure URL policy without claiming network or console validation.
