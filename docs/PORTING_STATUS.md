@@ -80,6 +80,7 @@ Last updated: 2026-12-02
 ## Verification record
 
 - GitHub Actions host-side core tests pass, including the TMDb parser fixtures.
+- Genre parser regression tests were added in the latest catalogue milestone; no new Actions run has yet been confirmed for the newest commits, so this addition is not marked CI-verified.
 - VitaSDK cross-compilation and VPK generation pass in the recorded successful workflow.
 - No physical PS Vita installation, launch, HTTPS request or playback test has been performed.
 - TMDb search is connected to the UI, but live API behavior still requires a physical-console test.
