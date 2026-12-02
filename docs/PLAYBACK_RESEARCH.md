@@ -36,6 +36,18 @@ Repository: https://github.com/spyro-98/vita-sw-video-decoder
 
 This is a reusable software H.264 decoder module, but its license is GPL-3.0-only and it is designed around the VitaMediaDeck audio interface. It is not selected for integration under the current licensing direction.
 
+### Aniwatch Vita — MIT, practical local-player reference
+
+Repository: https://github.com/sadports102/aniwatch-vita
+
+The source-level audit is recorded in [ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). The inspected public `main` snapshot (2026-11-21, release V0.1.0) is a local-file player: `player_open` passes a filesystem path to `sceAvPlayerAddSource`. It documents MP4/H.264 up to 960×544 and AAC, and implements custom AVPlayer memory callbacks, a separate `sceAudioOut` worker, seek/volume controls, per-episode progress, resume, intro/outro markers and next-episode UX.
+
+This is a valuable implementation reference for NuVita's **first local MP4 playback milestone**, especially AVPlayer lifecycle, memory allocation, audio worker and persistent progress. Its 150 KB monolithic `main.c` should not be imported wholesale; NuVita should implement these patterns as separate modules behind `playback.h`.
+
+The inspected source's online feature is metadata search through a project-operated Cloudflare Worker (Kitsu/TMDb), not an online episode stream resolver. A 2026-11-30 community/developer update describes a later online MP4 streaming WIP, but that code is absent from the audited public branch and release. We will reassess it only after the implementation is published and its transport/security boundary can be reviewed.
+
+Aniwatch uses libcurl with a bundled CA file and sets `NET_INSECURE 0`, but also enables automatic redirects. NuVita will retain its stricter no-automatic-redirect policy. Its MIT license permits study/adaptation subject to preserving notices; no source code has been copied from Aniwatch.
+
 ### NetStream — no license declaration found in repository metadata
 
 Repository: https://github.com/GrapheneCt/NetStream
@@ -57,9 +69,10 @@ The VitaIPTV player worker, decoder integration, playlist/account code and netwo
 ## Selected direction
 
 1. Keep NuVita's player API independent from any third-party implementation.
-2. Prototype an adapter using the MIT-licensed VitaIPTV media modules, not its UI, playlist/account features or insecure TLS transport.
-3. Separate HLS manifest parsing, segment transport, MPEG-TS demux, H.264 hardware decode and audio output into testable units.
-4. Start with authorized, non-DRM HLS MPEG-TS and progressive MP4. Do not claim fMP4 HLS, encrypted HLS, DASH, AC-3, subtitles or seeking until each path is integrated and validated.
+2. Implement and validate a local MP4 player first, using Aniwatch's MIT-licensed AVPlayer/audio-worker design as a reference, not importing its monolithic UI or storage system.
+3. Prototype a secure streaming I/O adapter using the isolated MIT-licensed VitaIPTV media modules, not its UI, playlist/account features or insecure TLS transport.
+4. Separate HLS manifest parsing, segment transport, MPEG-TS demux, H.264 hardware decode and audio output into testable units.
+5. Then add authorized, non-DRM HLS MPEG-TS and progressive HTTP MP4. Do not claim fMP4 HLS, encrypted HLS, DASH, AC-3, subtitles or seeking until each path is integrated and validated.
 5. Keep network credentials out of logs and reject redirects to untrusted hosts.
 6. Run host parser/demux tests, then VitaSDK build, then physical-device playback tests with representative authorized streams.
 
