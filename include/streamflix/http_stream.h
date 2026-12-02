@@ -30,5 +30,6 @@ SfProviderResult sf_http_stream_open(
 int sf_http_stream_read(SfHttpStream *stream, void *buffer, size_t capacity);
 void sf_http_stream_close(SfHttpStream *stream);
 void sf_http_stream_abort_all(void);
+void sf_http_stream_reset_abort(void);
 
 #endif
