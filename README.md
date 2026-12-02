@@ -25,6 +25,7 @@ Project contract: [PROJECT.md](PROJECT.md) · [ROADMAP.md](ROADMAP.md)
 
 See:
 
+- Release readiness gates: docs/RELEASE_READINESS.md
 - Upstream source audit: docs/UPSTREAM_AUDIT.md
 - Catalogue API and paging: docs/CATALOGUE_API.md
 - UI runtime decision: docs/UI_RUNTIME_DECISION.md
