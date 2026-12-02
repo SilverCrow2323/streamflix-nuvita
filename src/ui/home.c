@@ -375,6 +375,12 @@ static void sf_search_poll(void)
     if (g_search_result == SF_PROVIDER_OK && g_search_count == 0) {
         snprintf(g_search_message, sizeof(g_search_message),
             "No results found.");
+    } else if (g_search_result == SF_PROVIDER_OK &&
+               (completed_task == SF_TASK_DISCOVER_MOVIES ||
+                completed_task == SF_TASK_DISCOVER_TV)) {
+        snprintf(g_search_message, sizeof(g_search_message),
+            "%u results loaded - page %u.",
+            (unsigned int)g_search_count, g_catalog_page);
     } else if (g_search_result == SF_PROVIDER_OK) {
         snprintf(g_search_message, sizeof(g_search_message),
             "%u results loaded.", (unsigned int)g_search_count);
@@ -676,7 +682,12 @@ void sf_home_update(const SceCtrlData *pad)
         }
         if (g_selected_tab != 4 && (pressed & SCE_CTRL_L1) && g_catalog_page > 1) {
             --g_catalog_page;
-            sf_catalog_load_discover(g_selected_tab == 2);
+            g_selected_card = 0;
+            sf_search_clear_results();
+            sf_start_tmdb_task(
+                g_selected_tab == 2 ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES,
+                "Loading previous catalogue page..."
+            );
             return;
         }
         if (g_selected_tab != 4 && (pressed & SCE_CTRL_R1) && g_catalog_page < 500) {
