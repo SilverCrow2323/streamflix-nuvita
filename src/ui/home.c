@@ -327,7 +327,9 @@ static int sf_search_worker(SceSize args, void *argp)
         } else if (g_search_task == SF_TASK_SEARCH_MOVIES ||
                    g_search_task == SF_TASK_SEARCH_TV ||
                    g_search_task == SF_TASK_DISCOVER_MOVIES ||
-                   g_search_task == SF_TASK_DISCOVER_TV) {
+                   g_search_task == SF_TASK_DISCOVER_TV ||
+                   g_search_task == SF_TASK_DISCOVER_MOVIE_GENRE ||
+                   g_search_task == SF_TASK_DISCOVER_TV_GENRE) {
             unsigned int slot;
             for (slot = 0; slot < 3; ++slot) {
                 if (slot < g_search_count) {
@@ -343,7 +345,9 @@ static int sf_search_worker(SceSize args, void *argp)
     } else if (g_search_task == SF_TASK_SEARCH_MOVIES ||
                g_search_task == SF_TASK_SEARCH_TV ||
                g_search_task == SF_TASK_DISCOVER_MOVIES ||
-               g_search_task == SF_TASK_DISCOVER_TV) {
+               g_search_task == SF_TASK_DISCOVER_TV ||
+               g_search_task == SF_TASK_DISCOVER_MOVIE_GENRE ||
+               g_search_task == SF_TASK_DISCOVER_TV_GENRE) {
         sf_tmdb_clear_poster_slot(0);
         sf_tmdb_clear_poster_slot(1);
         sf_tmdb_clear_poster_slot(2);
@@ -430,7 +434,9 @@ static void sf_search_poll(void)
             "No results found.");
     } else if (g_search_result == SF_PROVIDER_OK &&
                (completed_task == SF_TASK_DISCOVER_MOVIES ||
-                completed_task == SF_TASK_DISCOVER_TV)) {
+                completed_task == SF_TASK_DISCOVER_TV ||
+                completed_task == SF_TASK_DISCOVER_MOVIE_GENRE ||
+                completed_task == SF_TASK_DISCOVER_TV_GENRE)) {
         snprintf(g_search_message, sizeof(g_search_message),
             "%u results loaded - page %u.",
             (unsigned int)g_search_count, g_catalog_page);
