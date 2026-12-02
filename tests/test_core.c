@@ -5,6 +5,7 @@
 #include "streamflix/provider_registry.h"
 #include "streamflix/tmdb.h"
 #include "streamflix/http.h"
+#include "playback/yuv.h"
 #include "hls.h"
 #include "vod.h"
 
@@ -349,6 +350,56 @@ static int test_vitaiptv_vod_container_probe(void)
     return 0;
 }
 
+
+static int test_yuv420sp_to_rgba8888(void)
+{
+    /* 2x2 limited-range grayscale frame, with one shared chroma sample. */
+    static const uint8_t nv12[] = {
+        16, 235,
+        81, 145,
+        128, 128
+    };
+    static const uint8_t nv21[] = {
+        16, 235,
+        81, 145,
+        128, 128
+    };
+    uint8_t rgba[16];
+    unsigned int i;
+
+    memset(rgba, 0, sizeof(rgba));
+    CHECK(sf_yuv420sp_to_rgba8888(
+        nv12, 2, 2, 2, 2, SF_YUV420SP_NV12, rgba, 8
+    ) == 0);
+    CHECK(rgba[0] == 0 && rgba[1] == 0 && rgba[2] == 0 && rgba[3] == 255);
+    CHECK(rgba[4] >= 253 && rgba[4] <= 255);
+    CHECK(rgba[5] >= 253 && rgba[5] <= 255);
+    CHECK(rgba[6] >= 253 && rgba[6] <= 255);
+    CHECK(rgba[7] == 255);
+    CHECK(rgba[8] >= 74 && rgba[8] <= 77);
+    CHECK(rgba[12] >= 148 && rgba[12] <= 151);
+
+    memset(rgba, 0, sizeof(rgba));
+    CHECK(sf_yuv420sp_to_rgba8888(
+        nv21, 2, 2, 2, 2, SF_YUV420SP_NV21, rgba, 8
+    ) == 0);
+    for (i = 0; i < sizeof(rgba); i += 4) {
+        CHECK(rgba[i] == rgba[0]);
+        CHECK(rgba[i + 3] == 255);
+    }
+
+    CHECK(sf_yuv420sp_to_rgba8888(
+        nv12, 2, 2, 1, 2, SF_YUV420SP_NV12, rgba, 8
+    ) == -1);
+    CHECK(sf_yuv420sp_to_rgba8888(
+        nv12, 2, 2, 2, 2, SF_YUV420SP_NV12, rgba, 7
+    ) == -1);
+    CHECK(sf_yuv420sp_to_rgba8888(
+        nv12, 2, 2, 2, 2, (SfYuv420SpOrder)9, rgba, 8
+    ) == -1);
+    return 0;
+}
+
 static int test_https_url_policy(void)
 {
     CHECK(sf_http_url_is_allowed("https://api.themoviedb.org/3/search/movie"));
@@ -369,7 +420,8 @@ static int test_https_url_policy(void)
 
 int main(void)
 {
-    if (test_vitaiptv_hls_parser() != 0 ||
+    if (test_yuv420sp_to_rgba8888() != 0 ||
+        test_vitaiptv_hls_parser() != 0 ||
         test_vitaiptv_vod_container_probe() != 0 ||
         test_https_url_policy() != 0 ||
         test_catalogue() != 0 ||
