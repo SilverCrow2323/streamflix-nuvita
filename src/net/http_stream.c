@@ -4,6 +4,7 @@
 #include <strings.h>
 
 #include <psp2/net/http.h>
+#include <psp2/kernel/threadmgr.h>
 
 #include "streamflix/http.h"
 #include "streamflix/http_stream.h"
@@ -16,6 +17,60 @@ struct SfHttpStream {
     size_t bytes_read;
     unsigned long long content_length;
 };
+
+#define SF_HTTP_STREAM_ACTIVE_MAX 8
+static SceUID g_stream_mutex = -1;
+static SfHttpStream *g_active_streams[SF_HTTP_STREAM_ACTIVE_MAX];
+
+static int sf_stream_registry_init(void)
+{
+    if (g_stream_mutex >= 0) return 0;
+    g_stream_mutex = sceKernelCreateMutex("sf_http_streams", 0, 0, NULL);
+    return g_stream_mutex < 0 ? g_stream_mutex : 0;
+}
+
+static int sf_stream_registry_add(SfHttpStream *stream)
+{
+    size_t i;
+    if (sf_stream_registry_init() < 0) return -1;
+    sceKernelLockMutex(g_stream_mutex, 1, NULL);
+    for (i = 0; i < SF_HTTP_STREAM_ACTIVE_MAX; ++i) {
+        if (g_active_streams[i] == NULL) {
+            g_active_streams[i] = stream;
+            sceKernelUnlockMutex(g_stream_mutex, 1);
+            return 0;
+        }
+    }
+    sceKernelUnlockMutex(g_stream_mutex, 1);
+    return -1;
+}
+
+static void sf_stream_registry_remove(SfHttpStream *stream)
+{
+    size_t i;
+    if (g_stream_mutex < 0) return;
+    sceKernelLockMutex(g_stream_mutex, 1, NULL);
+    for (i = 0; i < SF_HTTP_STREAM_ACTIVE_MAX; ++i) {
+        if (g_active_streams[i] == stream) {
+            g_active_streams[i] = NULL;
+            break;
+        }
+    }
+    sceKernelUnlockMutex(g_stream_mutex, 1);
+}
+
+void sf_http_stream_abort_all(void)
+{
+    size_t i;
+    if (g_stream_mutex < 0) return;
+    sceKernelLockMutex(g_stream_mutex, 1, NULL);
+    for (i = 0; i < SF_HTTP_STREAM_ACTIVE_MAX; ++i) {
+        SfHttpStream *stream = g_active_streams[i];
+        if (stream != NULL && stream->request_id >= 0)
+            sceHttpAbortRequest(stream->request_id);
+    }
+    sceKernelUnlockMutex(g_stream_mutex, 1);
+}
 
 static int sf_header_name_allowed(const char *name)
 {
@@ -49,6 +104,7 @@ static int sf_header_valid(const SfHttpStreamHeader *header)
 void sf_http_stream_close(SfHttpStream *stream)
 {
     if (stream == NULL) return;
+    sf_stream_registry_remove(stream);
     if (stream->request_id >= 0) sceHttpDeleteRequest(stream->request_id);
     if (stream->connection_id >= 0) sceHttpDeleteConnection(stream->connection_id);
     if (stream->template_id >= 0) sceHttpDeleteTemplate(stream->template_id);
@@ -123,6 +179,10 @@ SfProviderResult sf_http_stream_open(
         }
     }
     stream->content_length = length;
+    if (sf_stream_registry_add(stream) < 0) {
+        sf_http_stream_close(stream);
+        return SF_PROVIDER_ERR_CAPACITY;
+    }
     if (content_length != NULL) *content_length = length;
     *out_stream = stream;
     return SF_PROVIDER_OK;
