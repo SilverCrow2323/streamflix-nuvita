@@ -21,8 +21,11 @@ if(SF_BUILD_TESTS)
         src/providers/provider_registry.c
         src/providers/tmdb_parser.c
         src/net/url_policy.c
+        third_party/vitaiptv/src/hls.c
+        third_party/vitaiptv/src/tsdemux.c
+        third_party/vitaiptv/src/vod.c
     )
-    target_include_directories(streamflix_core PUBLIC include)
+    target_include_directories(streamflix_core PUBLIC include third_party/vitaiptv/include)
     target_link_libraries(streamflix_core PUBLIC ${JANSSON_LIBRARY})
     target_compile_options(streamflix_core PRIVATE -Wall -Wextra -Wpedantic)
 
