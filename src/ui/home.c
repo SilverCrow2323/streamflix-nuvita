@@ -10,6 +10,7 @@
 #include "streamflix/favorites.h"
 #include "streamflix/provider_registry.h"
 #include "streamflix/iptv_presets.h"
+#include "streamflix/iptv.h"
 #include "streamflix/extractor_registry.h"
 #include "streamflix/tmdb.h"
 #include "streamflix/i18n.h"
@@ -58,7 +59,8 @@ typedef enum {
     SF_TASK_DETAILS_MOVIE,
     SF_TASK_DETAILS_TV,
     SF_TASK_TV_SEASONS,
-    SF_TASK_TV_EPISODES
+    SF_TASK_TV_EPISODES,
+    SF_TASK_IPTV_PRESET
 } SfTmdbTask;
 
 static const char g_search_keys[4][10] = {
