@@ -1,5 +1,6 @@
 #include <ctype.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <strings.h>
 
@@ -16,6 +17,8 @@ struct SfHttpStream {
     size_t max_bytes;
     size_t bytes_read;
     unsigned long long content_length;
+    char original_url[1024];
+    int allow_cross_origin;
 };
 
 #define SF_HTTP_STREAM_ACTIVE_MAX 8
@@ -74,21 +77,16 @@ void sf_http_stream_abort_all(void)
     sceKernelUnlockMutex(g_stream_mutex, 1);
 }
 
-typedef struct {
-    const char *original_url;
-    int allow_cross_origin;
-} SfHttpRedirectPolicy;
-
 static int sf_http_stream_redirect(int request, int status_code,
     int *method, const char *location, void *user_arg)
 {
-    const SfHttpRedirectPolicy *policy = user_arg;
+    const SfHttpStream *stream = user_arg;
     (void)request;
     (void)status_code;
     (void)method;
-    if (policy == NULL || !sf_http_url_is_allowed(location)) return -1;
-    if (!policy->allow_cross_origin &&
-        !sf_http_url_same_origin(policy->original_url, location)) return -1;
+    if (stream == NULL || !sf_http_url_is_allowed(location)) return -1;
+    if (!stream->allow_cross_origin &&
+        !sf_http_url_same_origin(stream->original_url, location)) return -1;
     return 0;
 }
 
@@ -149,7 +147,6 @@ SfProviderResult sf_http_stream_open(
     int status = 0;
     size_t i;
     SfProviderResult result;
-    SfHttpRedirectPolicy redirect_policy;
 
     if (out_stream == NULL || url == NULL || header_count > SF_HTTP_STREAM_HEADER_MAX ||
         (headers == NULL && header_count != 0)) return SF_PROVIDER_ERR_PARSE;
@@ -166,23 +163,24 @@ SfProviderResult sf_http_stream_open(
     stream->connection_id = -1;
     stream->request_id = -1;
     stream->max_bytes = max_bytes == 0 ? SF_HTTP_STREAM_DEFAULT_LIMIT : max_bytes;
-
-    stream->template_id = sceHttpCreateTemplate("Streamflix NuVita/0.3", SCE_HTTP_VERSION_1_1, 1);
-    if (stream->template_id < 0) goto network_error;
-    redirect_policy.original_url = url;
-    redirect_policy.allow_cross_origin = 1;
+    if (snprintf(stream->original_url, sizeof(stream->original_url), "%s", url) >=
+        (int)sizeof(stream->original_url)) goto parse_error;
+    stream->allow_cross_origin = 1;
     for (i = 0; i < header_count; ++i) {
         if (strcasecmp(headers[i].name, "Authorization") == 0 ||
             strcasecmp(headers[i].name, "Cookie") == 0)
-            redirect_policy.allow_cross_origin = 0;
+            stream->allow_cross_origin = 0;
     }
+
+    stream->template_id = sceHttpCreateTemplate("Streamflix NuVita/0.3", SCE_HTTP_VERSION_1_1, 1);
+    if (stream->template_id < 0) goto network_error;
     if (sceHttpSetResolveTimeOut(stream->template_id, 10u * 1000u * 1000u) < 0 ||
         sceHttpSetConnectTimeOut(stream->template_id, 15u * 1000u * 1000u) < 0 ||
         sceHttpSetSendTimeOut(stream->template_id, 20u * 1000u * 1000u) < 0 ||
         sceHttpSetRecvTimeOut(stream->template_id, 20u * 1000u * 1000u) < 0 ||
         sceHttpSetCookieEnabled(stream->template_id, 0) < 0 ||
         sceHttpSetRedirectCallback(stream->template_id, sf_http_stream_redirect,
-            &redirect_policy) < 0 ||
+            stream) < 0 ||
         sceHttpSetAutoRedirect(stream->template_id, 1) < 0) goto network_error;
 
     if (sceHttpAddRequestHeader(stream->template_id, "Accept", "*/*", SCE_HTTP_HEADER_ADD) < 0)
