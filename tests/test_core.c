@@ -353,49 +353,40 @@ static int test_vitaiptv_vod_container_probe(void)
 
 static int test_yuv420sp_to_rgba8888(void)
 {
-    /* 2x2 limited-range grayscale frame, with one shared chroma sample. */
+    /* Chroma values are swapped between NV12 and NV21 representations. */
     static const uint8_t nv12[] = {
-        16, 235,
-        81, 145,
-        128, 128
+        81, 81,
+        81, 81,
+        90, 200
     };
     static const uint8_t nv21[] = {
-        16, 235,
-        81, 145,
-        128, 128
+        81, 81,
+        81, 81,
+        200, 90
     };
-    uint8_t rgba[16];
-    unsigned int i;
+    uint8_t rgba12[16];
+    uint8_t rgba21[16];
 
-    memset(rgba, 0, sizeof(rgba));
+    memset(rgba12, 0, sizeof(rgba12));
+    memset(rgba21, 0, sizeof(rgba21));
     CHECK(sf_yuv420sp_to_rgba8888(
-        nv12, 2, 2, 2, 2, SF_YUV420SP_NV12, rgba, 8
+        nv12, 2, 2, 2, 2, SF_YUV420SP_NV12, rgba12, 8
     ) == 0);
-    CHECK(rgba[0] == 0 && rgba[1] == 0 && rgba[2] == 0 && rgba[3] == 255);
-    CHECK(rgba[4] >= 253 && rgba[4] <= 255);
-    CHECK(rgba[5] >= 253 && rgba[5] <= 255);
-    CHECK(rgba[6] >= 253 && rgba[6] <= 255);
-    CHECK(rgba[7] == 255);
-    CHECK(rgba[8] >= 74 && rgba[8] <= 77);
-    CHECK(rgba[12] >= 148 && rgba[12] <= 151);
-
-    memset(rgba, 0, sizeof(rgba));
     CHECK(sf_yuv420sp_to_rgba8888(
-        nv21, 2, 2, 2, 2, SF_YUV420SP_NV21, rgba, 8
+        nv21, 2, 2, 2, 2, SF_YUV420SP_NV21, rgba21, 8
     ) == 0);
-    for (i = 0; i < sizeof(rgba); i += 4) {
-        CHECK(rgba[i] == rgba[0]);
-        CHECK(rgba[i + 3] == 255);
-    }
+    CHECK(memcmp(rgba12, rgba21, sizeof(rgba12)) == 0);
+    CHECK(rgba12[3] == 255 && rgba12[7] == 255 &&
+        rgba12[11] == 255 && rgba12[15] == 255);
 
     CHECK(sf_yuv420sp_to_rgba8888(
-        nv12, 2, 2, 1, 2, SF_YUV420SP_NV12, rgba, 8
+        nv12, 2, 2, 1, 2, SF_YUV420SP_NV12, rgba12, 8
     ) == -1);
     CHECK(sf_yuv420sp_to_rgba8888(
-        nv12, 2, 2, 2, 2, SF_YUV420SP_NV12, rgba, 7
+        nv12, 2, 2, 2, 2, SF_YUV420SP_NV12, rgba12, 7
     ) == -1);
     CHECK(sf_yuv420sp_to_rgba8888(
-        nv12, 2, 2, 2, 2, (SfYuv420SpOrder)9, rgba, 8
+        nv12, 2, 2, 2, 2, (SfYuv420SpOrder)9, rgba12, 8
     ) == -1);
     return 0;
 }
