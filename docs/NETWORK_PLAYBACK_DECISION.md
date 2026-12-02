@@ -29,6 +29,8 @@ Build a NuVita-owned network playback backend around:
 4. Vita hardware H.264/AAC decoder paths exposed by FFmpeg-vita, with direct frame presentation to Vita2D.
 5. Existing provider/extractor contracts returning normalized stream descriptors; DRM-protected streams and browser-challenge bypasses remain unsupported.
 
+The HLS demuxer validates URL schemes with `avio_find_protocol_name()` before calling the custom `io_open` callback. For that reason the build retains only the minimal `http`, `https`, `tcp`, `tls`, `crypto` and `file` protocol descriptors. HLS resource reads are still intercepted by NuVita's custom AVIO and sent through verified SceHttp; the built-in FFmpeg network transport is not used.
+
 The first cross-build exposed four enum/function-pointer type mismatches in FFmpeg 6.0's `libavutil/opt.c` under the Vita GCC toolchain. A small reproducible cast-only patch is maintained in `tools/patch-ffmpeg-vita.py`; it does not change decoder behavior.
 
 Pinned FFmpeg-vita source revision:
