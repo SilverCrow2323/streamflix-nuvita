@@ -20,7 +20,7 @@ Localized genre lists are fetched from:
 
 These use TMDb's `with_genres` filter, preserve popularity ordering and exclude adult results. A genre ID must be between 1 and `SF_GENRE_ID_MAX`.
 
-The provider API is implemented and host parser regression coverage is included. The Vita UI does not yet expose genre selection; this is a separate UI milestone, not a feature claim for the current VPK.
+The provider API is implemented and host parser regression coverage is included. The Vita UI exposes genre cycling on Film and Series: press Square to load the localized genre list on first use, then press Square again to cycle through genres and back to All. Filter changes reset pagination to page 1. This is implemented in the current branch but still requires physical-console usability testing.
 
 ## Controls
 
@@ -29,7 +29,8 @@ On Film and Series lists:
 - D-pad Up/Down: move the selection.
 - L1: previous page.
 - R1: next page.
-- Triangle: reload page 1.
+- Square: load/cycle genre filters (All plus each localized genre).
+- Triangle: reload the current filter from page 1.
 - Cross: open title details.
 
 The Favorites list is local and does not use remote pagination.
