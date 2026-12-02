@@ -198,6 +198,12 @@ static const SfTranslationPair g_translations[] = {
     {"SELECTED PROVIDER", "PROVIDER SELEZIONATO"},
     {"Capabilities are inventory hints, not enabled features.", "Le capacita sono indicazioni di inventario, non funzioni attive."},
     {"D-PAD UP/DOWN  SELECT SOURCE  /  NATIVE ADAPTERS IN DEVELOPMENT", "CROCETTA SU/GIU  SELEZIONA FONTE  /  ADATTATORI NATIVI IN SVILUPPO"},
+    {"EXTRACTORS", "ESTRATTORI"},
+    {"EXTRACTOR DIRECTORY", "DIRECTORY ESTRATTORI"},
+    {"All upstream server resolvers are inventoried; none is enabled yet.", "Tutti i resolver server upstream sono censiti; nessuno e ancora abilitato."},
+    {"SELECTED EXTRACTOR", "ESTRATTORE SELEZIONATO"},
+    {"Native resolver requires independent review and testing.", "Il resolver nativo richiede revisione e test indipendenti."},
+    {"D-PAD UP/DOWN  SELECT EXTRACTOR  /  NATIVE PORTING IN DEVELOPMENT", "CROCETTA SU/GIU  SELEZIONA ESTRATTORE  /  PORTING NATIVO IN SVILUPPO"},
 };
 
 const char *sf_i18n_translate(const char *text)
