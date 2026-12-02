@@ -19,3 +19,13 @@ jobs:
           -o /tmp/streamflix-host-smoke
       - name: Run catalog and provider registry regressions
         run: /tmp/streamflix-host-smoke
+
+      - name: Compile controller failure-path regression harness
+        run: >-
+          cc -std=c99 -Wall -Wextra -Wpedantic -Werror
+          -Itests/stubs -Iinclude
+          src/app.c
+          tests/app_input_smoke.c
+          -o /tmp/streamflix-app-input-smoke
+      - name: Run controller failure-path regressions
+        run: /tmp/streamflix-app-input-smoke
