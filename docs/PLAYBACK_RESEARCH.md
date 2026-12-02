@@ -42,6 +42,18 @@ Repository: https://github.com/GrapheneCt/NetStream
 
 It contains PS Vita streaming/player code and SceAvPlayer integrations. No repository license was declared in the metadata inspected. Without an explicit license, its source cannot be copied or adapted. It remains a behavioral/technical reference only.
 
+## Isolated parser integration (2026-12-02)
+
+NuVita now vendors only the portable MIT-licensed VitaIPTV 1.2 parser modules:
+
+- HLS master/media playlist parsing and variant selection;
+- MPEG-TS demuxing into H.264/AAC access units;
+- VOD container probing and MP4/Matroska/TS indexing helpers.
+
+They live under `third_party/vitaiptv/`, retain the upstream MIT license, and are compiled into the host-side core test target. Host regression cases cover HLS master/media parsing and basic MP4/TS container detection. The modules are **not yet linked into the Vita application**, and no stream is playable through NuVita at this stage.
+
+The VitaIPTV player worker, decoder integration, playlist/account code and network transport have not been copied. The upstream transport still disables certificate verification. The next integration step is a secure streaming I/O adapter with bounded reads, cancellation, range support and strict redirect policy, followed by a Vita-side demux/decoder worker.
+
 ## Selected direction
 
 1. Keep NuVita's player API independent from any third-party implementation.
