@@ -19,7 +19,9 @@ struct SfHttpStream {
 static int sf_header_valid(const SfHttpStreamHeader *header)
 {
     size_t i;
-    if (header == NULL || header->name[0] == '\0') return 0;
+    if (header == NULL || header->name[0] == '\0' ||
+        memchr(header->name, '\0', sizeof(header->name)) == NULL ||
+        memchr(header->value, '\0', sizeof(header->value)) == NULL) return 0;
     for (i = 0; header->name[i] != '\0'; ++i) {
         unsigned char ch = (unsigned char)header->name[i];
         if (!(isalnum(ch) || ch == '-')) return 0;
