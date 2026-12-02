@@ -998,49 +998,56 @@ static const char *sf_provider_kind_name(SfProviderKind kind)
 static void sf_draw_provider_directory(void)
 {
     size_t count = sf_provider_registry_count();
+    size_t first = g_selected_card > 7 ? g_selected_card - 7 : 0;
+    size_t end = first + 8;
+    size_t i;
+    const SfProviderDescriptor *selected =
+        sf_provider_registry_get(g_selected_card);
 
-    sf_text(34, 160, SF_COLOR_TEXT, 1.05f, sf_i18n_translate("PROVIDER DIRECTORY"));
-    sf_text(34, 184, SF_COLOR_MUTED, 0.68f,
-        sf_i18n_translate("Sources identified in the port. Planned entries are not operational yet."));
+    if (end > count) {
+        end = count;
+        first = end > 8 ? end - 8 : 0;
+    }
 
-    for (size_t i = 0; i < count; ++i) {
+    sf_text(34, 160, SF_COLOR_TEXT, 1.05f,
+        sf_i18n_translate("PROVIDER DIRECTORY"));
+    sf_text(34, 184, SF_COLOR_MUTED, 0.62f,
+        sf_i18n_translate("All imported Reborn sources are listed; PLANNED is not operational."));
+
+    for (i = first; i < end; ++i) {
         const SfProviderDescriptor *provider = sf_provider_registry_get(i);
-        float x = 34.0f + (float)i * 448.0f;
-        unsigned int panel = (i == g_selected_card)
+        float y = 216.0f + (float)(i - first) * 34.0f;
+        unsigned int panel = i == g_selected_card
             ? SF_COLOR_PANEL_2 : SF_COLOR_PANEL;
-
         if (provider == NULL) {
             continue;
         }
-
-        vita2d_draw_rectangle(x, 210, 420, 220, panel);
-        vita2d_draw_rectangle(x, 210, 420, 4,
-            (i == g_selected_card) ? SF_COLOR_ACCENT : SF_COLOR_PANEL_2);
-
-        sf_text(x + 18, 252, SF_COLOR_TEXT, 0.92f, provider->name);
-        sf_text(x + 18, 284, SF_COLOR_WARNING, 0.68f,
+        vita2d_draw_rectangle(34, y - 22, 420, 29, panel);
+        if (i == g_selected_card) {
+            vita2d_draw_rectangle(34, y - 22, 4, 29, SF_COLOR_ACCENT);
+        }
+        sf_text(48, y, SF_COLOR_TEXT, 0.64f, provider->name);
+        sf_text(344, y, SF_COLOR_WARNING, 0.48f,
             sf_provider_status_name(provider->status));
-        sf_text(x + 18, 316, SF_COLOR_MUTED, 0.64f,
-            sf_provider_kind_name(provider->kind));
-        sf_text(x + 18, 346, SF_COLOR_MUTED, 0.64f, provider->language);
-
-        if ((provider->capabilities & SF_PROVIDER_CAP_HOME) != 0) {
-            sf_text(x + 18, 382, SF_COLOR_TEXT, 0.58f, sf_i18n_translate("HOME"));
-        }
-        if ((provider->capabilities & SF_PROVIDER_CAP_SEARCH) != 0) {
-            sf_text(x + 88, 382, SF_COLOR_TEXT, 0.58f, sf_i18n_translate("SEARCH"));
-        }
-        if ((provider->capabilities & SF_PROVIDER_CAP_DETAILS) != 0) {
-            sf_text(x + 178, 382, SF_COLOR_TEXT, 0.58f, sf_i18n_translate("DETAILS"));
-        }
-        if ((provider->capabilities & SF_PROVIDER_CAP_LIVE) != 0) {
-            sf_text(x + 278, 382, SF_COLOR_TEXT, 0.58f, sf_i18n_translate("LIVE"));
-        }
     }
 
-    vita2d_draw_rectangle(34, 458, 892, 1, SF_COLOR_PANEL_2);
-    sf_text(34, 492, SF_COLOR_MUTED, 0.62f,
-        sf_i18n_translate("Provider status changes only after implementation and real verification."));
+    vita2d_draw_rectangle(474, 206, 452, 258, SF_COLOR_PANEL);
+    sf_text(494, 244, SF_COLOR_ACCENT, 0.76f,
+        sf_i18n_translate("SELECTED PROVIDER"));
+    if (selected != NULL) {
+        sf_text(494, 282, SF_COLOR_TEXT, 0.84f, selected->name);
+        sf_text(494, 316, SF_COLOR_MUTED, 0.60f,
+            sf_provider_kind_name(selected->kind));
+        sf_text(494, 344, SF_COLOR_MUTED, 0.60f, selected->language);
+        sf_text(494, 380, SF_COLOR_WARNING, 0.62f,
+            sf_provider_status_name(selected->status));
+        sf_text(494, 414, SF_COLOR_MUTED, 0.54f,
+            sf_i18n_translate("Capabilities are inventory hints, not enabled features."));
+    }
+
+    vita2d_draw_rectangle(34, 486, 892, 1, SF_COLOR_PANEL_2);
+    sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
+        sf_i18n_translate("D-PAD UP/DOWN  SELECT SOURCE  /  NATIVE ADAPTERS IN DEVELOPMENT"));
 }
 
 static void sf_draw_iptv_presets(void)
