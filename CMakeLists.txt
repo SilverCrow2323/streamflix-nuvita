@@ -129,6 +129,6 @@ vita_create_vpk(
     eboot.bin
     VERSION ${VITA_VERSION}
     NAME "${VITA_APP_NAME}"
-    FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/Inter-Variable.ttf assets/fonts/Inter-Variable.ttf
-    FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/OFL.txt assets/fonts/OFL.txt
+    FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/Outfit-Variable.ttf assets/fonts/Outfit-Variable.ttf
+    FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/OFL-Outfit.txt assets/fonts/OFL-Outfit.txt
 )
