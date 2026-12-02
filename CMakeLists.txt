@@ -23,7 +23,6 @@ if(SF_BUILD_TESTS)
         src/net/url_policy.c
         src/playback/yuv.c
         src/i18n.c
-        src/playback/vita_player.c
         third_party/vitaiptv/src/hls.c
         third_party/vitaiptv/src/tsdemux.c
         third_party/vitaiptv/src/vod.c
