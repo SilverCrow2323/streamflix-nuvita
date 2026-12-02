@@ -1048,16 +1048,6 @@ void sf_home_update(const SceCtrlData *pad)
             return;
         }
 
-        if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
-            g_selected_tab--;
-            sf_on_tab_changed();
-            return;
-        }
-        if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
-            g_selected_tab++;
-            sf_on_tab_changed();
-            return;
-        }
         if (g_selected_tab != SF_FAVORITES_TAB && (pressed & SCE_CTRL_SQUARE)) {
             int is_tv = g_selected_tab == 2;
             if (g_genre_count == 0 || g_genres_tv != is_tv) {
