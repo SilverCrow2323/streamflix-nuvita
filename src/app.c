@@ -5,12 +5,14 @@
 #include "streamflix/home.h"
 #include "streamflix/favorites.h"
 #include "streamflix/tmdb.h"
+#include "streamflix/i18n.h"
 
 static int g_should_exit;
 
 void app_init(void)
 {
     g_should_exit = 0;
+    sf_i18n_init(sf_i18n_load());
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
     sceSysmoduleLoadModule(SCE_SYSMODULE_PGF);
     sf_favorites_load();
