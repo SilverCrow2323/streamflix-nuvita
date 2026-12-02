@@ -25,6 +25,10 @@ SfProviderResult sf_iptv_load_preset(const char *preset_id,
         g_iptv_remote_body, sizeof(g_iptv_remote_body), &body_size, &status);
     if (result != SF_PROVIDER_OK || status < 200 || status >= 300) return result == SF_PROVIDER_ERR_CAPACITY ? result : SF_PROVIDER_ERR_NETWORK;
 
-    return sf_iptv_parse_m3u(g_iptv_remote_body, body_size,
-        channels, capacity, written);
+    {
+        int parsed = sf_iptv_parse_m3u(g_iptv_remote_body, body_size,
+            channels, capacity, written);
+        if (parsed == 0) return SF_PROVIDER_OK;
+        return parsed == -2 ? SF_PROVIDER_ERR_CAPACITY : SF_PROVIDER_ERR_PARSE;
+    }
 }
