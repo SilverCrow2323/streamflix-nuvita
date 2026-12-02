@@ -110,7 +110,7 @@ static size_t sf_current_list_count(void)
 
 void sf_home_init(void)
 {
-    g_font = vita2d_load_font_file("app0:/assets/fonts/Inter-Variable.ttf");
+    g_font = vita2d_load_font_file("app0:/assets/fonts/Outfit-Variable.ttf");
     g_fallback_font = g_font == NULL ? vita2d_load_default_pgf() : NULL;
     g_selected_tab = 0;
     g_selected_card = 0;
