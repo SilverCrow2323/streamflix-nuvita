@@ -1,4 +1,5 @@
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -45,6 +46,8 @@ typedef struct {
     int frame_ready;
     uint8_t frame_buffer[SF_FF_PLAYER_RGBA_SIZE];
     vita2d_texture *texture;
+    unsigned int texture_width;
+    unsigned int texture_height;
     char url[1024];
     SfHttpStreamHeader headers[SF_HTTP_STREAM_HEADER_MAX];
     size_t header_count;
@@ -75,6 +78,7 @@ static uint64_t sf_ff_player_pts_us(int64_t pts, AVRational time_base)
 static void sf_ff_player_publish_frame(
     struct SwsContext *sws,
     AVFrame *frame,
+    AVRational time_base,
     unsigned int out_width,
     unsigned int out_height)
 {
@@ -96,12 +100,7 @@ static void sf_ff_player_publish_frame(
         return;
     }
 
-    pts_us = sf_ff_player_pts_us(frame->best_effort_timestamp,
-        (AVRational){1, AV_TIME_BASE});
-    if (frame->best_effort_timestamp != AV_NOPTS_VALUE) {
-        /* best_effort_timestamp is already in the frame's stream time base. */
-        pts_us = (uint64_t)frame->best_effort_timestamp;
-    }
+    pts_us = sf_ff_player_pts_us(frame->best_effort_timestamp, time_base);
 
     if (g_ff_player.mutex >= 0)
         sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
@@ -122,6 +121,7 @@ static void sf_ff_player_publish_frame(
 
 static int sf_ff_player_audio_output(
     AVFrame *frame,
+    AVRational time_base,
     SwrContext *swr,
     int *port,
     int *port_frames)
@@ -169,14 +169,17 @@ static int sf_ff_player_audio_output(
             SCE_AUDIO_VOLUME_FLAG_L_CH | SCE_AUDIO_VOLUME_FLAG_R_CH, volume);
     }
     result = sceAudioOutOutput(*port, pcm);
-    pts_us = frame->best_effort_timestamp == AV_NOPTS_VALUE
-        ? UINT64_MAX : (uint64_t)frame->best_effort_timestamp;
+    pts_us = sf_ff_player_pts_us(frame->best_effort_timestamp, time_base);
     if (result >= 0) {
+        if (g_ff_player.mutex >= 0)
+            sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
         if (pts_us != UINT64_MAX)
             g_ff_player.audio_clock_us = pts_us + (uint64_t)out_samples * 1000000u / 48000u;
         else
             g_ff_player.audio_clock_us += (uint64_t)out_samples * 1000000u / 48000u;
         g_ff_player.position_ms = g_ff_player.audio_clock_us / 1000u;
+        if (g_ff_player.mutex >= 0)
+            sceKernelUnlockMutex(g_ff_player.mutex, 1);
     }
     av_free(pcm);
     return result;
@@ -345,6 +348,7 @@ static int sf_ff_player_worker(SceSize args, void *argp)
                         last_src_format = frame->format;
                     }
                     sf_ff_player_publish_frame(sws, frame,
+                        format->streams[video_index]->time_base,
                         (unsigned int)out_width, (unsigned int)out_height);
                     av_frame_unref(frame);
                 }
@@ -354,7 +358,8 @@ static int sf_ff_player_worker(SceSize args, void *argp)
             result = avcodec_send_packet(audio_ctx, packet);
             if (result >= 0) {
                 while ((result = avcodec_receive_frame(audio_ctx, frame)) >= 0) {
-                    result = sf_ff_player_audio_output(frame, swr,
+                    result = sf_ff_player_audio_output(frame,
+                        format->streams[audio_index]->time_base, swr,
                         &audio_port, &audio_port_frames);
                     av_frame_unref(frame);
                     if (result < 0) break;
