@@ -31,7 +31,8 @@ jobs:
 
       - name: Verify LGPL-only hardware decoder configuration
         run: |
-          grep -E "CONFIG_(H264_VITA|AAC_VITA)_DECODER=1" build/ffmpeg-vita/libavcodec/codec_list.c || true
+          grep -q '^#define CONFIG_H264_VITA_DECODER 1' build/deps/ffmpeg-vita/config.h
+          grep -q '^#define CONFIG_AAC_VITA_DECODER 1' build/deps/ffmpeg-vita/config.h
           test -f build/ffmpeg-vita/lib/libavformat.a
           test -f build/ffmpeg-vita/lib/libavcodec.a
           test -f build/ffmpeg-vita/lib/libavutil.a
