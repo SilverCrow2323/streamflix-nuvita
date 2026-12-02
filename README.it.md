@@ -19,7 +19,7 @@ L'interfaccia supporta **italiano e inglese** (italiano al primo avvio): premi S
 
 La scansione include le sottocartelle. Il primo backend locale basato su SceAvPlayer e i controlli di riproduzione sono collegati all'interfaccia. La riproduzione deve ancora superare una nuova build VitaSDK e le prove su console reale: non è ancora dichiarata funzionante.
 
-Una versione VPK precedente è stata installata e avviata correttamente su una PS Vita fisica. Il font Outfit è incluso nel pacchetto, con fallback PGF. La ricerca TMDb è accessibile con START in una schermata dedicata, senza occupare un tab. L1/R1 sono riservati esclusivamente al cambio delle sette sezioni; L2/R2 cambiano pagina nei cataloghi Film/Serie. La sezione IPTV scarica le playlist pubbliche iptv-org tramite HTTPS verificato, ne analizza canali, gruppi, loghi, URL e header opzionali e mostra fino a 256 canali per playlist. La riproduzione di rete non è ancora integrata: SceAvPlayer al momento riceve file locali. Le varianti regionali Pluto TV (IT/US/ES/FR/DE/MX/AR) caricano ora i rispettivi cataloghi M3U di terze parti nella sezione Provider e sono marcate SPERIMENTALI. La riproduzione dei flussi non è ancora disponibile finché non sarà integrato un backend di rete.
+Una versione VPK precedente è stata installata e avviata correttamente su una PS Vita fisica. Il font Outfit è incluso nel pacchetto, con fallback PGF. La ricerca TMDb è accessibile con START in una schermata dedicata, senza occupare un tab. L1/R1 sono riservati esclusivamente al cambio delle sette sezioni; L2/R2 cambiano pagina nei cataloghi Film/Serie. La sezione IPTV scarica le playlist pubbliche iptv-org tramite HTTPS verificato, ne analizza canali, gruppi, loghi, URL e header opzionali e mostra fino a 256 canali per playlist. La build opzionale con FFmpeg-vita ora compila e include un percorso nativo di riproduzione HLS su HTTPS, con decoder hardware Vita H.264/AAC, SceAudioOut e presentazione Vita2D; sono previsti solo flussi HLS non cifrati e senza DRM. Le build VPK standard e FFmpeg superano la CI. Restano da verificare su console fisica la riproduzione effettiva, la sincronizzazione, la gestione delle interruzioni e i flussi live prima di dichiarare operativa la funzione. Le varianti regionali Pluto TV (IT/US/ES/FR/DE/MX/AR) caricano i rispettivi cataloghi M3U di terze parti nella sezione Provider e restano SPERIMENTALI. Gli adapter VOD degli altri provider e la risoluzione dei server/estrattori sono ancora incompleti.
 
 ## Navigazione dell'interfaccia
 
@@ -86,7 +86,7 @@ Il VPK viene generato in `build/streamflix_nuvita.vpk`.
 - Vita2D per l'interfaccia e le texture.
 - SceHttp/SceSsl per le richieste HTTPS.
 - Jansson per il parsing JSON.
-- SceAvPlayer per il primo percorso di riproduzione locale.
+- SceAvPlayer per la riproduzione locale; FFmpeg-vita opzionale per HLS su HTTPS non DRM.
 - TMDb fornisce metadati, non flussi video.
 - Pluto TV Italia è ancora in fase di ricerca e non è un provider operativo.
 
