@@ -21,6 +21,7 @@ struct SfHttpStream {
 #define SF_HTTP_STREAM_ACTIVE_MAX 8
 static SceUID g_stream_mutex = -1;
 static SfHttpStream *g_active_streams[SF_HTTP_STREAM_ACTIVE_MAX];
+static volatile int g_stream_abort_requested;
 
 static int sf_stream_registry_init(void)
 {
@@ -62,6 +63,7 @@ static void sf_stream_registry_remove(SfHttpStream *stream)
 void sf_http_stream_abort_all(void)
 {
     size_t i;
+    g_stream_abort_requested = 1;
     if (g_stream_mutex < 0) return;
     sceKernelLockMutex(g_stream_mutex, 1, NULL);
     for (i = 0; i < SF_HTTP_STREAM_ACTIVE_MAX; ++i) {
@@ -88,6 +90,11 @@ static int sf_http_stream_redirect(int request, int status_code,
     if (!policy->allow_cross_origin &&
         !sf_http_url_same_origin(policy->original_url, location)) return -1;
     return 0;
+}
+
+void sf_http_stream_reset_abort(void)
+{
+    g_stream_abort_requested = 0;
 }
 
 static int sf_header_name_allowed(const char *name)
@@ -196,6 +203,11 @@ SfProviderResult sf_http_stream_open(
     if (sf_stream_registry_add(stream) < 0) {
         sf_http_stream_close(stream);
         return SF_PROVIDER_ERR_CAPACITY;
+    }
+    if (g_stream_abort_requested) {
+        sceHttpAbortRequest(stream->request_id);
+        sf_http_stream_close(stream);
+        return SF_PROVIDER_ERR_NETWORK;
     }
     if (sceHttpSendRequest(stream->request_id, NULL, 0) < 0) goto network_error;
     if (sceHttpGetStatusCode(stream->request_id, &status) < 0) goto network_error;
