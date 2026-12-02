@@ -10,7 +10,18 @@
 - Controller-driven local library and playback screens.
 - Automated ELF padding adjustment before Vita SELF/VPK packaging.
 
+### Reborn and IPTV development additions
+- Provider navigation now follows language → provider → status/catalogue; the standalone Extractors tab was removed.
+- Added audited Italian, English, Spanish, French and German language groups; unknown provider languages remain unclassified.
+- Added bounded M3U parsing and verified-HTTPS remote IPTV preset loading, including channel metadata and up to 256 visible entries per playlist.
+- Connected seven regional Pluto TV playlist catalogues (IT/US/ES/FR/DE/MX/AR) to the Providers flow as EXPERIMENTAL adapters. These are third-party playlist mappings; stream playback is not yet available.
+- Added a bounded SceHttp sequential stream reader and optional FFmpeg custom AVIO/HLS compatibility probe foundation. The FFmpeg backend is not yet integrated as a working player.
+
 ### Validation
 - Host core and localization tests pass in the recorded successful build.
 - Exact-revision host core/localization tests, VitaSDK cross-build, automatic ELF padding, SELF/VPK packaging and artifact upload passed on commit `2d2ac6e` (Actions run 46957723149).
 - Physical PS Vita validation of the 0.2.0 VPK, including MP4 playback, audio, pause/seek, language persistence and font readability, remains outstanding.
+
+
+- Latest regular VitaSDK build for the 256-channel IPTV catalogue passed host core tests and cross-compilation on commit `cf5a977bb3ffdbf8f638b3f565f3de71d2c61adb` (Actions run 46981066942). Artifact ID: `15659219176`.
+- The VPK is a development build, not a final streaming release. Network HLS playback and physical PS Vita validation remain outstanding.
