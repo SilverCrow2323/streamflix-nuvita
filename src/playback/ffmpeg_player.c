@@ -578,6 +578,7 @@ void sf_ffmpeg_player_stop(void)
         g_ff_player.running = 0;
     }
     if (g_ff_player.thread >= 0) {
+        sf_http_stream_abort_all();
         sceKernelWaitThreadEnd(g_ff_player.thread, NULL, NULL);
         sceKernelDeleteThread(g_ff_player.thread);
         g_ff_player.thread = -1;
