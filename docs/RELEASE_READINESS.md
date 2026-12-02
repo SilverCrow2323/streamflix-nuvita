@@ -6,6 +6,9 @@ A successful cross-build is necessary but not sufficient. Every item below must 
 
 ## Application and catalogue
 
+- [x] English/Italian runtime language switch for primary navigation, control hints and common feedback (SELECT toggles language).
+- [ ] Persist language choice and finish translating/auditing every screen and error path.
+
 - [x] Native VitaSDK application lifecycle and VPK packaging.
 - [x] TMDb HTTPS metadata transport with certificate and hostname verification in the native metadata client.
 - [x] Movie/TV discovery, search, details, seasons and episodes.
