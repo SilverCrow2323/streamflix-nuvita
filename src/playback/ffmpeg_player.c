@@ -281,11 +281,11 @@ static int sf_ff_player_worker(SceSize args, void *argp)
             &audio_ctx->ch_layout, audio_ctx->sample_fmt, audio_ctx->sample_rate,
             0, NULL);
         if (result < 0 || swr_init(swr) < 0) goto cleanup;
-        g_ff_player.has_audio = 1;
-    } else {
-        g_ff_player.has_audio = 0;
     }
 
+    if (g_ff_player.mutex >= 0)
+        sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
+    g_ff_player.has_audio = audio_index >= 0;
     if (format->duration != AV_NOPTS_VALUE && format->duration > 0) {
         g_ff_player.duration_ms = (uint64_t)format->duration * 1000u / AV_TIME_BASE;
         g_ff_player.is_live = 0;
@@ -293,6 +293,8 @@ static int sf_ff_player_worker(SceSize args, void *argp)
         g_ff_player.duration_ms = 0;
         g_ff_player.is_live = 1;
     }
+    if (g_ff_player.mutex >= 0)
+        sceKernelUnlockMutex(g_ff_player.mutex, 1);
 
     packet = av_packet_alloc();
     frame = av_frame_alloc();
@@ -404,7 +406,11 @@ int sf_ffmpeg_player_open(const char *url,
     sf_ffmpeg_player_stop();
     g_ff_player.mutex = sceKernelCreateMutex("sf_ffmpeg_player", 0, 0, NULL);
     if (g_ff_player.mutex < 0) return g_ff_player.mutex;
-    snprintf(g_ff_player.url, sizeof(g_ff_player.url), "%s", url);
+    if (snprintf(g_ff_player.url, sizeof(g_ff_player.url), "%s", url) >=
+        (int)sizeof(g_ff_player.url)) {
+        sf_ffmpeg_player_stop();
+        return -1;
+    }
     if (header_count != 0) {
         memcpy(g_ff_player.headers, headers, header_count * sizeof(headers[0]));
         g_ff_player.header_count = header_count;
@@ -452,8 +458,8 @@ void sf_ffmpeg_player_update(void)
     width = g_ff_player.frame_width;
     height = g_ff_player.frame_height;
     if (g_ff_player.texture == NULL ||
-        vita2d_texture_get_width(g_ff_player.texture) != width ||
-        vita2d_texture_get_height(g_ff_player.texture) != height) {
+        g_ff_player.texture_width != width ||
+        g_ff_player.texture_height != height) {
         vita2d_wait_rendering_done();
         if (g_ff_player.texture != NULL) vita2d_free_texture(g_ff_player.texture);
         g_ff_player.texture = vita2d_create_empty_texture_format(
@@ -465,6 +471,8 @@ void sf_ffmpeg_player_update(void)
         }
         vita2d_texture_set_filters(g_ff_player.texture,
             SCE_GXM_TEXTURE_FILTER_LINEAR, SCE_GXM_TEXTURE_FILTER_LINEAR);
+        g_ff_player.texture_width = width;
+        g_ff_player.texture_height = height;
     }
     destination_pitch = vita2d_texture_get_stride(g_ff_player.texture);
     destination = vita2d_texture_get_datap(g_ff_player.texture);
@@ -484,10 +492,10 @@ void sf_ffmpeg_player_draw(void)
     float scale, x, y;
     if (g_ff_player.texture == NULL) return;
     vita2d_draw_rectangle(0, 0, 960, 544, 0xFF000000);
-    scale = fminf(960.0f / (float)g_ff_player.frame_width,
-                  544.0f / (float)g_ff_player.frame_height);
-    x = (960.0f - (float)g_ff_player.frame_width * scale) * 0.5f;
-    y = (544.0f - (float)g_ff_player.frame_height * scale) * 0.5f;
+    scale = fminf(960.0f / (float)g_ff_player.texture_width,
+                  544.0f / (float)g_ff_player.texture_height);
+    x = (960.0f - (float)g_ff_player.texture_width * scale) * 0.5f;
+    y = (544.0f - (float)g_ff_player.texture_height * scale) * 0.5f;
     vita2d_draw_texture_scale(g_ff_player.texture, x, y, scale, scale);
 }
 
@@ -522,7 +530,11 @@ void sf_ffmpeg_player_get_status(SfFfmpegPlayerStatus *status)
 
 int sf_ffmpeg_player_is_active(void)
 {
-    return g_ff_player.state != SF_FFMPEG_PLAYER_IDLE;
+    int active;
+    if (g_ff_player.mutex >= 0) sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
+    active = g_ff_player.state != SF_FFMPEG_PLAYER_IDLE;
+    if (g_ff_player.mutex >= 0) sceKernelUnlockMutex(g_ff_player.mutex, 1);
+    return active;
 }
 
 void sf_ffmpeg_player_stop(void)
@@ -555,5 +567,7 @@ void sf_ffmpeg_player_stop(void)
     g_ff_player.frame_ready = 0;
     g_ff_player.frame_width = 0;
     g_ff_player.frame_height = 0;
+    g_ff_player.texture_width = 0;
+    g_ff_player.texture_height = 0;
     g_ff_player.header_count = 0;
 }
