@@ -90,6 +90,20 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 - [ ] Add subtitles, track selection and persistent playback resume.
 - [ ] Validate on physical hardware with representative authorized streams.
 
+## Milestone 5 — IPTV presets and Reborn source inventory
+
+- [x] Inventory every configured Streamflix Reborn provider instance (71 configurations) and extractor instance (111 configurations, including nested variants).
+- [x] Add a complete compatibility matrix separating provider catalogues from server extractors.
+- [x] Add a native IPTV preset registry backed by public iptv-org playlist indexes.
+- [x] Add worldwide, country, Italy, category, language and region preset groups.
+- [x] Add a controller-driven IPTV preset directory screen with English/Italian labels.
+- [x] Add host regression coverage for preset lookup and bounds.
+- [ ] Implement bounded remote M3U download/import with secure URL policy, timeouts, redirects and cache limits.
+- [ ] Parse M3U channel metadata into normalized live-channel records.
+- [ ] Add channel search, categories, favorites and optional XMLTV/EPG integration.
+- [ ] Port providers and extractors individually after source, license, protocol and access-control review; no upstream Android resolver is assumed to work on Vita.
+- [ ] Connect only validated non-DRM MP4/HLS sources to the Vita playback backend.
+
 ## Known technical risks
 
 - Android/Kotlin UI, Room, Retrofit and ExoPlayer cannot be transplanted directly.
