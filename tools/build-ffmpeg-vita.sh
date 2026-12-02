@@ -14,7 +14,7 @@ if [ ! -d "$SRC/.git" ]; then
 fi
 git -C "$SRC" fetch --depth 1 origin "$REV"
 git -C "$SRC" checkout --detach "$REV"
-python3 "$ROOT/tools/patch-ffmpeg-vita.py" "$SRC/libavutil/opt.c"
+python3 "$ROOT/tools/patch-ffmpeg-vita.py" "$SRC/libavutil/opt.c" "$SRC/libavformat/hls.c"
 
 cd "$SRC"
 make distclean >/dev/null 2>&1 || true
