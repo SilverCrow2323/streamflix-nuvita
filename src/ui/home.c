@@ -1139,7 +1139,7 @@ static void sf_draw_extractor_directory(void)
             vita2d_draw_rectangle(34, y - 22, 4, 29, SF_COLOR_ACCENT);
         }
         sf_text(48, y, SF_COLOR_TEXT, 0.62f, extractor->name);
-        sf_text(344, y, SF_COLOR_WARNING, 0.48f, "RESEARCH");
+        sf_text(344, y, SF_COLOR_WARNING, 0.48f, sf_i18n_translate("RESEARCH"));
     }
 
     vita2d_draw_rectangle(474, 206, 452, 258, SF_COLOR_PANEL);
@@ -1148,7 +1148,7 @@ static void sf_draw_extractor_directory(void)
     if (selected != NULL) {
         sf_text(494, 282, SF_COLOR_TEXT, 0.80f, selected->name);
         sf_text(494, 316, SF_COLOR_MUTED, 0.58f, selected->upstream_class);
-        sf_text(494, 354, SF_COLOR_WARNING, 0.62f, "RESEARCH");
+        sf_text(494, 354, SF_COLOR_WARNING, 0.62f, sf_i18n_translate("RESEARCH"));
         sf_text(494, 396, SF_COLOR_MUTED, 0.54f,
             sf_i18n_translate("Native resolver requires independent review and testing."));
     }
