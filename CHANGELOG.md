@@ -12,5 +12,5 @@
 
 ### Validation
 - Host core and localization tests pass in the recorded successful build.
-- VitaSDK cross-build and VPK packaging succeeded on an earlier revision containing the first local playback integration.
-- The 0.2.0 VPK must pass its exact-revision CI build and physical PS Vita playback validation before being treated as a final stable release.
+- Exact-revision host core/localization tests, VitaSDK cross-build, automatic ELF padding, SELF/VPK packaging and artifact upload passed on commit `2d2ac6e` (Actions run 46957723149).
+- Physical PS Vita validation of the 0.2.0 VPK, including MP4 playback, audio, pause/seek, language persistence and font readability, remains outstanding.
