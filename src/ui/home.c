@@ -1099,9 +1099,14 @@ void sf_home_draw(void)
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             "D-PAD SCORRI EPISODI  O STAGIONI");
     } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
+                g_selected_tab == 4) && g_detail_mode &&
+               g_detail_item.type == SF_MEDIA_TV_SHOW) {
+        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
+            "O INDIETRO  X STAGIONI  QUADRATO PREFERITO  START ESCI");
+    } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
                 g_selected_tab == 4) && g_detail_mode) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            "O INDIETRO  X STAGIONI TV  QUADRATO PREFERITO  START ESCI");
+            "O INDIETRO  QUADRATO PREFERITO  START ESCI");
     } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
                g_selected_tab == 4) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
