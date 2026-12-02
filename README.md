@@ -45,7 +45,7 @@ See:
 | Leanback / Android TV UI | Native Vita UI, controller-first |
 | Android Room persistence | Bounded files below ux0:data/streamflix-nuvita/ |
 
-The Favorites tab stores up to 64 titles in a local JSON file under ux0:data/streamflix-nuvita/. The provider directory displays declared capabilities and planned status. Film and Series tabs load TMDb discovery lists, support controller-driven page navigation (L1/R1), open metadata details and support refresh. The first three visible list items and the current detail page can display cached poster thumbnails. The Search tab supports movie and TV queries with a controller keyboard and asynchronous HTTPS requests. A local API Read Access Token is required. Pluto TV Italia remains a research entry, not a working stream source.
+The Favorites tab stores up to 64 titles in a local JSON file under ux0:data/streamflix-nuvita/. The provider directory displays declared capabilities and planned status. Film and Series tabs load TMDb discovery lists, support controller-driven page navigation (L1/R1), genre cycling (Square), open metadata details and support refresh. The first three visible list items and the current detail page can display cached poster thumbnails. The Search tab supports movie and TV queries with a controller keyboard and asynchronous HTTPS requests. A local API Read Access Token is required. Pluto TV Italia remains a research entry, not a working stream source.
 
 ## Repository layout
 
