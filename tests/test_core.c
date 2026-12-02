@@ -490,6 +490,11 @@ static int test_https_url_policy(void)
     CHECK(sf_http_url_is_allowed("https://api.themoviedb.org/3/search/movie"));
     CHECK(sf_http_url_is_allowed("https://example.test:8443/path"));
     CHECK(sf_http_url_is_allowed("https://[2001:db8::1]:443/path"));
+    CHECK(sf_http_url_same_origin("https://example.test/a", "https://EXAMPLE.test/b"));
+    CHECK(sf_http_url_same_origin("https://example.test/a", "https://example.test:443/b"));
+    CHECK(!sf_http_url_same_origin("https://example.test/a", "https://cdn.example.test/b"));
+    CHECK(!sf_http_url_same_origin("https://example.test:8443/a", "https://example.test/b"));
+    CHECK(!sf_http_url_same_origin("https://example.test/a", "http://example.test/b"));
     CHECK(!sf_http_url_is_allowed(NULL));
     CHECK(!sf_http_url_is_allowed(""));
     CHECK(!sf_http_url_is_allowed("http://example.test/path"));
