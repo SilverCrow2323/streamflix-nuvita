@@ -90,6 +90,7 @@ add_executable(${PROJECT_NAME}.elf
     src/ui/home.c
     src/catalog/catalog.c
     src/catalog/favorites.c
+    src/catalog/local_library.c
     src/providers/provider_registry.c
     src/providers/tmdb_parser.c
     src/providers/tmdb.c
