@@ -123,6 +123,7 @@ target_link_libraries(${PROJECT_NAME}.elf PRIVATE
 
 vita_create_self(eboot.bin ${PROJECT_NAME}.elf)
 
+# Bundle Outfit locally so the interface never depends on a system font or network.
 vita_create_vpk(
     ${PROJECT_NAME}.vpk
     ${VITA_TITLEID}
