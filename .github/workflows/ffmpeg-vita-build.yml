@@ -12,6 +12,7 @@ on:
       - "src/net/http_stream.c"
       - "src/playback/ffmpeg_probe.c"
       - "src/playback/ffmpeg_player.c"
+      - "src/ui/home.c"
       - "include/streamflix/ffmpeg_probe.h"
       - "include/streamflix/ffmpeg_player.h"
       - "src/net/url_policy.c"
