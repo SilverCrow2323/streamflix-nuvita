@@ -21,7 +21,8 @@
 #define SF_COLOR_MUTED    RGBA8(139, 154, 174, 255)
 #define SF_COLOR_WARNING  RGBA8(242, 183, 72, 255)
 
-static vita2d_pgf *g_font;
+static vita2d_font *g_font;
+static vita2d_pgf *g_fallback_font;
 static unsigned int g_selected_tab;
 static unsigned int g_selected_card;
 static unsigned int g_catalog_page;
@@ -109,7 +110,8 @@ static size_t sf_current_list_count(void)
 
 void sf_home_init(void)
 {
-    g_font = vita2d_load_default_pgf();
+    g_font = vita2d_load_font_file("app0:/assets/fonts/Inter-Variable.ttf");
+    g_fallback_font = g_font == NULL ? vita2d_load_default_pgf() : NULL;
     g_selected_tab = 0;
     g_selected_card = 0;
     g_catalog_page = 1;
@@ -837,8 +839,20 @@ void sf_home_update(const SceCtrlData *pad)
 
 static void sf_text(float x, float y, unsigned int color, float size, const char *value)
 {
-    if (g_font != NULL && value != NULL) {
-        vita2d_pgf_draw_text(g_font, x, y, color, size, value);
+    if (value == NULL) {
+        return;
+    }
+
+    if (g_font != NULL) {
+        unsigned int pixel_size = (unsigned int)(size * 24.0f + 0.5f);
+        if (pixel_size < 10) {
+            pixel_size = 10;
+        }
+        vita2d_font_draw_text(
+            g_font, (int)x, (int)y, color, pixel_size, value
+        );
+    } else if (g_fallback_font != NULL) {
+        vita2d_pgf_draw_text(g_fallback_font, x, y, color, size, value);
     }
 }
 
@@ -1267,7 +1281,11 @@ void sf_home_shutdown(void)
     sf_free_detail_poster();
 
     if (g_font != NULL) {
-        vita2d_free_pgf(g_font);
+        vita2d_free_font(g_font);
         g_font = NULL;
+    }
+    if (g_fallback_font != NULL) {
+        vita2d_free_pgf(g_fallback_font);
+        g_fallback_font = NULL;
     }
 }
