@@ -49,7 +49,8 @@ Last updated: 2026-12-02
 - [x] Run TMDb requests on a worker thread to keep the interface responsive.
 - [x] Add a fixed four-slot poster cache and JPEG rendering for visible list/detail entries.
 - [x] Add local favorites with a 64-item limit, JSON persistence and add/remove controls.
-- [ ] Add genre/category rows, pagination, and season/episode browsing.
+- [x] Add TV season and episode parsing, API calls and controller navigation.
+- [ ] Add genre/category rows and pagination.
 - [ ] Validate HTTPS and API requests on physical PS Vita hardware.
 
 ## Milestone 4 — playback
@@ -77,4 +78,4 @@ Last updated: 2026-12-02
 - No physical PS Vita installation, launch, HTTPS request or playback test has been performed.
 - TMDb search is connected to the UI, but live API behavior still requires a physical-console test.
 - Pluto TV Italia remains research-only; no live provider is active.
-- No video player, stream resolver or genre/season/episode browser is implemented yet. Poster caching is limited to four replaceable slots.
+- No video player or stream resolver is implemented yet. Genre/category browsing and pagination remain open. Poster caching is limited to four replaceable slots.
