@@ -1077,7 +1077,7 @@ static void sf_draw_provider_directory(void)
                 i == g_selected_card ? SF_COLOR_PANEL_2 : SF_COLOR_PANEL);
             if (i == g_selected_card)
                 vita2d_draw_rectangle(34, 198 + (float)i * 62, 4, 48, SF_COLOR_ACCENT);
-            sf_text(56, 228 + (float)i * 62, SF_COLOR_TEXT, 0.82f, labels[i]);
+            sf_text(56, 228 + (float)i * 62, SF_COLOR_TEXT, 0.82f, sf_i18n_translate(labels[i]));
             snprintf(count_text, sizeof(count_text), "%u PROVIDERS", (unsigned int)count);
             sf_text(760, 228 + (float)i * 62, SF_COLOR_MUTED, 0.60f, count_text);
         }
