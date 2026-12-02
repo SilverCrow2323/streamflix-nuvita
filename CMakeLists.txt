@@ -102,6 +102,7 @@ add_executable(${PROJECT_NAME}.elf
     src/providers/tmdb_parser.c
     src/providers/tmdb.c
     src/net/http.c
+    src/net/http_stream.c
     src/net/url_policy.c
     src/playback/yuv.c
     src/i18n.c
