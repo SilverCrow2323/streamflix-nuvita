@@ -7,7 +7,7 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 ## Milestone 0 — native application shell and packaging
 
 - [x] Add an English/Italian runtime language catalogue, controller toggle (SELECT), and translated navigation, common status/error messages and control hints.
-- [ ] Persist language preference across app restarts and complete translation audit of all screens.
+- [x] Persist language preference in ux0:data/streamflix-nuvita/language.cfg.
 
 - [x] Establish project identity and repository documentation.
 - [x] Add VitaSDK/CMake application target and select the Vita toolchain before project initialization.
