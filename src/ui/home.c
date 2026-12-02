@@ -1164,6 +1164,36 @@ static void sf_draw_provider_directory(void)
 
 static void sf_draw_iptv_presets(void)
 {
+    if (g_iptv_nav_mode == 1) {
+        size_t first = g_selected_card > 7 ? g_selected_card - 7 : 0;
+        const SfIptvChannel *selected = g_selected_card < g_iptv_channel_count
+            ? &g_iptv_channels[g_selected_card] : NULL;
+        sf_text(34, 158, SF_COLOR_TEXT, 1.02f, "IPTV CHANNEL CATALOGUE");
+        sf_text(34, 184, SF_COLOR_WARNING, 0.60f, g_search_message);
+        for (size_t row = 0; row < 8 && first + row < g_iptv_channel_count; ++row) {
+            size_t index = first + row;
+            float y = 220.0f + (float)row * 34.0f;
+            vita2d_draw_rectangle(34, y - 22, 420, 29,
+                index == g_selected_card ? SF_COLOR_PANEL_2 : SF_COLOR_PANEL);
+            if (index == g_selected_card)
+                vita2d_draw_rectangle(34, y - 22, 4, 29, SF_COLOR_ACCENT);
+            sf_text(48, y, SF_COLOR_TEXT, 0.64f, g_iptv_channels[index].name);
+            sf_text(340, y, SF_COLOR_MUTED, 0.46f, g_iptv_channels[index].group);
+        }
+        vita2d_draw_rectangle(474, 206, 452, 258, SF_COLOR_PANEL);
+        if (selected != NULL) {
+            sf_text(494, 244, SF_COLOR_ACCENT, 0.74f, "SELECTED CHANNEL");
+            sf_text(494, 282, SF_COLOR_TEXT, 0.78f, selected->name);
+            sf_text(494, 316, SF_COLOR_MUTED, 0.54f, selected->group);
+            sf_text(494, 360, SF_COLOR_MUTED, 0.48f, selected->url);
+            sf_text(494, 418, SF_COLOR_WARNING, 0.55f,
+                "Network player integration is not complete.");
+        }
+        sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
+            "UP/DOWN SELECT CHANNEL  O BACK TO PLAYLISTS");
+        return;
+    }
+
     size_t count = sf_iptv_presets_count();
     size_t first = g_selected_card > 7 ? g_selected_card - 7 : 0;
     size_t end = first + 8;
@@ -1210,7 +1240,7 @@ static void sf_draw_iptv_presets(void)
     }
     vita2d_draw_rectangle(34, 486, 892, 1, SF_COLOR_PANEL_2);
     sf_text(34, 516, SF_COLOR_MUTED, 0.58f,
-        sf_i18n_translate("D-PAD UP/DOWN  SELECT PRESET  /  REMOTE IMPORT IN DEVELOPMENT"));
+        sf_i18n_translate("D-PAD UP/DOWN  X LOAD CHANNELS  /  O BACK"));
 }
 
 static void sf_draw_home_placeholder(void)
