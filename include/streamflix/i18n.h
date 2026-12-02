@@ -6,7 +6,9 @@ typedef enum {
     SF_LANG_IT = 1
 } SfLanguage;
 
-typedef enum {
+typedef int SfTextId;
+
+enum {
     SF_TXT_HOME = 0,
     SF_TXT_MOVIES,
     SF_TXT_SERIES,
@@ -37,7 +39,7 @@ typedef enum {
     SF_TXT_REQUEST_COMPLETE,
     SF_TXT_REQUEST_UNAVAILABLE,
     SF_TXT_COUNT
-} SfTextId;
+};
 
 void sf_i18n_init(SfLanguage language);
 SfLanguage sf_i18n_load(void);
