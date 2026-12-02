@@ -145,6 +145,40 @@ static int test_tmdb_search_capacity_ignores_invalid_rows(void)
 }
 
 
+static int test_tmdb_genre_parser(void)
+{
+    static const char genres_json[] =
+        "{\"genres\":["
+        "{\"id\":28,\"name\":\"Azione\"},"
+        "{\"id\":12,\"name\":\"Avventura\"},"
+        "{\"id\":0,\"name\":\"Invalid\"},"
+        "{\"id\":35,\"name\":\"Commedia\"}]}";
+    SfGenre genres[3];
+    size_t written = 0;
+
+    CHECK(sf_tmdb_parse_genres(
+        genres_json, sizeof(genres_json) - 1, genres, 3, &written
+    ) == SF_PROVIDER_OK);
+    CHECK(written == 3);
+    CHECK(genres[0].id == 28);
+    CHECK(strcmp(genres[0].name, "Azione") == 0);
+    CHECK(genres[1].id == 12);
+    CHECK(strcmp(genres[1].name, "Avventura") == 0);
+    CHECK(genres[2].id == 35);
+
+    written = 0;
+    CHECK(sf_tmdb_parse_genres(
+        genres_json, sizeof(genres_json) - 1, genres, 2, &written
+    ) == SF_PROVIDER_ERR_CAPACITY);
+    CHECK(written == 2);
+
+    written = 0;
+    CHECK(sf_tmdb_parse_genres("{bad", 4, genres, 3, &written) ==
+        SF_PROVIDER_ERR_PARSE);
+    CHECK(written == 0);
+    return 0;
+}
+
 static int test_tmdb_detail_parser(void)
 {
     static const char movie_json[] =
@@ -261,6 +295,7 @@ int main(void)
         test_provider_registry() != 0 ||
         test_tmdb_movie_parser() != 0 ||
         test_tmdb_search_capacity_ignores_invalid_rows() != 0 ||
+        test_tmdb_genre_parser() != 0 ||
         test_tmdb_detail_parser() != 0 ||
         test_tmdb_seasons_episodes_parser() != 0) {
         return 1;
