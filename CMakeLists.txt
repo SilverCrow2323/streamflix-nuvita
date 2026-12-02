@@ -111,6 +111,36 @@ add_executable(${PROJECT_NAME}.elf
     src/pad.c
 )
 
+option(SF_ENABLE_FFMPEG_HLS "Build the optional FFmpeg HLS/network I/O backend" OFF)
+set(SF_FFMPEG_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/build/ffmpeg-vita" CACHE PATH
+    "Prefix produced by tools/build-ffmpeg-vita.sh")
+
+if(SF_ENABLE_FFMPEG_HLS)
+    foreach(lib avformat avcodec avutil swresample swscale)
+        if(NOT EXISTS "${SF_FFMPEG_ROOT}/lib/lib${lib}.a")
+            message(FATAL_ERROR "Missing FFmpeg-vita static library: ${SF_FFMPEG_ROOT}/lib/lib${lib}.a")
+        endif()
+        add_library(sf_ffmpeg_${lib} STATIC IMPORTED GLOBAL)
+        set_target_properties(sf_ffmpeg_${lib} PROPERTIES
+            IMPORTED_LOCATION "${SF_FFMPEG_ROOT}/lib/lib${lib}.a")
+    endforeach()
+    if(NOT EXISTS "${SF_FFMPEG_ROOT}/include/libavformat/avformat.h")
+        message(FATAL_ERROR "Missing FFmpeg-vita headers in ${SF_FFMPEG_ROOT}/include")
+    endif()
+    target_sources(${PROJECT_NAME}.elf PRIVATE src/net/ffmpeg_http.c)
+    target_include_directories(${PROJECT_NAME}.elf PRIVATE "${SF_FFMPEG_ROOT}/include")
+    target_compile_definitions(${PROJECT_NAME}.elf PRIVATE SF_ENABLE_FFMPEG_HLS=1)
+    target_link_libraries(${PROJECT_NAME}.elf PRIVATE
+        sf_ffmpeg_avformat
+        sf_ffmpeg_avcodec
+        sf_ffmpeg_swresample
+        sf_ffmpeg_swscale
+        sf_ffmpeg_avutil
+        SceVideodec_stub
+        SceAudiodec_stub
+    )
+endif()
+
 target_include_directories(${PROJECT_NAME}.elf PRIVATE include)
 
 target_compile_options(${PROJECT_NAME}.elf PRIVATE
