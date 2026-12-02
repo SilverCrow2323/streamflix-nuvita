@@ -37,6 +37,21 @@ jobs:
           test -f build/ffmpeg-vita/lib/libavcodec.a
           test -f build/ffmpeg-vita/lib/libavutil.a
           test -f build/ffmpeg-vita/lib/libswresample.a
+          test -f build/ffmpeg-vita/lib/libswscale.a
+
+      - name: Install Vita app dependencies
+        run: |
+          "$VITASDK/bin/vdpm" install libvita2d freetype bzip2
+          bash tools/build-jansson-vita.sh
+
+      - name: Compile NuVita with FFmpeg custom HTTPS I/O
+        run: |
+          cmake -S . -B build-ffmpeg-app -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
+            -DSF_ENABLE_FFMPEG_HLS=ON \
+            -DSF_FFMPEG_ROOT="$PWD/build/ffmpeg-vita"
+          bash tools/fix-vita-elf-padding.sh build-ffmpeg-app
+          cmake --build build-ffmpeg-app --parallel
 
       - name: Upload FFmpeg-vita static libraries and headers
         uses: actions/upload-artifact@v4
@@ -45,6 +60,7 @@ jobs:
           path: |
             build/ffmpeg-vita/include
             build/ffmpeg-vita/lib
+            build-ffmpeg-app/streamflix_nuvita.vpk
             build/deps/ffmpeg-vita/LICENSE.md
             build/deps/ffmpeg-vita/COPYING.LGPLv2.1
             build/deps/ffmpeg-vita/README-vita.md
