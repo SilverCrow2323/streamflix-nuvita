@@ -55,9 +55,12 @@ Last updated: 2026-12-02
 
 ## Milestone 4 — playback
 
-- [ ] Audit VitaMediaDeck, Vita decoder modules and Vita HTTPS APIs.
+- [x] Define a provider-independent playback backend contract.
+- [x] Audit candidate player repositories and record license/security constraints.
+- [ ] Isolate the MIT VitaIPTV HLS/TS/VOD modules behind the NuVita playback contract.
+- [ ] Replace or harden its unverified TLS transport before any HTTPS playback.
 - [ ] Confirm HLS playlist, variant, segment, byte-range and redirect behavior.
-- [ ] Integrate a tested MP4 path, then HLS if the backend supports it.
+- [ ] Integrate a tested MP4 path and HLS MPEG-TS path.
 - [ ] Add player controls, subtitles and resume.
 - [ ] Validate on physical hardware with representative authorized streams.
 
