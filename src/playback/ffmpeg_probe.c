@@ -4,6 +4,7 @@
 #include <libavcodec/codec_id.h>
 #include <libavformat/avformat.h>
 #include <libavutil/avutil.h>
+#include <psp2/sysmodule.h>
 
 #include "streamflix/ffmpeg_http.h"
 #include "streamflix/ffmpeg_probe.h"
@@ -27,6 +28,10 @@ SfProviderResult sf_ffmpeg_probe_hls(
         (headers == NULL && header_count != 0)) return SF_PROVIDER_ERR_PARSE;
     memset(info, 0, sizeof(*info));
     if (!sf_http_url_is_allowed(url)) return SF_PROVIDER_ERR_PARSE;
+
+    if (sceSysmoduleLoadModule(SCE_SYSMODULE_AVCDEC) < 0 ||
+        sceSysmoduleLoadModule(SCE_SYSMODULE_AUDIOCODEC) < 0)
+        return SF_PROVIDER_ERR_UNSUPPORTED;
 
     format = avformat_alloc_context();
     if (format == NULL) return SF_PROVIDER_ERR_CAPACITY;
