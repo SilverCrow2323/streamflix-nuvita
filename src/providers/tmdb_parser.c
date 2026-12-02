@@ -192,6 +192,75 @@ SfProviderResult sf_tmdb_parse_tv_search(
     );
 }
 
+SfProviderResult sf_tmdb_parse_genres(
+    const char *json_data, size_t json_size,
+    SfGenre *genres, size_t capacity, size_t *written
+)
+{
+    json_error_t error;
+    json_t *root;
+    json_t *array;
+    size_t i;
+    size_t count = 0;
+
+    if (written == NULL) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+    *written = 0;
+    if (json_data == NULL || json_size == 0 ||
+        (genres == NULL && capacity != 0)) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    root = json_loadb(json_data, json_size, JSON_REJECT_DUPLICATES, &error);
+    if (!json_is_object(root)) {
+        if (root != NULL) {
+            json_decref(root);
+        }
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    array = json_object_get(root, "genres");
+    if (!json_is_array(array)) {
+        json_decref(root);
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
+    for (i = 0; i < json_array_size(array); ++i) {
+        json_t *entry = json_array_get(array, i);
+        json_t *id_value;
+        json_t *name_value;
+        json_int_t id;
+        const char *name;
+
+        if (!json_is_object(entry)) {
+            continue;
+        }
+        id_value = json_object_get(entry, "id");
+        name_value = json_object_get(entry, "name");
+        if (!json_is_integer(id_value) || !json_is_string(name_value)) {
+            continue;
+        }
+        id = json_integer_value(id_value);
+        name = json_string_value(name_value);
+        if (id <= 0 || id > SF_GENRE_ID_MAX || name == NULL || name[0] == '\\0') {
+            continue;
+        }
+        if (count >= capacity) {
+            *written = count;
+            json_decref(root);
+            return SF_PROVIDER_ERR_CAPACITY;
+        }
+        genres[count].id = (int)id;
+        sf_copy_text(genres[count].name, sizeof(genres[count].name), name);
+        ++count;
+    }
+
+    *written = count;
+    json_decref(root);
+    return SF_PROVIDER_OK;
+}
+
 static SfProviderResult sf_tmdb_parse_details(
     const char *json_data,
     size_t json_size,
