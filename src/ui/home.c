@@ -781,7 +781,8 @@ void sf_home_update(const SceCtrlData *pad)
             );
             return;
         }
-        if (g_selected_tab != 4 && (pressed & SCE_CTRL_R1) && g_catalog_page < 500) {
+        if (g_selected_tab != 4 && g_search_count > 0 &&
+            (pressed & SCE_CTRL_R1) && g_catalog_page < 500) {
             ++g_catalog_page;
             g_selected_card = 0;
             sf_search_clear_results();
