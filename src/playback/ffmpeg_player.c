@@ -187,7 +187,7 @@ static int sf_ff_player_audio_output(
         if (pts_us != UINT64_MAX)
             g_ff_player.audio_clock_us = pts_us + (uint64_t)out_samples * 1000000u / (unsigned int)sample_rate;
         else
-            g_ff_player.audio_clock_us += (uint64_t)out_samples * 1000000u / 48000u;
+            g_ff_player.audio_clock_us += (uint64_t)out_samples * 1000000u / (unsigned int)sample_rate;
         g_ff_player.position_ms = g_ff_player.audio_clock_us / 1000u;
         if (g_ff_player.mutex >= 0)
             sceKernelUnlockMutex(g_ff_player.mutex, 1);
