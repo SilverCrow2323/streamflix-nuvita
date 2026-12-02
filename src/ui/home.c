@@ -95,6 +95,7 @@ static size_t g_local_selected;
 static int g_player_active;
 static int g_player_volume = 8;
 static char g_player_title[SF_LOCAL_TITLE_MAX];
+static char g_local_message[112];
 
 static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
 
@@ -127,6 +128,7 @@ void sf_home_init(void)
     g_player_active = 0;
     g_player_volume = 8;
     g_player_title[0] = '\0';
+    g_local_message[0] = '\0';
     g_font = vita2d_load_font_file("app0:/assets/fonts/Outfit-Variable.ttf");
     g_fallback_font = g_font == NULL ? vita2d_load_default_pgf() : NULL;
     g_selected_tab = 0;
@@ -701,6 +703,7 @@ void sf_home_update(const SceCtrlData *pad)
         }
         if (pressed & SCE_CTRL_TRIANGLE) {
             g_local_selected = 0;
+            g_local_message[0] = '\0';
             sf_local_library_scan();
         }
         if ((pressed & SCE_CTRL_CROSS) &&
@@ -712,7 +715,7 @@ void sf_home_update(const SceCtrlData *pad)
                     snprintf(g_player_title, sizeof(g_player_title), "%s", video->title);
                     g_player_active = 1;
                 } else {
-                    snprintf(g_search_message, sizeof(g_search_message),
+                    snprintf(g_local_message, sizeof(g_local_message),
                         sf_i18n_translate("Unable to open local video (0x%08X)."), (unsigned int)result);
                 }
             }
@@ -1338,6 +1341,7 @@ static void sf_draw_local_library(void)
         sf_i18n_translate("LOCAL MP4 LIBRARY"));
     sf_text(34, 184, SF_COLOR_MUTED, 0.62f,
         sf_i18n_translate("Place compatible MP4 files in ux0:video/ or ux0:data/streamflix-nuvita/videos/."));
+    sf_text(34, 208, SF_COLOR_WARNING, 0.58f, g_local_message);
 
     if (count == 0) {
         sf_text(54, 250, SF_COLOR_WARNING, 0.82f,
