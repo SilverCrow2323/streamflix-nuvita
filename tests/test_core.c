@@ -290,6 +290,14 @@ static int test_vitaiptv_hls_parser(void)
         "#EXTINF:6.0,\\n"
         "seg-43.ts\\n"
         "#EXT-X-ENDLIST\\n";
+    static const char unsupported_media[] =
+        "#EXTM3U\\n"
+        "#EXT-X-TARGETDURATION:4\\n"
+        "#EXT-X-KEY:METHOD=AES-128,URI=\\\"key.bin\\\"\\n"
+        "#EXT-X-MAP:URI=\\\"init.mp4\\\"\\n"
+        "#EXTINF:4.0,\\n"
+        "seg-1.m4s\\n"
+        "#EXT-X-ENDLIST\\n";
     HlsVariant variants[4];
     HlsMedia parsed;
     int count;
@@ -315,6 +323,12 @@ static int test_vitaiptv_hls_parser(void)
     CHECK(parsed.seg[1].seq == 43);
     CHECK(parsed.seg[1].discontinuity == 1);
     CHECK(parsed.endlist == 1);
+    hls_media_free(&parsed);
+
+    memset(&parsed, 0, sizeof(parsed));
+    CHECK(hls_parse_media(unsupported_media, &parsed) == 0);
+    CHECK(parsed.encrypted == 1);
+    CHECK(parsed.fmp4 == 1);
     hls_media_free(&parsed);
     return 0;
 }
