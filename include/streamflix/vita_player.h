@@ -27,6 +27,7 @@ int sf_vita_player_open(const char *path);
 void sf_vita_player_stop(void);
 int sf_vita_player_set_paused(int paused);
 int sf_vita_player_seek(uint64_t position_ms);
+void sf_vita_player_set_volume(int volume);
 void sf_vita_player_update(void);
 void sf_vita_player_get_status(SfVitaPlayerStatus *status);
 vita2d_texture *sf_vita_player_get_texture(void);
