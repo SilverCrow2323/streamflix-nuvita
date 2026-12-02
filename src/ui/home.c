@@ -112,7 +112,6 @@ static size_t sf_current_list_count(void)
 
 void sf_home_init(void)
 {
-    sf_i18n_init(SF_LANG_EN);
     g_font = vita2d_load_font_file("app0:/assets/fonts/Outfit-Variable.ttf");
     g_fallback_font = g_font == NULL ? vita2d_load_default_pgf() : NULL;
     g_selected_tab = 0;
@@ -616,6 +615,7 @@ void sf_home_update(const SceCtrlData *pad)
 
     if (pressed & SCE_CTRL_SELECT) {
         sf_i18n_toggle();
+        sf_i18n_save();
         return;
     }
 
