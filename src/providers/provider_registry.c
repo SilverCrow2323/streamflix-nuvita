@@ -14,11 +14,6 @@ static const SfProviderDescriptor g_providers[] = {
         SF_PROVIDER_CAP_MOVIES | SF_PROVIDER_CAP_TV_SHOWS
     },
     {
-        "pluto-tv-it", "Pluto TV Italia", "it", SF_PROVIDER_LIVE_TV,
-        SF_PROVIDER_PLANNED,
-        SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_LIVE
-    },
-    {
         "fanpelis", "Fanpelis", "es", SF_PROVIDER_ON_DEMAND, SF_PROVIDER_PLANNED,
         SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_MOVIES | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES
     },
