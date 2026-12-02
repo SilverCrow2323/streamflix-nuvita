@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 ## Current hard limit
 
-The current production playback path is `SceAvPlayer` fed with a local filesystem path. It is not a network URL/HLS player. A provider returning an `.m3u8` or remote MP4 URL therefore cannot be passed directly to the existing player and described as working.
+The standard VPK retains the local `SceAvPlayer` path. An optional FFmpeg-vita build is now also compiled and packaged with a native HTTPS HLS player: playlists and segments use NuVita's verified SceHttp custom I/O, and decoding uses the Vita H.264/AAC hardware decoder paths. The FFmpeg-enabled VPK has passed the VitaSDK CI cross-build, but playback has not yet been validated on a physical console. Remote MP4 playback is not currently claimed.
 
 ## Source and license review
 
@@ -43,7 +43,7 @@ Relevant public API documentation:
 
 ## Acceptance gates
 
-- [ ] Build the pinned FFmpeg-vita libraries with LGPL-only configuration and archive the complete build configuration.
+- [x] Build the pinned FFmpeg-vita libraries with LGPL-only configuration and archive the complete build configuration (CI run 46995702465).
 - [x] Add a Vita HTTPS sequential stream reader with strict HTTPS URL policy, bounded response size, optional validated headers and TLS peer verification inherited from the shared HTTP initializer.
 - [x] Track active stream requests and abort them when the user stops playback, including request-setup races.
 - [x] Add FFmpeg custom AVIO callbacks for root playlists and nested HLS resources over the verified HTTPS stream reader.
@@ -56,7 +56,7 @@ Relevant public API documentation:
 - [ ] Decode a known H.264/AAC sample using the Vita hardware decoder on a physical console.
 - [ ] Play a public, non-DRM HLS test stream over verified HTTPS with audio/video synchronization.
 - [ ] Test live playlist refresh, network interruption, cancellation and memory bounds.
-- [ ] Only then enable provider server playback and change provider status from EXPERIMENTAL to AVAILABLE.
+- [ ] Only after physical-device validation enable provider server playback as operational and change provider status from EXPERIMENTAL to AVAILABLE.
 
 ## Explicit non-goals
 
@@ -64,3 +64,11 @@ Relevant public API documentation:
 - No DRM decryption, Widevine/PlayReady/FairPlay bypass, CAPTCHA bypass or browser challenge evasion.
 - No claiming that a playlist parser or stream URL is equivalent to successful playback.
 - No GPL-3.0 player code imported without an explicit project licensing decision.
+
+
+## CI build verification (2026-12-03)
+
+- Standard VitaSDK application build: [run 46995702475](https://github.com/SilverCrow2323/streamflix-nuvita/actions/runs/46995702475), success; artifact `streamflix-nuvita-vita-build`.
+- FFmpeg-vita LGPL hardware backend and FFmpeg-enabled NuVita VPK: [run 46995702465](https://github.com/SilverCrow2323/streamflix-nuvita/actions/runs/46995702465), success; artifact `ffmpeg-vita-lgpl-hardware`.
+- The FFmpeg run verified the H.264/AAC Vita decoder configuration, HLS and MPEG-TS demuxers, built the static libraries, and compiled the application with `SF_ENABLE_FFMPEG_HLS=ON`.
+- These are build/CI results, not proof of successful playback on physical hardware. The hardware decoder, audio/video synchronization, live refresh, cancellation and recovery still require device tests.
