@@ -123,7 +123,7 @@ static size_t sf_current_list_count(void)
 void sf_home_init(void)
 {
     g_local_selected = 0;
-    g_local_library_scan();
+    sf_local_library_scan();
     g_player_active = 0;
     g_player_volume = 8;
     g_player_title[0] = '\0';
