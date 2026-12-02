@@ -340,7 +340,7 @@ static SfProviderResult sf_tmdb_get_genres(
     *written = 0;
     url_size = snprintf(url, sizeof(url),
         "https://api.themoviedb.org/3/genre/%s/list?language=%s",
-        sf_tmdb_language(), media_type);
+        media_type, sf_tmdb_language());
     if (url_size < 0 || (size_t)url_size >= sizeof(url)) {
         return SF_PROVIDER_ERR_CAPACITY;
     }
@@ -405,8 +405,8 @@ static SfProviderResult sf_tmdb_details(
 
     url_size = snprintf(
         url, sizeof(url),
-        "https://api.themoviedb.org/3/%s/%s?language=it-IT",
-        sf_tmdb_language(), endpoint, media_id
+        "https://api.themoviedb.org/3/%s/%s?language=%s",
+        endpoint, media_id, sf_tmdb_language()
     );
     if (url_size < 0 || (size_t)url_size >= sizeof(url)) {
         return SF_PROVIDER_ERR_CAPACITY;
@@ -562,7 +562,7 @@ SfProviderResult sf_tmdb_get_tv_seasons(
     *written = 0;
 
     length = snprintf(url, sizeof(url),
-        "https://api.themoviedb.org/3/tv/%s?language=it-IT", tv_id);
+        "https://api.themoviedb.org/3/tv/%s?language=%s", tv_id, sf_tmdb_language());
     if (length < 0 || (size_t)length >= sizeof(url)) {
         return SF_PROVIDER_ERR_CAPACITY;
     }
@@ -597,8 +597,8 @@ SfProviderResult sf_tmdb_get_season_episodes(
     *written = 0;
 
     length = snprintf(url, sizeof(url),
-        "https://api.themoviedb.org/3/tv/%s/season/%d?language=it-IT",
-        tv_id, season_number);
+        "https://api.themoviedb.org/3/tv/%s/season/%d?language=%s",
+        tv_id, season_number, sf_tmdb_language());
     if (length < 0 || (size_t)length >= sizeof(url)) {
         return SF_PROVIDER_ERR_CAPACITY;
     }
