@@ -6,7 +6,7 @@
 
 static char g_iptv_remote_body[SF_IPTV_REMOTE_BODY_MAX];
 
-int sf_iptv_load_preset(const char *preset_id,
+SfProviderResult sf_iptv_load_preset(const char *preset_id,
                        SfIptvChannel *channels, size_t capacity, size_t *written)
 {
     const SfIptvPreset *preset;
@@ -14,16 +14,16 @@ int sf_iptv_load_preset(const char *preset_id,
     int status = 0;
     SfProviderResult result;
 
-    if (written == NULL) return -1;
+    if (written == NULL) return SF_PROVIDER_ERR_PARSE;
     *written = 0;
-    if (preset_id == NULL || (channels == NULL && capacity != 0)) return -1;
+    if (preset_id == NULL || (channels == NULL && capacity != 0)) return SF_PROVIDER_ERR_PARSE;
 
     preset = sf_iptv_presets_find(preset_id);
-    if (preset == NULL || !sf_http_url_is_allowed(preset->playlist_url)) return -1;
+    if (preset == NULL || !sf_http_url_is_allowed(preset->playlist_url)) return SF_PROVIDER_ERR_PARSE;
 
     result = sf_http_get(preset->playlist_url, NULL,
         g_iptv_remote_body, sizeof(g_iptv_remote_body), &body_size, &status);
-    if (result != SF_PROVIDER_OK || status < 200 || status >= 300) return -3;
+    if (result != SF_PROVIDER_OK || status < 200 || status >= 300) return result == SF_PROVIDER_ERR_CAPACITY ? result : SF_PROVIDER_ERR_NETWORK;
 
     return sf_iptv_parse_m3u(g_iptv_remote_body, body_size,
         channels, capacity, written);
