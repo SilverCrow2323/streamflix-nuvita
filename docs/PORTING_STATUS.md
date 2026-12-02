@@ -7,9 +7,11 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 ## Milestone 0 — native application shell and packaging
 
 - [x] Add an English/Italian runtime language catalogue and translated home, search, catalogue, provider, library and player controls.
-- [x] Add SELECT language toggle and persist preference in ux0:data/streamflix-nuvita/language.cfg.
+- [x] Add SELECT language toggle, Italian first-run default and persistent preference in ux0:data/streamflix-nuvita/language.cfg.
+- [x] Switch TMDb search, discovery, genres, details, seasons and episodes between it-IT and en-US with the selected UI language.
 - [x] Add local MP4 library scanning for ux0:video/ and ux0:data/streamflix-nuvita/videos/, including nested folders.
 - [x] Connect local library selection to SceAvPlayer, with Vita2D frame rendering, audio output, pause/resume, 10-second seek, volume and stop controls.
+- [x] Add bilingual local library/player UI and visible local-file open errors.
 - [ ] Verify NV12 frame layout, audio sync, supported MP4 profile and repeated teardown on physical PS Vita hardware.
 
 - [x] Establish project identity and repository documentation.
@@ -21,7 +23,9 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 - [x] Add EBOOT/SELF and VPK generation targets.
 - [x] Produce successful VitaSDK cross-build and VPK artifacts in GitHub Actions.
 - [ ] Add final icon and LiveArea artwork.
-- [x] User-confirmed: install and launch the current VPK on a physical PS Vita.
+- [x] User-confirmed: install and launch an earlier VPK on a physical PS Vita.
+- [x] Build VPK 0.2.0 development candidate on the exact code revision with host tests and VitaSDK CI.
+- [ ] Install VPK 0.2.0 on hardware and validate Outfit font, language persistence and local playback.
 - [ ] Record model/firmware and complete the remaining device checks (exit/relaunch, networking, cache and persistence).
 
 ## Milestone 1 — upstream parity audit and native contracts
@@ -70,13 +74,14 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 
 - [x] Add a host-testable NV12/NV21 to RGBA8888 frame conversion primitive with explicit pitch/alignment inputs and regression coverage.
 - [x] Add the first Vita-only SceAvPlayer backend: local-file open/stop, aligned frame-memory callbacks, NV12-to-Vita2D texture upload, audio worker, pause, seek and status reporting.
-- [ ] Cross-build and validate AVPlayer module loading, frame layout, audio and teardown on physical hardware before marking playback operational.
+- [x] Cross-build the AVPlayer backend and include it in the VPK.
+- [ ] Validate AVPlayer module loading, frame layout, audio synchronization and repeated teardown on physical hardware before marking playback operational.
 
 - [x] Define a provider-independent playback backend contract.
 - [x] Audit candidate player repositories and record license/security constraints.
 - [x] Vendor isolated MIT HLS, MPEG-TS demux and VOD parser modules with upstream notices.
 - [x] Add host regression cases for HLS master/media parsing and MP4/TS container probing.
-- [x] Correct escaped-newline HLS fixtures and the genre parser's empty-string check after CI exposed both issues; a fresh passing Actions run is still pending.
+- [x] Correct escaped-newline HLS fixtures and the genre parser's empty-string check after CI exposed both issues; the current exact code revision now passes host tests and VitaSDK packaging.
 - [ ] Isolate the MIT VitaIPTV HLS/TS/VOD modules behind the NuVita playback contract.
 - [ ] Replace or harden its unverified TLS transport before any HTTPS playback.
 - [ ] Confirm HLS playlist, variant, segment, byte-range and redirect behavior.
@@ -88,22 +93,22 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 ## Known technical risks
 
 - Android/Kotlin UI, Room, Retrofit and ExoPlayer cannot be transplanted directly.
-- The user has confirmed that the current VPK installs, launches and works on their physical PS Vita; networking edge cases and actual media playback still require separate validation.
+- The user has confirmed that an earlier VPK installs, launches and works on their physical PS Vita; the new 0.2.0 development VPK still requires installation and media-playback tests.
 - The Vita system certificate store may reject current HTTPS chains on an unupdated firmware environment; certificate verification must remain enabled.
-- HLS demuxing, codec compatibility and hardware decoder lifecycle are not implemented.
+- Network HLS demuxing is not integrated; local AVPlayer codec compatibility and hardware lifecycle still require real-device validation.
 - DRM-protected media and access-control bypasses are out of scope.
 - Provider markup and availability can change without notice.
 - The imported Android Gradle configuration expects a local local.properties file; API keys and private values must remain local and must not be committed.
 
 ## Verification record
 
-- Earlier GitHub Actions runs passed the original TMDb parser/core suite. A later HLS regression run exposed incorrectly escaped fixture newlines; the fixtures and a multi-character null-literal warning have now been corrected in source. The corrected head has not yet produced a new passing Actions run.
+- GitHub Actions run 46957723149 passed on exact branch head 2d2ac6e7583551d34eb26db4a9b8e0f4fbb1e1fb: host core/localization tests, VitaSDK cross-compilation, ELF padding, SELF/VPK packaging and artifact upload.
 - The new NV12/NV21 conversion helper passed a standalone GCC build with `-Wall -Wextra -Wpedantic -Werror` and AddressSanitizer/UndefinedBehaviorSanitizer; this does not replace the full CMake/CTest and VitaSDK workflow.
-- VitaSDK cross-compilation and VPK generation pass in the recorded successful workflow; the Outfit-font packaging change awaits a fresh build.
+- The 0.2.0 development VPK includes Outfit, bilingual UI, local MP4 library and SceAvPlayer backend; exact-revision CI packaging succeeded. Physical playback remains unverified.
 - The user has confirmed installation, launch and normal operation of the previous VPK on a physical PS Vita. The new Outfit-font VPK still needs a fresh install/readability check.
 - TMDb search is connected to the UI, but live API behavior still requires a physical-console test.
 - Pluto TV Italia remains research-only; no live provider is active.
-- No video player or stream resolver is implemented yet. Portable HLS/TS/VOD parser modules are vendored and host-test cases are added, but they are not linked into the Vita executable. Genre list retrieval, filtered discovery APIs and SQUARE-driven genre cycling are implemented. People/cast/crew navigation remains open. Movie/TV discovery now supports controller-driven page navigation; the current UI does not yet expose TMDb's total-page count. Poster caching is limited to four replaceable slots.
+- A local MP4 SceAvPlayer backend and controller-driven playback screen are integrated. No remote stream resolver is implemented. Portable HLS/TS/VOD parser modules are vendored and host-test cases are added, but they are not linked into the Vita executable. Genre list retrieval, filtered discovery APIs and SQUARE-driven genre cycling are implemented. People/cast/crew navigation remains open. Movie/TV discovery now supports controller-driven page navigation; the current UI does not yet expose TMDb's total-page count. Poster caching is limited to four replaceable slots.
 
 
 ## 2026-12-02 — HTTPS transport preflight
