@@ -24,8 +24,9 @@ jobs:
 
       - name: Install Vita target libraries
         run: |
-          if [ ! -f "$VITASDK/arm-vita-eabi/lib/libvita2d.a" ]; then
-            "$VITASDK/bin/vdpm" install libvita2d
+          if [ ! -f "$VITASDK/arm-vita-eabi/lib/libvita2d.a" ] || \
+             [ ! -f "$VITASDK/arm-vita-eabi/lib/libbz2.a" ]; then
+            "$VITASDK/bin/vdpm" install libvita2d freetype bzip2
           fi
 
       - name: Host-side core tests
