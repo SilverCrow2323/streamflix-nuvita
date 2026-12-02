@@ -105,6 +105,9 @@ static int g_player_active;
 static int g_player_volume = 8;
 static char g_player_title[SF_LOCAL_TITLE_MAX];
 static char g_local_message[112];
+#ifdef SF_ENABLE_FFMPEG_HLS
+static void sf_start_ffmpeg_channel(const SfIptvChannel *channel);
+#endif
 static unsigned int g_provider_nav_mode;
 static unsigned int g_provider_language;
 static unsigned int g_provider_selected;
