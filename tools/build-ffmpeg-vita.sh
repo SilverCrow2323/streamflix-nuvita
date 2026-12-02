@@ -52,7 +52,7 @@ export PATH="$VITASDK/bin:$PATH"
     --enable-swresample \
     --enable-swscale \
     --enable-demuxer=hls,mpegts,mov,matroska,aac \
-    --enable-parser=h264,aac,mpeg4video \
+    --enable-parser=h264,aac,mpeg4video,mpegaudio \
     --enable-decoder=h264_vita,aac_vita \
     --enable-bsf=h264_mp4toannexb,extract_extradata \
     --enable-protocol=file \
