@@ -251,7 +251,7 @@ bypasses, token theft, protected stream handling or insecure TLS behavior.
 The upstream IPTV providers and the public playlist presets are not the same thing.
 NuVita's first IPTV milestone is the public M3U preset directory documented in
 [IPTV_PRESETS.md](IPTV_PRESETS.md). NuVita now has a bounded M3U parser, verified-HTTPS remote preset loading and a
-controller-driven channel catalogue (first 96 entries shown). Search/favorites,
+controller-driven channel catalogue (first 256 entries shown). Search/favorites,
 EPG and network playback remain open. The regional Pluto TV providers reuse their
 audited Reborn playlist mappings and are marked EXPERIMENTAL, not AVAILABLE.
 
@@ -263,7 +263,7 @@ audited Reborn playlist mappings and are marked EXPERIMENTAL, not AVAILABLE.
   catalogues through the native bounded parser and remain EXPERIMENTAL because
   stream playback is not integrated.
 - The IPTV tab downloads public iptv-org presets over verified HTTPS, parses
-  channel metadata and shows the first 96 entries. EPG and playback are not
+  channel metadata and shows the first 256 entries. EPG and playback are not
   implemented.
 - An optional pinned LGPL FFmpeg-vita build, verified HTTPS sequential reader,
   origin-filtered custom AVIO and HLS codec probe are under CI validation. These
