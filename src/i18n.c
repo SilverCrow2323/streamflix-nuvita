@@ -56,6 +56,105 @@ static const char *const g_italian[SF_TXT_COUNT] = {
     "Richiesta non disponibile."
 };
 
+
+typedef struct {
+    const char *english;
+    const char *italian;
+} SfTranslationPair;
+
+static const SfTranslationPair g_translations[] = {
+    {"%u seasons loaded.", "%u stagioni caricate."},
+    {"%u episodes loaded.", "%u episodi caricati."},
+    {"%u genres loaded. Press SQUARE to cycle filters.", "%u generi caricati. Premi QUADRATO per scorrere i filtri."},
+    {"No results found.", "Nessun risultato trovato."},
+    {"%u results loaded - page %u.", "%u risultati caricati - pagina %u."},
+    {"%u results loaded.", "%u risultati caricati."},
+    {"Could not create TMDb worker thread.", "Impossibile creare il thread TMDb."},
+    {"Could not start TMDb worker thread.", "Impossibile avviare il thread TMDb."},
+    {"Enter a title before searching.", "Inserisci un titolo prima di cercare."},
+    {"Searching TMDb... please wait.", "Ricerca su TMDb... attendere."},
+    {"Loading TV catalogue...", "Caricamento catalogo serie TV..."},
+    {"Loading movie catalogue...", "Caricamento catalogo film..."},
+    {"Loading title details...", "Caricamento dettagli del titolo..."},
+    {"Loading TV seasons...", "Caricamento stagioni..."},
+    {"Loading season episodes...", "Caricamento episodi della stagione..."},
+    {"Loading TMDb genres...", "Caricamento generi TMDb..."},
+    {"Loading all titles...", "Caricamento di tutti i titoli..."},
+    {"Loading genre catalogue...", "Caricamento catalogo per genere..."},
+    {"Loading previous catalogue page...", "Caricamento pagina precedente..."},
+    {"Loading next catalogue page...", "Caricamento pagina successiva..."},
+    {"Refreshing catalogue...", "Aggiornamento catalogo..."},
+    {"EXPERIMENTAL", "SPERIMENTALE"},
+    {"AVAILABLE", "DISPONIBILE"},
+    {"UNSUPPORTED", "NON SUPPORTATO"},
+    {"PLANNED", "PIANIFICATO"},
+    {"CATALOGUE", "CATALOGO"},
+    {"LIVE TV", "TV IN DIRETTA"},
+    {"ON DEMAND", "ON DEMAND"},
+    {"METADATA", "METADATI"},
+    {"DIRECTORY", "DIRECTORY"},
+    {"PROVIDER", "PROVIDER"},
+    {"Sources identified in the port. PLANNED entries are not operational yet.", "Fonti individuate nel porting. Le voci PIANIFICATE non sono ancora operative."},
+    {"HOME", "HOME"},
+    {"SEARCH", "RICERCA"},
+    {"DETAILS", "DETTAGLI"},
+    {"LIVE", "DIRETTA"},
+    {"Status changes only after implementation and real provider verification.", "Lo stato cambia solo dopo implementazione e verifica reale del provider."},
+    {"CONTINUE WATCHING", "CONTINUA A GUARDARE"},
+    {"Your library will appear here when a provider is configured.", "La tua raccolta apparira' qui quando un provider sara' configurato."},
+    {"WAITING FOR CONFIGURATION", "IN ATTESA DI CONFIGURAZIONE"},
+    {"READY FOR PORTING", "PRONTI PER IL PORTING"},
+    {"TMDb catalogue connected: Movies, Series, search and favorites. Playback is in development.", "Catalogo TMDb collegato: Film, Serie, ricerca e preferiti. Riproduzione in sviluppo."},
+    {"MOVIES / POPULAR", "FILM / POPOLARI"},
+    {"TV SERIES / POPULAR", "SERIE TV / POPOLARI"},
+    {"FAVORITES", "PREFERITI"},
+    {"ALL", "TUTTI"},
+    {"GENRE: %s", "GENERE: %s"},
+    {"No favorites yet. Add a title from its details page.", "Nessun preferito. Aggiungi un titolo dalla sua scheda."},
+    {"No results. Check the TMDb token or refresh the catalogue.", "Nessun risultato. Controlla il token TMDb o aggiorna il catalogo."},
+    {"%02u  %s  (%u)  %u.%u/10", "%02u  %s  (%u)  %u.%u/10"},
+    {"No synopsis available.", "Nessuna trama disponibile."},
+    {"SEASONS", "STAGIONI"},
+    {"SEASON %d  %s  /  %u EPISODES  /  %u", "STAGIONE %d  %s  /  %u EPISODI  /  %u"},
+    {"EPISODES", "EPISODI"},
+    {"S%02u E%02u  %s  /  %u MIN", "S%02u E%02u  %s  /  %u MIN"},
+    {"%s  /  %u  /  %s %u min  /  %u.%u/10", "%s  /  %u  /  %s %u min  /  %u.%u/10"},
+    {"TV SERIES", "SERIE TV"},
+    {"MOVIE", "FILM"},
+    {"RUNTIME", "DURATA"},
+    {"OVERVIEW", "TRAMA"},
+    {"SQUARE  REMOVE FROM FAVORITES", "QUADRATO  RIMUOVI DAI PREFERITI"},
+    {"SQUARE  ADD TO FAVORITES", "QUADRATO  AGGIUNGI AI PREFERITI"},
+    {"X  OPEN SEASONS AND EPISODES", "X  APRI STAGIONI ED EPISODI"},
+    {"Playback is not connected yet. Press O to return to results.", "La riproduzione non e' ancora collegata. Premi O per tornare ai risultati."},
+    {"IN DEVELOPMENT", "IN SVILUPPO"},
+    {"This section will be connected to the remote catalogue.", "Questa sezione verra' collegata al catalogo remoto."},
+    {"Local favorites persistence is not implemented yet.", "La persistenza locale dei preferiti non e' ancora implementata."},
+    {"No feature is shown as active before verification.", "Nessuna funzionalita' viene mostrata come attiva prima della verifica."},
+    {"TMDb SEARCH", "RICERCA TMDb"},
+    {"TV SERIES  /  L1 CHANGE MODE", "SERIE TV  /  L1 CAMBIA MODALITA'"},
+    {"MOVIES  /  L1 CHANGE MODE", "FILM  /  L1 CAMBIA MODALITA'"},
+    {"Type a title...", "Scrivi un titolo..."},
+    {"SPACE", "SPAZIO"},
+    {"NUVITA  /  HOME", "NUVITA  /  HOME"}
+};
+
+const char *sf_i18n_translate(const char *text)
+{
+    size_t i;
+    if (text == NULL) {
+        return "";
+    }
+    for (i = 0; i < sizeof(g_translations) / sizeof(g_translations[0]); ++i) {
+        if (strcmp(text, g_translations[i].english) == 0 ||
+            strcmp(text, g_translations[i].italian) == 0) {
+            return g_language == SF_LANG_IT
+                ? g_translations[i].italian : g_translations[i].english;
+        }
+    }
+    return text;
+}
+
 void sf_i18n_init(SfLanguage language)
 {
     sf_i18n_set_language(language);
