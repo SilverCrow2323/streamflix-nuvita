@@ -4,6 +4,7 @@
 #include "streamflix/catalog.h"
 #include "streamflix/provider_registry.h"
 #include "streamflix/iptv_presets.h"
+#include "streamflix/extractor_registry.h"
 #include "streamflix/tmdb.h"
 #include "streamflix/http.h"
 #include "playback/yuv.h"
@@ -83,6 +84,28 @@ static int test_iptv_presets(void)
     CHECK(sf_iptv_presets_find("missing") == NULL);
     CHECK(sf_iptv_presets_find(NULL) == NULL);
     CHECK(sf_iptv_presets_find("") == NULL);
+    return 0;
+}
+
+static int test_extractor_registry(void)
+{
+    const SfExtractorDescriptor *first;
+    const SfExtractorDescriptor *filemoon;
+    const SfExtractorDescriptor *nested;
+
+    CHECK(sf_extractor_registry_count() == 111);
+    first = sf_extractor_registry_get(0);
+    CHECK(first != NULL);
+    CHECK(first->status == SF_EXTRACTOR_RESEARCH);
+    filemoon = sf_extractor_registry_find("filemoon");
+    CHECK(filemoon != NULL);
+    CHECK(strcmp(filemoon->upstream_class, "FilemoonExtractor()") == 0);
+    nested = sf_extractor_registry_find("rabbitstream-megacloud");
+    CHECK(nested != NULL);
+    CHECK(sf_extractor_registry_get(sf_extractor_registry_count()) == NULL);
+    CHECK(sf_extractor_registry_find(NULL) == NULL);
+    CHECK(sf_extractor_registry_find("") == NULL);
+    CHECK(sf_extractor_registry_find("not-an-extractor") == NULL);
     return 0;
 }
 
@@ -445,6 +468,7 @@ int main(void)
         test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
         test_iptv_presets() != 0 ||
+        test_extractor_registry() != 0 ||
         test_tmdb_movie_parser() != 0 ||
         test_tmdb_search_capacity_ignores_invalid_rows() != 0 ||
         test_tmdb_genre_parser() != 0 ||
