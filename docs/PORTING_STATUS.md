@@ -6,8 +6,11 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 
 ## Milestone 0 — native application shell and packaging
 
-- [x] Add an English/Italian runtime language catalogue, controller toggle (SELECT), and translated navigation, common status/error messages and control hints.
-- [x] Persist language preference in ux0:data/streamflix-nuvita/language.cfg.
+- [x] Add an English/Italian runtime language catalogue and translated home, search, catalogue, provider, library and player controls.
+- [x] Add SELECT language toggle and persist preference in ux0:data/streamflix-nuvita/language.cfg.
+- [x] Add local MP4 library scanning for ux0:video/ and ux0:data/streamflix-nuvita/videos/, including nested folders.
+- [x] Connect local library selection to SceAvPlayer, with Vita2D frame rendering, audio output, pause/resume, 10-second seek, volume and stop controls.
+- [ ] Verify NV12 frame layout, audio sync, supported MP4 profile and repeated teardown on physical PS Vita hardware.
 
 - [x] Establish project identity and repository documentation.
 - [x] Add VitaSDK/CMake application target and select the Vita toolchain before project initialization.
@@ -77,8 +80,9 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 - [ ] Isolate the MIT VitaIPTV HLS/TS/VOD modules behind the NuVita playback contract.
 - [ ] Replace or harden its unverified TLS transport before any HTTPS playback.
 - [ ] Confirm HLS playlist, variant, segment, byte-range and redirect behavior.
-- [ ] Integrate a tested MP4 path and HLS MPEG-TS path.
-- [ ] Add player controls, subtitles and resume.
+- [x] Integrate the first local MP4/SceAvPlayer path and controller player screen (hardware validation pending).
+- [ ] Integrate secure HTTP progressive MP4 and HLS MPEG-TS paths.
+- [ ] Add subtitles, track selection and persistent playback resume.
 - [ ] Validate on physical hardware with representative authorized streams.
 
 ## Known technical risks
