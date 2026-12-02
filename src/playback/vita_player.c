@@ -14,8 +14,8 @@
 
 #include "playback/yuv.h"
 
-#define SF_AVPLAYER_MAX_WIDTH 1920U
-#define SF_AVPLAYER_MAX_HEIGHT 1088U
+#define SF_AVPLAYER_MAX_WIDTH 960U
+#define SF_AVPLAYER_MAX_HEIGHT 544U
 #define SF_AVPLAYER_AUDIO_STACK 0x10000
 #define SF_AVPLAYER_AUDIO_PRIORITY 0x10000100
 
@@ -26,7 +26,7 @@ typedef struct {
     volatile int paused;
     volatile int volume;
     int module_loaded;
-    int opened;
+    volatile int opened;
     int ended;
     unsigned int polls_without_frame;
     int error;
@@ -304,15 +304,22 @@ int sf_vita_player_open(const char *path)
         "sf_audio", sf_audio_worker, SF_AVPLAYER_AUDIO_PRIORITY,
         SF_AVPLAYER_AUDIO_STACK, 0, 0, NULL
     );
-    if (g_player.audio_thread >= 0) {
-        result = sceKernelStartThread(g_player.audio_thread, 0, NULL);
-        if (result < 0) {
-            sceKernelDeleteThread(g_player.audio_thread);
-            g_player.audio_thread = -1;
-            g_player.audio_running = 0;
-        }
-    } else {
+    if (g_player.audio_thread < 0) {
+        result = g_player.audio_thread;
         g_player.audio_running = 0;
+        sf_vita_player_stop();
+        g_player.error = result;
+        return result;
+    }
+
+    result = sceKernelStartThread(g_player.audio_thread, 0, NULL);
+    if (result < 0) {
+        sceKernelDeleteThread(g_player.audio_thread);
+        g_player.audio_thread = -1;
+        g_player.audio_running = 0;
+        sf_vita_player_stop();
+        g_player.error = result;
+        return result;
     }
 
     return 0;
