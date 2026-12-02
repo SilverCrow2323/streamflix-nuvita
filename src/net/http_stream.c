@@ -123,6 +123,8 @@ int sf_http_stream_read(SfHttpStream *stream, void *buffer, size_t capacity)
 {
     int bytes;
     if (stream == NULL || buffer == NULL || capacity == 0) return -1;
+    if (stream->content_length != 0 &&
+        stream->bytes_read >= (size_t)stream->content_length) return 0;
     if (stream->bytes_read >= stream->max_bytes) return -1;
     if (capacity > stream->max_bytes - stream->bytes_read)
         capacity = stream->max_bytes - stream->bytes_read;
