@@ -823,8 +823,31 @@ void sf_home_update(const SceCtrlData *pad)
             sf_on_tab_changed();
             return;
         }
+        if (g_provider_nav_mode == 3) {
+            if (pressed & SCE_CTRL_CIRCLE) {
+                g_provider_nav_mode = 2;
+                return;
+            }
+            if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
+            if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < g_iptv_channel_count) ++g_selected_card;
+            return;
+        }
         if (g_provider_nav_mode == 2) {
-            if (pressed & SCE_CTRL_CIRCLE) g_provider_nav_mode = 1;
+            if (pressed & SCE_CTRL_CIRCLE) {
+                g_provider_nav_mode = 1;
+                return;
+            }
+            if (pressed & SCE_CTRL_CROSS) {
+                const SfProviderDescriptor *provider =
+                    sf_provider_registry_get(g_provider_selected);
+                if (provider != NULL && sf_iptv_presets_find(provider->id) != NULL) {
+                    snprintf(g_iptv_preset_id, sizeof(g_iptv_preset_id), "%s", provider->id);
+                    g_iptv_channel_count = 0;
+                    memset(g_iptv_channels, 0, sizeof(g_iptv_channels));
+                    sf_start_tmdb_task(SF_TASK_PROVIDER_M3U,
+                        sf_i18n_translate("Loading provider live catalogue..."));
+                }
+            }
             return;
         }
         if (g_provider_nav_mode == 1 && (pressed & SCE_CTRL_CIRCLE)) {
