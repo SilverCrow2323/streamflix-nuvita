@@ -4,6 +4,7 @@
 #include "streamflix/catalog.h"
 #include "streamflix/provider_registry.h"
 #include "streamflix/tmdb.h"
+#include "streamflix/http.h"
 
 #define CHECK(condition) do { \
     if (!(condition)) { \
@@ -217,9 +218,28 @@ static int test_tmdb_seasons_episodes_parser(void)
     return 0;
 }
 
+static int test_https_url_policy(void)
+{
+    CHECK(sf_http_url_is_allowed("https://api.themoviedb.org/3/search/movie"));
+    CHECK(sf_http_url_is_allowed("https://example.test:8443/path"));
+    CHECK(sf_http_url_is_allowed("https://[2001:db8::1]:443/path"));
+    CHECK(!sf_http_url_is_allowed(NULL));
+    CHECK(!sf_http_url_is_allowed(""));
+    CHECK(!sf_http_url_is_allowed("http://example.test/path"));
+    CHECK(!sf_http_url_is_allowed("https:///missing-host"));
+    CHECK(!sf_http_url_is_allowed("https://user@example.test/path"));
+    CHECK(!sf_http_url_is_allowed("https://bad host/path"));
+    CHECK(!sf_http_url_is_allowed("https://example.test:0/path"));
+    CHECK(!sf_http_url_is_allowed("https://example.test:65536/path"));
+    CHECK(!sf_http_url_is_allowed("https://-bad.example/path"));
+    CHECK(!sf_http_url_is_allowed("https://bad..example/path"));
+    return 0;
+}
+
 int main(void)
 {
-    if (test_catalogue() != 0 ||
+    if (test_https_url_policy() != 0 ||
+        test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
         test_tmdb_movie_parser() != 0 ||
         test_tmdb_detail_parser() != 0 ||
