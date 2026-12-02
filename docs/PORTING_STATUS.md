@@ -9,7 +9,7 @@ Last updated: 2026-12-02
 - [x] Add native application entry point and vita2d lifecycle.
 - [x] Add controller-driven home-screen shell and provider directory.
 - [x] Add clean START-button exit and PGF fallback lifecycle.
-- [x] Bundle Inter typography with a system-PGF fallback and package its OFL license in the VPK.
+- [x] Bundle Outfit typography with a system-PGF fallback and package its OFL license in the VPK.
 - [x] Add EBOOT/SELF and VPK generation targets.
 - [x] Produce successful VitaSDK cross-build and VPK artifacts in GitHub Actions.
 - [ ] Add final icon and LiveArea artwork.
