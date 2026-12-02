@@ -29,7 +29,7 @@ typedef struct {
     volatile int opened;
     int ended;
     unsigned int polls_without_frame;
-    int error;
+    volatile int error;
     uint64_t duration_ms;
     uint64_t position_ms;
     unsigned int width;
@@ -181,8 +181,9 @@ static int sf_audio_worker(SceSize args, void *argp)
                 SCE_AUDIO_OUT_PORT_TYPE_BGM, sample_frames, sample_rate, mode
             );
             if (port < 0) {
-                sceKernelDelayThread(10000);
-                continue;
+                g_player.error = port;
+                g_player.audio_running = 0;
+                break;
             }
             current_rate = sample_rate;
             current_channels = channels;
@@ -246,7 +247,6 @@ void sf_vita_player_stop(void)
 
     g_player.handle = -1;
     g_player.paused = 0;
-    g_player.volume = 8;
     g_player.ended = 0;
     g_player.polls_without_frame = 0;
     g_player.error = 0;
