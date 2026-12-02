@@ -100,3 +100,15 @@ The first reusable rendering primitive is now separated from VitaSDK and the UI:
 `src/playback/yuv.c` converts semiplanar 8-bit 4:2:0 frames (NV12 or NV21) into packed RGBA8888. It accepts explicit source pitch, aligned luma-plane height and destination pitch, so the AVPlayer adapter can handle padded frame buffers without assuming tightly packed rows. The conversion uses the BT.601 limited-range matrix and is covered by host regression tests for black/white/gray samples, both chroma byte orders and invalid buffer geometry.
 
 Aniwatch's inspected implementation uses a 16-byte aligned luma pitch and 16-row aligned luma height for its AVPlayer frame layout. Those are upstream implementation observations, not a guarantee for every Vita firmware/codec combination. The NuVita adapter must verify actual frame dimensions/stride on device before selecting those values. RGBA conversion is an initial compatibility bridge; performance profiling will determine whether a GXM YUV shader is needed to avoid CPU conversion at higher resolutions.
+
+## First local playback integration (2026-12-02)
+
+The first Vita-side player path is now connected to the application:
+
+- Local MP4 discovery scans `ux0:video/` and `ux0:data/streamflix-nuvita/videos/`, including nested directories (bounded depth and 64 entries).
+- `src/playback/vita_player.c` owns the SceAvPlayer lifecycle, memory replacement callbacks, CDRAM frame allocation with a main-memory fallback, an audio-output worker, pause/resume, seeking and volume.
+- Video frames are interpreted as aligned NV12, converted to RGBA8888 and uploaded to a Vita2D texture. The initial target is deliberately capped at 960x544, matching the public Aniwatch Vita compatibility notes.
+- The player screen is controller-driven: Cross pause/resume, left/right seek by 10 seconds, up/down volume, Circle stop and return to the local library.
+- The local library is intentionally independent of TMDb. TMDb metadata is not treated as a playable source.
+
+This is an initial implementation, not a hardware-verified player. The exact AVPlayer frame layout, audio timing, MP4 codec profile, repeated open/close stability and real playback performance must still be checked on a physical Vita. No remote streaming, subtitle rendering, audio-track selection, playback history or resume persistence is claimed. Until hardware checks pass, treat this backend as a development path only.
