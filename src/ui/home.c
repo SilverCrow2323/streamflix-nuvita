@@ -27,7 +27,7 @@
 #define SF_COLOR_PANEL_2  RGBA8(27, 37, 54, 255)
 #define SF_COLOR_ACCENT   RGBA8(235, 67, 87, 255)
 #define SF_COLOR_TEXT     RGBA8(239, 243, 249, 255)
-#define SF_COLOR_MUTED    RGBA8(139, 154, 174, 255)
+#define SF_COLOR_MUTED    RGBA8(169, 182, 199, 255)
 #define SF_COLOR_WARNING  RGBA8(242, 183, 72, 255)
 
 static vita2d_font *g_font;
@@ -823,6 +823,46 @@ void sf_home_update(const SceCtrlData *pad)
         return;
     }
 
+    if (g_search_active) {
+        if (pressed & SCE_CTRL_L2) {
+            g_search_tv = !g_search_tv;
+            sf_search_clear_results();
+            snprintf(g_search_message, sizeof(g_search_message),
+                sf_i18n_get(SF_TXT_SEARCH_MODE_CHANGED));
+            return;
+        }
+        if ((pressed & SCE_CTRL_LEFT) && g_keyboard_index % 10 > 0) {
+            g_keyboard_index--;
+        }
+        if ((pressed & SCE_CTRL_RIGHT) && g_keyboard_index % 10 < 9) {
+            g_keyboard_index++;
+        }
+        if ((pressed & SCE_CTRL_UP) && g_keyboard_index >= 10) {
+            g_keyboard_index -= 10;
+        }
+        if ((pressed & SCE_CTRL_DOWN) && g_keyboard_index < 30) {
+            g_keyboard_index += 10;
+        }
+        if (pressed & SCE_CTRL_CROSS) {
+            sf_search_add_character(
+                g_search_keys[g_keyboard_index / 10][g_keyboard_index % 10]
+            );
+        }
+        if (pressed & SCE_CTRL_CIRCLE) {
+            sf_search_backspace();
+        }
+        if (pressed & SCE_CTRL_SQUARE) {
+            g_search_query[0] = '\0';
+            sf_search_clear_results();
+            snprintf(g_search_message, sizeof(g_search_message),
+                sf_i18n_get(SF_TXT_SEARCH_CLEARED));
+        }
+        if (pressed & SCE_CTRL_TRIANGLE) {
+            sf_search_execute();
+        }
+        return;
+    }
+
     if (g_selected_tab == SF_IPTV_TAB) {
         if (g_iptv_nav_mode == 1) {
             if (pressed & SCE_CTRL_CIRCLE) {
@@ -942,46 +982,6 @@ void sf_home_update(const SceCtrlData *pad)
                         sf_i18n_translate("Unable to open local video (0x%08X)."), (unsigned int)result);
                 }
             }
-        }
-        return;
-    }
-
-    if (g_search_active) {
-        if (pressed & SCE_CTRL_L2) {
-            g_search_tv = !g_search_tv;
-            sf_search_clear_results();
-            snprintf(g_search_message, sizeof(g_search_message),
-                sf_i18n_get(SF_TXT_SEARCH_MODE_CHANGED));
-            return;
-        }
-        if ((pressed & SCE_CTRL_LEFT) && g_keyboard_index % 10 > 0) {
-            g_keyboard_index--;
-        }
-        if ((pressed & SCE_CTRL_RIGHT) && g_keyboard_index % 10 < 9) {
-            g_keyboard_index++;
-        }
-        if ((pressed & SCE_CTRL_UP) && g_keyboard_index >= 10) {
-            g_keyboard_index -= 10;
-        }
-        if ((pressed & SCE_CTRL_DOWN) && g_keyboard_index < 30) {
-            g_keyboard_index += 10;
-        }
-        if (pressed & SCE_CTRL_CROSS) {
-            sf_search_add_character(
-                g_search_keys[g_keyboard_index / 10][g_keyboard_index % 10]
-            );
-        }
-        if (pressed & SCE_CTRL_CIRCLE) {
-            sf_search_backspace();
-        }
-        if (pressed & SCE_CTRL_SQUARE) {
-            g_search_query[0] = '\0';
-            sf_search_clear_results();
-            snprintf(g_search_message, sizeof(g_search_message),
-                sf_i18n_get(SF_TXT_SEARCH_CLEARED));
-        }
-        if (pressed & SCE_CTRL_TRIANGLE) {
-            sf_search_execute();
         }
         return;
     }
@@ -1155,6 +1155,10 @@ static void sf_text(float x, float y, unsigned int color, float size, const char
         if (pixel_size < 10) {
             pixel_size = 10;
         }
+        /* A one-pixel overprint gives the variable font a sturdier weight. */
+        vita2d_font_draw_text(
+            g_font, (int)x + 1, (int)y, color, pixel_size, value
+        );
         vita2d_font_draw_text(
             g_font, (int)x, (int)y, color, pixel_size, value
         );
@@ -1849,7 +1853,9 @@ void sf_home_draw(void)
     }
 #endif
 
-    if (g_selected_tab == SF_LOCAL_TAB) {
+    if (g_search_active) {
+        sf_draw_search();
+    } else if (g_selected_tab == SF_LOCAL_TAB) {
         sf_draw_local_library();
     } else if (g_selected_tab == SF_PROVIDER_TAB) {
         sf_draw_provider_directory();
@@ -1875,32 +1881,30 @@ void sf_home_draw(void)
     }
 
     if (g_search_active) {
-        sf_text(34, 524, SF_COLOR_MUTED, 0.62f,
-            sf_i18n_translate("START CLOSE SEARCH  TRIANGLE SEARCH  L2 MOVIES/TV"));
-    } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
-                g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode && g_tv_nav_mode == 1) {
-        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            sf_i18n_get(SF_TXT_SEASON_HINT));
-    } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
-                g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode && g_tv_nav_mode == 2) {
-        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            sf_i18n_get(SF_TXT_EPISODE_HINT));
-    } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
-                g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode &&
-               g_detail_item.type == SF_MEDIA_TV_SHOW) {
-        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            sf_i18n_get(SF_TXT_DETAIL_TV_HINT));
-    } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
-                g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode) {
-        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            sf_i18n_get(SF_TXT_DETAIL_MOVIE_HINT));
-    } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
-               g_selected_tab == SF_FAVORITES_TAB) {
-        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            sf_i18n_get(SF_TXT_CATALOG_HINT));
+        sf_text(34, 524, SF_COLOR_TEXT, 0.62f,
+            sf_i18n_translate("START CLOSE  TRIANGLE SEARCH  L2 MOVIES/TV  O DELETE LAST  SQUARE CLEAR"));
     } else {
-        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            sf_i18n_get(SF_TXT_NAV_HINT));
+        sf_text(34, 500, SF_COLOR_MUTED, 0.60f,
+            sf_i18n_translate("L1/R1 SWITCH SECTIONS  START SEARCH  SELECT LANGUAGE"));
+        if ((g_selected_tab == 1 || g_selected_tab == 2 ||
+             g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode && g_tv_nav_mode == 1) {
+            sf_text(34, 524, SF_COLOR_MUTED, 0.55f, sf_i18n_get(SF_TXT_SEASON_HINT));
+        } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
+                    g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode && g_tv_nav_mode == 2) {
+            sf_text(34, 524, SF_COLOR_MUTED, 0.55f, sf_i18n_get(SF_TXT_EPISODE_HINT));
+        } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
+                    g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode &&
+                   g_detail_item.type == SF_MEDIA_TV_SHOW) {
+            sf_text(34, 524, SF_COLOR_MUTED, 0.55f, sf_i18n_get(SF_TXT_DETAIL_TV_HINT));
+        } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
+                    g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode) {
+            sf_text(34, 524, SF_COLOR_MUTED, 0.55f, sf_i18n_get(SF_TXT_DETAIL_MOVIE_HINT));
+        } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
+                   g_selected_tab == SF_FAVORITES_TAB) {
+            sf_text(34, 524, SF_COLOR_MUTED, 0.55f, sf_i18n_get(SF_TXT_CATALOG_HINT));
+        } else {
+            sf_text(34, 524, SF_COLOR_MUTED, 0.55f, sf_i18n_get(SF_TXT_NAV_HINT));
+        }
     }
     if (!g_search_active) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.62f,
