@@ -194,6 +194,10 @@ static const SfTranslationPair g_translations[] = {
     {"Public GitHub playlist indexes. Select a preset to inspect it.", "Indici di playlist pubbliche GitHub. Seleziona un preset per consultarne i dettagli."},
     {"SELECTED PLAYLIST", "PLAYLIST SELEZIONATA"},
     {"D-PAD UP/DOWN  SELECT PRESET  /  REMOTE IMPORT IN DEVELOPMENT", "CROCETTA SU/GIU  SELEZIONA PRESET  /  IMPORTAZIONE REMOTA IN SVILUPPO"},
+    {"All imported Reborn sources are listed; PLANNED is not operational.", "Tutte le fonti Reborn importate sono elencate; PLANNED non significa operativo."},
+    {"SELECTED PROVIDER", "PROVIDER SELEZIONATO"},
+    {"Capabilities are inventory hints, not enabled features.", "Le capacita sono indicazioni di inventario, non funzioni attive."},
+    {"D-PAD UP/DOWN  SELECT SOURCE  /  NATIVE ADAPTERS IN DEVELOPMENT", "CROCETTA SU/GIU  SELEZIONA FONTE  /  ADATTATORI NATIVI IN SVILUPPO"},
 };
 
 const char *sf_i18n_translate(const char *text)
