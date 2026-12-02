@@ -18,6 +18,9 @@ int main(void)
     CHECK(strcmp(sf_i18n_translate("No results found."), "Nessun risultato trovato.") == 0);
     CHECK(strcmp(sf_i18n_translate("TV SERIES / POPULAR"), "SERIE TV / POPOLARI") == 0);
     CHECK(strcmp(sf_i18n_translate("GENRE: %s"), "GENERE: %s") == 0);
+    CHECK(strcmp(sf_i18n_translate("CHOOSE CONTENT LANGUAGE"), "SCEGLI LA LINGUA DEI CONTENUTI") == 0);
+    CHECK(strcmp(sf_i18n_translate("English"), "Inglese") == 0);
+    CHECK(strcmp(sf_i18n_translate("O BACK TO PROVIDERS"), "O TORNA AI PROVIDER") == 0);
     sf_i18n_set_language(SF_LANG_EN);
     CHECK(strcmp(sf_i18n_translate("CONTINUA A GUARDARE"), "CONTINUE WATCHING") == 0);
     CHECK(strcmp(sf_i18n_translate("unknown"), "unknown") == 0);
