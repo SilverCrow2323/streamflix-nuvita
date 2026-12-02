@@ -28,6 +28,8 @@ Project contract: [PROJECT.md](PROJECT.md) · [ROADMAP.md](ROADMAP.md)
 See:
 
 - Release readiness gates: docs/RELEASE_READINESS.md
+- IPTV public playlist presets: docs/IPTV_PRESETS.md
+- Complete Streamflix Reborn provider/extractor inventory: docs/UPSTREAM_COMPATIBILITY_MATRIX.md
 - Upstream source audit: docs/UPSTREAM_AUDIT.md
 - Catalogue API and paging: docs/CATALOGUE_API.md
 - UI runtime decision: docs/UI_RUNTIME_DECISION.md
