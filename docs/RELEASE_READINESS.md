@@ -20,13 +20,14 @@ A successful cross-build is necessary but not sufficient. Every item below must 
 ## Playback
 
 - [ ] Integrate a backend behind `include/streamflix/playback.h`.
+- [ ] Implement local MP4 playback first using SceAvPlayer, validated memory callbacks, audio output and orderly teardown.
 - [ ] Secure HTTPS stream transport with peer certificate-chain and hostname validation.
 - [ ] HLS MPEG-TS live/VOD path and progressive MP4 path with explicit codec/container limits.
 - [ ] Audio/video synchronization, buffering, pause, seek where supported, stop and recovery.
 - [ ] Subtitles and track selection where supported.
 - [ ] No DRM circumvention or access-control bypass.
 
-VitaIPTV is the leading technical reference, but its current `src/curlio.c` configures mbedTLS with `MBEDTLS_SSL_VERIFY_NONE`. Its transport must not be reused unchanged. The current upstream README also excludes encrypted HLS and fMP4 HLS. See [PLAYBACK_RESEARCH.md](PLAYBACK_RESEARCH.md).
+Aniwatch Vita is the local MP4 / SceAvPlayer lifecycle reference; its audited public release does not provide online episode streaming. VitaIPTV is the HLS/TS technical reference, but its current `src/curlio.c` configures mbedTLS with `MBEDTLS_SSL_VERIFY_NONE`. Its transport must not be reused unchanged. The current upstream README also excludes encrypted HLS and fMP4 HLS. See [PLAYBACK_RESEARCH.md](PLAYBACK_RESEARCH.md).
 
 ## Packaging and presentation
 
