@@ -5,6 +5,7 @@
 
 #include <psp2/audioout.h>
 #include <psp2/kernel/threadmgr.h>
+#include <psp2/kernel/processmgr.h>
 #include <psp2/sysmodule.h>
 #include <vita2d.h>
 
@@ -333,8 +334,13 @@ static int sf_ff_player_worker(SceSize args, void *argp)
                 while ((result = avcodec_receive_frame(video_ctx, frame)) >= 0) {
                     unsigned int w = (unsigned int)frame->width;
                     unsigned int h = (unsigned int)frame->height;
-                    float scale = fminf((float)SF_FF_PLAYER_MAX_WIDTH / w,
-                                        (float)SF_FF_PLAYER_MAX_HEIGHT / h);
+                    float scale;
+                    if (w == 0 || h == 0) {
+                        result = AVERROR(EINVAL);
+                        break;
+                    }
+                    scale = fminf((float)SF_FF_PLAYER_MAX_WIDTH / w,
+                                  (float)SF_FF_PLAYER_MAX_HEIGHT / h);
                     out_width = ((int)(w * scale)) & ~1;
                     out_height = ((int)(h * scale)) & ~1;
                     if (out_width < 2 || out_height < 2) {
@@ -468,14 +474,14 @@ void sf_ffmpeg_player_update(void)
     }
     if (g_ff_player.has_audio &&
         g_ff_player.frame_pts_us != UINT64_MAX &&
-        g_ff_player.frame_pts_us > g_ff_player.audio_clock_us + 80000u) {
+        g_ff_player.frame_pts_us > g_ff_player.audio_clock_us + 30000u) {
         sceKernelUnlockMutex(g_ff_player.mutex, 1);
         return;
     }
     if (!g_ff_player.has_audio &&
         g_ff_player.frame_pts_us != UINT64_MAX &&
         g_ff_player.video_start_pts_us != UINT64_MAX &&
-        sceKernelGetProcessTimeWide() - g_ff_player.wall_start_us + 50000u <
+        sceKernelGetProcessTimeWide() - g_ff_player.wall_start_us + 10000u <
             g_ff_player.frame_pts_us - g_ff_player.video_start_pts_us) {
         sceKernelUnlockMutex(g_ff_player.mutex, 1);
         return;
