@@ -29,6 +29,7 @@ See:
 - Upstream source audit: docs/UPSTREAM_AUDIT.md
 - Catalogue API and paging: docs/CATALOGUE_API.md
 - UI runtime decision: docs/UI_RUNTIME_DECISION.md
+- Aniwatch Vita source audit: docs/ANIWATCH_AUDIT.md
 - Typography and bundled font: docs/TYPOGRAPHY.md
 - Native architecture: docs/ARCHITECTURE.md
 - Playback research and licensing assessment: docs/PLAYBACK_RESEARCH.md
