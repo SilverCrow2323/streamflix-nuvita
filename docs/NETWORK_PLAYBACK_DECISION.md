@@ -43,6 +43,7 @@ Relevant public API documentation:
 
 - [ ] Build the pinned FFmpeg-vita libraries with LGPL-only configuration and archive the complete build configuration.
 - [x] Add a Vita HTTPS sequential stream reader with strict HTTPS URL policy, bounded response size, optional validated headers and TLS peer verification inherited from the shared HTTP initializer.
+- [x] Track active stream requests and abort them when the user stops playback, including request-setup races.
 - [x] Add FFmpeg custom AVIO callbacks for root playlists and nested HLS resources over the verified HTTPS stream reader.
 - [x] Follow HTTPS redirects through an explicit redirect callback; cross-origin redirects are blocked whenever Authorization/Cookie credentials are present, and automatic cookie storage is disabled.
 - [x] Prevent Authorization/Cookie headers from being forwarded to cross-origin CDN resources; only non-credential headers may cross origins.
