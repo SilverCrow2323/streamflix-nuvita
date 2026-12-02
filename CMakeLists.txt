@@ -110,6 +110,7 @@ target_compile_options(${PROJECT_NAME}.elf PRIVATE
 target_link_libraries(${PROJECT_NAME}.elf PRIVATE
     vita2d
     freetype
+    bz2
     png
     jpeg
     z
