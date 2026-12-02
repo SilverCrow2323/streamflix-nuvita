@@ -11,6 +11,9 @@
 SfProviderResult sf_http_init(void);
 void sf_http_shutdown(void);
 
+/* Pure host-testable policy: only absolute HTTPS URLs with a valid authority. */
+int sf_http_url_is_allowed(const char *url);
+
 /*
  * Performs a bounded HTTPS GET. auth_header may be NULL; when supplied it is
  * sent as the Authorization header. The caller owns the response buffer.
