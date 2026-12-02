@@ -197,6 +197,7 @@ This is the first provider-specific catalogue path connected to the Providers na
 - [x] Pin FFmpeg-vita source revision `3736b0c78da9553b2098dbb0ade0a2e0ddd1753f`.
 - [x] Add a reproducible VitaSDK cross-build script with network protocols disabled and only HLS/TS/MP4/Matroska demuxers plus H.264/AAC hardware decoders enabled.
 - [x] Add a separate CI workflow to compile and archive the LGPL-only FFmpeg-vita libraries.
+- [x] Add a bounded sequential HTTPS stream reader using the app's authenticated SceHttp/TLS setup, with optional validated request headers.
 - [ ] Pass the first FFmpeg-vita CI build and verify the actual decoder config.
 - [ ] Integrate the libraries with NuVita's verified SceHttp custom I/O.
 - [ ] Implement HLS demux/decode/audio/presentation and physical-device validation.
