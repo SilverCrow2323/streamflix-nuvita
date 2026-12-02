@@ -372,6 +372,12 @@ static int sf_search_worker(SceSize args, void *argp)
             g_episodes, SF_TV_EPISODES_MAX, &g_episode_count
         );
         break;
+    case SF_TASK_IPTV_PRESET:
+        g_search_result = sf_iptv_load_preset(
+            g_iptv_preset_id, g_iptv_channels,
+            SF_IPTV_CHANNEL_VIEW_MAX, &g_iptv_channel_count
+        );
+        break;
     case SF_TASK_NONE:
     default:
         g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
@@ -464,6 +470,21 @@ static void sf_search_poll(void)
             snprintf(g_search_message, sizeof(g_search_message),
                 sf_i18n_translate("%u episodes loaded."), (unsigned int)g_episode_count);
         } else {
+            snprintf(g_search_message, sizeof(g_search_message), "%s",
+                sf_search_error_text(g_search_result));
+        }
+        return;
+    }
+
+    if (completed_task == SF_TASK_IPTV_PRESET) {
+        if (g_search_result == SF_PROVIDER_OK) {
+            g_iptv_nav_mode = 1;
+            g_selected_card = 0;
+            snprintf(g_search_message, sizeof(g_search_message),
+                sf_i18n_translate("%u channels loaded from GitHub playlist."),
+                (unsigned int)g_iptv_channel_count);
+        } else {
+            g_iptv_channel_count = 0;
             snprintf(g_search_message, sizeof(g_search_message), "%s",
                 sf_search_error_text(g_search_result));
         }
