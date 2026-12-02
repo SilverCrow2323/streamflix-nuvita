@@ -42,6 +42,10 @@ typedef enum {
     SF_TASK_SEARCH_TV,
     SF_TASK_DISCOVER_MOVIES,
     SF_TASK_DISCOVER_TV,
+    SF_TASK_DISCOVER_MOVIE_GENRE,
+    SF_TASK_DISCOVER_TV_GENRE,
+    SF_TASK_GENRES_MOVIE,
+    SF_TASK_GENRES_TV,
     SF_TASK_DETAILS_MOVIE,
     SF_TASK_DETAILS_TV,
     SF_TASK_TV_SEASONS,
@@ -66,6 +70,11 @@ static unsigned int g_selected_season;
 static unsigned int g_selected_episode;
 static int g_tv_nav_mode;
 static size_t g_search_count;
+static SfGenre g_genres[SF_GENRES_MAX];
+static size_t g_genre_count;
+static unsigned int g_selected_genre;
+static int g_genres_tv;
+static int g_active_genre_id;
 static unsigned int g_keyboard_index;
 static int g_search_tv;
 static int g_detail_mode;
@@ -104,6 +113,11 @@ void sf_home_init(void)
     g_selected_tab = 0;
     g_selected_card = 0;
     g_catalog_page = 1;
+    g_genre_count = 0;
+    g_selected_genre = 0;
+    g_genres_tv = 0;
+    g_active_genre_id = 0;
+    memset(g_genres, 0, sizeof(g_genres));
     g_search_query[0] = '\0';
     memset(g_search_results, 0, sizeof(g_search_results));
     memset(&g_detail_item, 0, sizeof(g_detail_item));
@@ -255,6 +269,28 @@ static int sf_search_worker(SceSize args, void *argp)
             g_catalog_page, g_search_results, SF_SEARCH_RESULT_MAX, &g_search_count
         );
         break;
+    case SF_TASK_DISCOVER_MOVIE_GENRE:
+        g_search_result = sf_tmdb_discover_movies_by_genre(
+            g_active_genre_id, g_catalog_page, g_search_results,
+            SF_SEARCH_RESULT_MAX, &g_search_count
+        );
+        break;
+    case SF_TASK_DISCOVER_TV_GENRE:
+        g_search_result = sf_tmdb_discover_tv_by_genre(
+            g_active_genre_id, g_catalog_page, g_search_results,
+            SF_SEARCH_RESULT_MAX, &g_search_count
+        );
+        break;
+    case SF_TASK_GENRES_MOVIE:
+        g_search_result = sf_tmdb_get_movie_genres(
+            g_genres, SF_GENRES_MAX, &g_genre_count
+        );
+        break;
+    case SF_TASK_GENRES_TV:
+        g_search_result = sf_tmdb_get_tv_genres(
+            g_genres, SF_GENRES_MAX, &g_genre_count
+        );
+        break;
     case SF_TASK_DETAILS_MOVIE:
         g_search_result = sf_tmdb_get_movie_details(
             g_search_results[g_selected_card].id, &g_detail_item
@@ -371,6 +407,23 @@ static void sf_search_poll(void)
         return;
     }
 
+    if (completed_task == SF_TASK_GENRES_MOVIE ||
+        completed_task == SF_TASK_GENRES_TV) {
+        if (g_search_result == SF_PROVIDER_OK) {
+            g_selected_genre = 0;
+            g_active_genre_id = 0;
+            g_genres_tv = completed_task == SF_TASK_GENRES_TV;
+            snprintf(g_search_message, sizeof(g_search_message),
+                "%u genres loaded. Press SQUARE to cycle filters.",
+                (unsigned int)g_genre_count);
+        } else {
+            g_genre_count = 0;
+            snprintf(g_search_message, sizeof(g_search_message), "%s",
+                sf_search_error_text(g_search_result));
+        }
+        return;
+    }
+
     sf_load_list_posters();
     if (g_search_result == SF_PROVIDER_OK && g_search_count == 0) {
         snprintf(g_search_message, sizeof(g_search_message),
@@ -456,6 +509,8 @@ static void sf_catalog_load_discover(int is_tv)
     sf_search_clear_results();
     g_selected_card = 0;
     g_catalog_page = 1;
+    g_selected_genre = 0;
+    g_active_genre_id = 0;
     sf_start_tmdb_task(
         is_tv ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES,
         is_tv ? "Loading TV catalogue..." : "Loading movie catalogue..."
@@ -680,12 +735,42 @@ void sf_home_update(const SceCtrlData *pad)
             sf_on_tab_changed();
             return;
         }
+        if (g_selected_tab != 4 && (pressed & SCE_CTRL_SQUARE)) {
+            int is_tv = g_selected_tab == 2;
+            if (g_genre_count == 0 || g_genres_tv != is_tv) {
+                memset(g_genres, 0, sizeof(g_genres));
+                g_genre_count = 0;
+                g_genres_tv = is_tv;
+                sf_start_tmdb_task(
+                    is_tv ? SF_TASK_GENRES_TV : SF_TASK_GENRES_MOVIE,
+                    "Loading TMDb genres..."
+                );
+                return;
+            }
+            ++g_selected_genre;
+            if (g_selected_genre > g_genre_count) g_selected_genre = 0;
+            g_active_genre_id = g_selected_genre == 0
+                ? 0 : g_genres[g_selected_genre - 1].id;
+            g_catalog_page = 1;
+            g_selected_card = 0;
+            sf_search_clear_results();
+            sf_start_tmdb_task(
+                g_active_genre_id == 0
+                    ? (is_tv ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES)
+                    : (is_tv ? SF_TASK_DISCOVER_TV_GENRE : SF_TASK_DISCOVER_MOVIE_GENRE),
+                g_active_genre_id == 0
+                    ? "Loading all titles..." : "Loading genre catalogue..."
+            );
+            return;
+        }
         if (g_selected_tab != 4 && (pressed & SCE_CTRL_L1) && g_catalog_page > 1) {
             --g_catalog_page;
             g_selected_card = 0;
             sf_search_clear_results();
             sf_start_tmdb_task(
-                g_selected_tab == 2 ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES,
+                g_active_genre_id != 0
+                    ? (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV_GENRE : SF_TASK_DISCOVER_MOVIE_GENRE)
+                    : (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES),
                 "Loading previous catalogue page..."
             );
             return;
@@ -695,7 +780,9 @@ void sf_home_update(const SceCtrlData *pad)
             g_selected_card = 0;
             sf_search_clear_results();
             sf_start_tmdb_task(
-                g_selected_tab == 2 ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES,
+                g_active_genre_id != 0
+                    ? (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV_GENRE : SF_TASK_DISCOVER_MOVIE_GENRE)
+                    : (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES),
                 "Loading next catalogue page..."
             );
             return;
@@ -842,12 +929,21 @@ static void sf_draw_home_placeholder(void)
 static void sf_draw_catalog_page(void)
 {
     char line[160];
+    char genre_line[96];
     size_t start = g_selected_card >= 6 ? g_selected_card - 5 : 0;
     const char *title = g_selected_tab == 1 ? "FILM / POPOLARI" :
         (g_selected_tab == 2 ? "SERIE TV / POPOLARI" : "PREFERITI");
 
     sf_text(34, 155, SF_COLOR_TEXT, 1.02f, title);
     sf_text(34, 181, SF_COLOR_WARNING, 0.62f, g_search_message);
+    if (g_selected_tab == 1 || g_selected_tab == 2) {
+        const char *genre_name = "TUTTI";
+        if (g_selected_genre > 0 && g_selected_genre <= g_genre_count) {
+            genre_name = g_genres[g_selected_genre - 1].name;
+        }
+        snprintf(genre_line, sizeof(genre_line), "GENERE: %s", genre_name);
+        sf_text(34, 204, SF_COLOR_MUTED, 0.58f, genre_line);
+    }
 
     if (g_search_count == 0) {
         sf_text(34, 235, SF_COLOR_MUTED, 0.74f,
@@ -1139,7 +1235,7 @@ void sf_home_draw(void)
     } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
                g_selected_tab == 4) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            "D-PAD SELEZIONA  X DETTAGLI  L1/R1 PAGINA  TRIANGOLO AGGIORNA  START ESCI");
+            "D-PAD SELEZIONA  X DETTAGLI  QUADRATO GENERE  L1/R1 PAGINA  TRIANGOLO AGGIORNA  START ESCI");
     } else {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             "D-PAD NAVIGA       START ESCI");
