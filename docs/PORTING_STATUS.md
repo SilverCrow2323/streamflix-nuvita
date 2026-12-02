@@ -188,3 +188,17 @@ The IPTV preset workflow now downloads and parses actual public M3U channel list
 - [ ] Validate each regional catalogue and playback on physical PS Vita hardware.
 
 This is the first provider-specific catalogue path connected to the Providers navigation. It follows the playlist-backed implementation in the bundled Reborn Pluto TV adapters. The playlist generator is third-party, not an official Pluto TV API. The provider remains EXPERIMENTAL and does not claim that its stream URLs can currently be played by NuVita.
+
+
+## Milestone 10 — Secure network-player foundation
+
+- [x] Compare Vita network-player implementations and document license/security constraints.
+- [x] Select an LGPL-only FFmpeg-vita route rather than importing GPL-3.0 player code or TLS-verification-disabled transport.
+- [x] Pin FFmpeg-vita source revision `3736b0c78da9553b2098dbb0ade0a2e0ddd1753f`.
+- [x] Add a reproducible VitaSDK cross-build script with network protocols disabled and only HLS/TS/MP4/Matroska demuxers plus H.264/AAC hardware decoders enabled.
+- [x] Add a separate CI workflow to compile and archive the LGPL-only FFmpeg-vita libraries.
+- [ ] Pass the first FFmpeg-vita CI build and verify the actual decoder config.
+- [ ] Integrate the libraries with NuVita's verified SceHttp custom I/O.
+- [ ] Implement HLS demux/decode/audio/presentation and physical-device validation.
+
+The FFmpeg build pipeline is groundwork only. It is not yet linked into the NuVita app and does not change the current local-file-only player.
