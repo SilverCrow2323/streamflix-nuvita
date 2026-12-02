@@ -26,7 +26,7 @@ A successful cross-build is necessary but not sufficient. Every item below must 
 - [x] Add a first local-file SceAvPlayer backend with memory callbacks, audio output, pause/seek API and Vita2D frame upload.
 - [ ] Cross-build and validate the SceAvPlayer backend on hardware with known-compatible MP4 H.264/AAC samples; do not treat code integration as proof of playback.
 - [ ] Secure HTTPS stream transport with peer certificate-chain and hostname validation.
-- [ ] HLS MPEG-TS live/VOD path and progressive MP4 path with explicit codec/container limits.
+- [ ] Secure progressive HTTP MP4 and HLS MPEG-TS live/VOD path with explicit codec/container limits.
 - [ ] Audio/video synchronization, buffering, pause, seek where supported, stop and recovery.
 - [ ] Subtitles and track selection where supported.
 - [ ] No DRM circumvention or access-control bypass.
