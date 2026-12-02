@@ -24,6 +24,7 @@
 static vita2d_pgf *g_font;
 static unsigned int g_selected_tab;
 static unsigned int g_selected_card;
+static unsigned int g_catalog_page;
 
 static const char *g_tabs[] = {
     "HOME", "FILM", "SERIE", "RICERCA", "PREFERITI", "PROVIDER"
@@ -102,6 +103,7 @@ void sf_home_init(void)
     g_font = vita2d_load_default_pgf();
     g_selected_tab = 0;
     g_selected_card = 0;
+    g_catalog_page = 1;
     g_search_query[0] = '\0';
     memset(g_search_results, 0, sizeof(g_search_results));
     memset(&g_detail_item, 0, sizeof(g_detail_item));
@@ -245,12 +247,12 @@ static int sf_search_worker(SceSize args, void *argp)
         break;
     case SF_TASK_DISCOVER_MOVIES:
         g_search_result = sf_tmdb_discover_movies(
-            1, g_search_results, SF_SEARCH_RESULT_MAX, &g_search_count
+            g_catalog_page, g_search_results, SF_SEARCH_RESULT_MAX, &g_search_count
         );
         break;
     case SF_TASK_DISCOVER_TV:
         g_search_result = sf_tmdb_discover_tv(
-            1, g_search_results, SF_SEARCH_RESULT_MAX, &g_search_count
+            g_catalog_page, g_search_results, SF_SEARCH_RESULT_MAX, &g_search_count
         );
         break;
     case SF_TASK_DETAILS_MOVIE:
@@ -447,6 +449,7 @@ static void sf_catalog_load_discover(int is_tv)
 {
     sf_search_clear_results();
     g_selected_card = 0;
+    g_catalog_page = 1;
     sf_start_tmdb_task(
         is_tv ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES,
         is_tv ? "Loading TV catalogue..." : "Loading movie catalogue..."
@@ -669,6 +672,20 @@ void sf_home_update(const SceCtrlData *pad)
         if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
             g_selected_tab++;
             sf_on_tab_changed();
+            return;
+        }
+        if (g_selected_tab != 4 && (pressed & SCE_CTRL_L1) && g_catalog_page > 1) {
+            --g_catalog_page;
+            sf_catalog_load_discover(g_selected_tab == 2);
+            return;
+        }
+        if (g_selected_tab != 4 && (pressed & SCE_CTRL_R1) && g_catalog_page < 500) {
+            ++g_catalog_page;
+            sf_search_clear_results();
+            sf_start_tmdb_task(
+                g_selected_tab == 2 ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES,
+                "Loading next catalogue page..."
+            );
             return;
         }
         if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) {
@@ -1110,7 +1127,7 @@ void sf_home_draw(void)
     } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
                g_selected_tab == 4) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            "D-PAD SELEZIONA  X DETTAGLI  TRIANGOLO AGGIORNA  O INDIETRO  START ESCI");
+            "D-PAD SELEZIONA  X DETTAGLI  L1/R1 PAGINA  TRIANGOLO AGGIORNA  START ESCI");
     } else {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             "D-PAD NAVIGA       START ESCI");
