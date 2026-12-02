@@ -21,6 +21,7 @@ if(SF_BUILD_TESTS)
         src/providers/provider_registry.c
         src/providers/tmdb_parser.c
         src/net/url_policy.c
+        src/playback/yuv.c
         third_party/vitaiptv/src/hls.c
         third_party/vitaiptv/src/tsdemux.c
         third_party/vitaiptv/src/vod.c
@@ -88,6 +89,7 @@ add_executable(${PROJECT_NAME}.elf
     src/providers/tmdb.c
     src/net/http.c
     src/net/url_policy.c
+    src/playback/yuv.c
 )
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE include)
