@@ -7,7 +7,7 @@ A successful cross-build is necessary but not sufficient. Every item below must 
 ## Application and catalogue
 
 - [x] English/Italian runtime language switch for primary navigation, control hints and common feedback (SELECT toggles language).
-- [ ] Persist language choice and finish translating/auditing every screen and error path.
+- [x] Persist the English/Italian choice and translate the current navigation, catalogue, provider, library, player and control screens; continue auditing new strings as features are added.
 
 - [x] Native VitaSDK application lifecycle and VPK packaging.
 - [x] TMDb HTTPS metadata transport with certificate and hostname verification in the native metadata client.
@@ -35,12 +35,13 @@ Aniwatch Vita is the local MP4 / SceAvPlayer lifecycle reference; its audited pu
 
 ## Packaging and presentation
 
-The user has confirmed that the current VPK runs correctly on their physical PS Vita. The bundled Outfit font is a new change and requires its own on-device readability check.
+The user has confirmed that an earlier VPK runs correctly on their physical PS Vita. The 0.2.0 development VPK has now passed the exact-revision CI build; its new player, font readability and playback behavior still require on-device checks.
 
 - [x] CI-generated VPK artifact.
 - [x] Bundle Outfit UI typeface and its OFL license.
 - [ ] Final icon0 and LiveArea assets.
-- [ ] Versioned release notes, checksums and installation/upgrade instructions.
+- [x] Versioned 0.2.0 development changelog and installation instructions.
+- [ ] Publish a signed-off stable release with final checksums and installation/upgrade instructions.
 - [ ] Third-party notices and license audit for every included component.
 - [ ] Privacy/security documentation and token setup walkthrough.
 - [ ] Reproducible clean build from documented dependencies.
@@ -49,7 +50,8 @@ The user has confirmed that the current VPK runs correctly on their physical PS 
 
 Required on at least one real Vita 1000 and one Vita 2000, with model/firmware recorded:
 
-- [x] Install and launch current VPK (user-confirmed on physical PS Vita).
+- [x] Install and launch an earlier VPK (user-confirmed on physical PS Vita).
+- [ ] Install and launch the 0.2.0 development VPK; confirm Outfit readability and language persistence.
 - [ ] Record model/firmware, exit/relaunch and repeat-startup behavior.
 - [ ] Controller navigation, all tabs, keyboard and screen readability.
 - [ ] Wi-Fi connectivity, certificate validation, TMDb token handling and API failures.
