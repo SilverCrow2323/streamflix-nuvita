@@ -130,6 +130,7 @@ if(SF_ENABLE_FFMPEG_HLS)
     target_sources(${PROJECT_NAME}.elf PRIVATE
         src/net/ffmpeg_http.c
         src/playback/ffmpeg_probe.c
+        src/playback/ffmpeg_player.c
     )
     target_include_directories(${PROJECT_NAME}.elf PRIVATE "${SF_FFMPEG_ROOT}/include")
     target_compile_definitions(${PROJECT_NAME}.elf PRIVATE SF_ENABLE_FFMPEG_HLS=1)
