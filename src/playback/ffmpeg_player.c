@@ -133,6 +133,7 @@ static int sf_ff_player_audio_output(
     AVFrame *frame,
     AVRational time_base,
     SwrContext *swr,
+    int sample_rate,
     int *port,
     int *port_frames)
 {
@@ -157,14 +158,14 @@ static int sf_ff_player_audio_output(
 
     if (*port < 0) {
         *port = sceAudioOutOpenPort(SCE_AUDIO_OUT_PORT_TYPE_BGM,
-            out_samples, 48000, SCE_AUDIO_OUT_MODE_STEREO);
+            out_samples, sample_rate, SCE_AUDIO_OUT_MODE_STEREO);
         if (*port < 0) {
             av_free(pcm);
             return *port;
         }
         *port_frames = out_samples;
     } else if (*port_frames != out_samples) {
-        result = sceAudioOutSetConfig(*port, out_samples, 48000,
+        result = sceAudioOutSetConfig(*port, out_samples, sample_rate,
             SCE_AUDIO_OUT_MODE_STEREO);
         if (result < 0) {
             av_free(pcm);
@@ -184,7 +185,7 @@ static int sf_ff_player_audio_output(
         if (g_ff_player.mutex >= 0)
             sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
         if (pts_us != UINT64_MAX)
-            g_ff_player.audio_clock_us = pts_us + (uint64_t)out_samples * 1000000u / 48000u;
+            g_ff_player.audio_clock_us = pts_us + (uint64_t)out_samples * 1000000u / (unsigned int)sample_rate;
         else
             g_ff_player.audio_clock_us += (uint64_t)out_samples * 1000000u / 48000u;
         g_ff_player.position_ms = g_ff_player.audio_clock_us / 1000u;
@@ -209,6 +210,7 @@ static int sf_ff_player_worker(SceSize args, void *argp)
     SfFfmpegHttpSession *http_session = NULL;
     int video_index = -1, audio_index = -1;
     int audio_port = -1, audio_port_frames = 0;
+    int audio_rate = 0;
     unsigned int i;
     int result = 0;
     int out_width = 0, out_height = 0;
@@ -287,7 +289,12 @@ static int sf_ff_player_worker(SceSize args, void *argp)
         audio_ctx->thread_count = 1;
         result = avcodec_open2(audio_ctx, audio_decoder, NULL);
         if (result < 0) goto cleanup;
-        result = swr_alloc_set_opts2(&swr, &out_layout, AV_SAMPLE_FMT_S16, 48000,
+        audio_rate = audio_ctx->sample_rate;
+        if (audio_rate != 32000 && audio_rate != 44100 && audio_rate != 48000) {
+            result = AVERROR(EINVAL);
+            goto cleanup;
+        }
+        result = swr_alloc_set_opts2(&swr, &out_layout, AV_SAMPLE_FMT_S16, audio_rate,
             &audio_ctx->ch_layout, audio_ctx->sample_fmt, audio_ctx->sample_rate,
             0, NULL);
         if (result < 0 || swr_init(swr) < 0) goto cleanup;
@@ -376,7 +383,7 @@ static int sf_ff_player_worker(SceSize args, void *argp)
             if (result >= 0) {
                 while ((result = avcodec_receive_frame(audio_ctx, frame)) >= 0) {
                     result = sf_ff_player_audio_output(frame,
-                        format->streams[audio_index]->time_base, swr,
+                        format->streams[audio_index]->time_base, swr, audio_rate,
                         &audio_port, &audio_port_frames);
                     av_frame_unref(frame);
                     if (result < 0) break;
