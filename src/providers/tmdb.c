@@ -8,6 +8,7 @@
 
 #include "streamflix/http.h"
 #include "streamflix/tmdb.h"
+#include "streamflix/i18n.h"
 
 #define SF_TMDB_TOKEN_PATH "ux0:data/streamflix-nuvita/tmdb.token"
 #define SF_TMDB_TOKEN_MAX 512
@@ -143,6 +144,11 @@ static SfProviderResult sf_tmdb_fetch_url(
     return result;
 }
 
+static const char *sf_tmdb_language(void)
+{
+    return sf_i18n_language() == SF_LANG_IT ? "it-IT" : "en-US";
+}
+
 static unsigned int sf_tmdb_page(unsigned int page)
 {
     if (page == 0) {
@@ -186,9 +192,10 @@ static SfProviderResult sf_tmdb_search(
     url_size = snprintf(
         url,
         sizeof(url),
-        "https://api.themoviedb.org/3/search/%s?query=%s&include_adult=false&language=it-IT&page=%u",
+        "https://api.themoviedb.org/3/search/%s?query=%s&include_adult=false&language=%s&page=%u",
         endpoint,
         encoded_query,
+        sf_tmdb_language(),
         sf_tmdb_page(page)
     );
     if (url_size < 0 || (size_t)url_size >= sizeof(url)) {
@@ -254,14 +261,14 @@ static SfProviderResult sf_tmdb_discover(
     if (genre_id > 0) {
         url_size = snprintf(
             url, sizeof(url),
-            "https://api.themoviedb.org/3/discover/%s?include_adult=false&language=it-IT&page=%u&sort_by=popularity.desc&with_genres=%d",
-            endpoint, sf_tmdb_page(page), genre_id
+            "https://api.themoviedb.org/3/discover/%s?include_adult=false&language=%s&page=%u&sort_by=popularity.desc&with_genres=%d",
+            endpoint, sf_tmdb_language(), sf_tmdb_page(page), genre_id
         );
     } else {
         url_size = snprintf(
             url, sizeof(url),
-            "https://api.themoviedb.org/3/discover/%s?include_adult=false&language=it-IT&page=%u&sort_by=popularity.desc",
-            endpoint, sf_tmdb_page(page)
+            "https://api.themoviedb.org/3/discover/%s?include_adult=false&language=%s&page=%u&sort_by=popularity.desc",
+            endpoint, sf_tmdb_language(), sf_tmdb_page(page)
         );
     }
     if (url_size < 0 || (size_t)url_size >= sizeof(url)) {
@@ -332,8 +339,8 @@ static SfProviderResult sf_tmdb_get_genres(
     }
     *written = 0;
     url_size = snprintf(url, sizeof(url),
-        "https://api.themoviedb.org/3/genre/%s/list?language=it-IT",
-        media_type);
+        "https://api.themoviedb.org/3/genre/%s/list?language=%s",
+        sf_tmdb_language(), media_type);
     if (url_size < 0 || (size_t)url_size >= sizeof(url)) {
         return SF_PROVIDER_ERR_CAPACITY;
     }
@@ -399,7 +406,7 @@ static SfProviderResult sf_tmdb_details(
     url_size = snprintf(
         url, sizeof(url),
         "https://api.themoviedb.org/3/%s/%s?language=it-IT",
-        endpoint, media_id
+        sf_tmdb_language(), endpoint, media_id
     );
     if (url_size < 0 || (size_t)url_size >= sizeof(url)) {
         return SF_PROVIDER_ERR_CAPACITY;
