@@ -23,8 +23,10 @@ int sf_yuv420sp_to_rgba8888(
     unsigned int y;
 
     if (src == NULL || dst == NULL || width == 0 || height == 0 ||
-        src_pitch < width || src_height < height ||
+        width > 0x3fffffffU ||
+        src_pitch < width + (width & 1U) || src_height < height ||
         dst_pitch < width * 4U ||
+        (size_t)src_pitch > (size_t)-1 / src_height ||
         (order != SF_YUV420SP_NV12 && order != SF_YUV420SP_NV21)) {
         return -1;
     }
