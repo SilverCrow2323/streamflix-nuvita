@@ -13,6 +13,7 @@ void sf_http_shutdown(void);
 
 /* Pure host-testable policy: only absolute HTTPS URLs with a valid authority. */
 int sf_http_url_is_allowed(const char *url);
+int sf_http_url_same_origin(const char *left, const char *right);
 
 /*
  * Performs a bounded HTTPS GET. auth_header may be NULL; when supplied it is
