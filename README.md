@@ -4,7 +4,7 @@
 
 Streamflix NuVita is a from-scratch PS Vita application intended to reproduce the browsing and playback experience of Streamflix Reborn as closely as the Vita hardware and available software stack allow.
 
-**Development status:** native VitaSDK VPK builds in CI. The app includes controller-driven TMDb movie/TV discovery, search, details, seasons/episodes, posters, favorites and paged discovery. Film and Series support Square-driven genre cycling and filtered discovery, in addition to page navigation. No video playback backend is integrated, and physical-console validation remains outstanding.
+**Development status:** native VitaSDK VPK builds in CI. The app includes controller-driven TMDb movie/TV discovery, search, details, seasons/episodes, posters, favorites and paged discovery. Film and Series support Square-driven genre cycling and filtered discovery, in addition to page navigation. The user has confirmed that the current VPK launches and works on a physical PS Vita. The bundled Inter font now replaces the default system font in the UI (with PGF fallback). No video playback backend is integrated yet.
 
 ## Project goals
 
@@ -29,6 +29,7 @@ See:
 - Upstream source audit: docs/UPSTREAM_AUDIT.md
 - Catalogue API and paging: docs/CATALOGUE_API.md
 - UI runtime decision: docs/UI_RUNTIME_DECISION.md
+- Typography and bundled font: docs/TYPOGRAPHY.md
 - Native architecture: docs/ARCHITECTURE.md
 - Playback research and licensing assessment: docs/PLAYBACK_RESEARCH.md
 - TMDb setup: docs/TMDB_SETUP.md
