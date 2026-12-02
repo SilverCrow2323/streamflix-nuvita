@@ -1550,13 +1550,13 @@ void sf_home_draw(void)
     sf_text(862, 46, SF_COLOR_ACCENT, 0.72f, sf_i18n_language_code());
 
     for (unsigned int i = 0; i < SF_TAB_COUNT; ++i) {
-        float x = 24.0f + (float)i * 130.0f;
+        float x = 14.0f + (float)i * 104.0f;
         unsigned int color = (i == g_selected_tab)
             ? SF_COLOR_ACCENT : SF_COLOR_MUTED;
 
-        sf_text(x, 105, color, 0.74f, sf_i18n_translate(g_tab_text[i]));
+        sf_text(x, 105, color, 0.58f, sf_i18n_translate(g_tab_text[i]));
         if (i == g_selected_tab) {
-            vita2d_draw_rectangle(x, 116, 88, 3, SF_COLOR_ACCENT);
+            vita2d_draw_rectangle(x, 116, 82, 3, SF_COLOR_ACCENT);
         }
     }
 
