@@ -757,6 +757,16 @@ void sf_home_update(const SceCtrlData *pad)
     }
 
     if (g_selected_tab == SF_IPTV_TAB) {
+        if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
+            --g_selected_tab;
+            sf_on_tab_changed();
+            return;
+        }
+        if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
+            ++g_selected_tab;
+            sf_on_tab_changed();
+            return;
+        }
         if (g_iptv_nav_mode == 1) {
             if (pressed & SCE_CTRL_CIRCLE) {
                 g_iptv_nav_mode = 0;
@@ -784,6 +794,16 @@ void sf_home_update(const SceCtrlData *pad)
     }
 
     if (g_selected_tab == SF_PROVIDER_TAB) {
+        if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
+            --g_selected_tab;
+            sf_on_tab_changed();
+            return;
+        }
+        if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
+            ++g_selected_tab;
+            sf_on_tab_changed();
+            return;
+        }
         if (g_provider_nav_mode == 2) {
             if (pressed & SCE_CTRL_CIRCLE) g_provider_nav_mode = 1;
             return;
