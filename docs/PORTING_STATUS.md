@@ -200,6 +200,7 @@ This is the first provider-specific catalogue path connected to the Providers na
 - [x] Add a bounded sequential HTTPS stream reader using the app's authenticated SceHttp/TLS setup, with optional validated request headers.
 - [x] Add FFmpeg custom AVIO callbacks for root playlists and nested HLS resources, with credential headers restricted to the original HTTPS origin.
 - [x] Add a codec compatibility probe for HLS sources (H.264/AAC only, bounded Vita video dimensions).
+- [x] Implement the first asynchronous HLS playback path and wire Cross/Back controls from IPTV and regional provider channel catalogues. It is not marked operational until the FFmpeg-enabled build and physical Vita playback tests pass.
 - [ ] Pass the first FFmpeg-vita CI build and verify the actual decoder config. The initial attempt exposed enum/function-pointer type mismatches in FFmpeg 6.0 under Vita GCC; a reproducible cast-only patch is now applied by `tools/patch-ffmpeg-vita.py`, and the rerun is pending.
 - [ ] Integrate the libraries with NuVita's verified SceHttp custom I/O.
 - [ ] Implement HLS demux/decode/audio/presentation and physical-device validation.
