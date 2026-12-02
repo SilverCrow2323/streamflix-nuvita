@@ -104,6 +104,12 @@ static char g_local_message[112];
 static unsigned int g_provider_nav_mode;
 static unsigned int g_provider_language;
 static unsigned int g_provider_selected;
+#define SF_IPTV_CHANNEL_VIEW_MAX 96
+static SfIptvChannel g_iptv_channels[SF_IPTV_CHANNEL_VIEW_MAX];
+static size_t g_iptv_channel_count;
+static unsigned int g_iptv_nav_mode;
+static unsigned int g_iptv_selected_preset;
+static char g_iptv_preset_id[48];
 static const char *g_provider_languages[] = { "it", "en", "und" };
 #define SF_PROVIDER_LANGUAGE_COUNT (sizeof(g_provider_languages) / sizeof(g_provider_languages[0]))
 
@@ -134,7 +140,7 @@ static size_t sf_current_list_count(void)
         return 1;
     }
     if (g_selected_tab == SF_IPTV_TAB) {
-        return sf_iptv_presets_count();
+        return g_iptv_nav_mode == 0 ? sf_iptv_presets_count() : g_iptv_channel_count;
     }
     if (g_selected_tab == 1 || g_selected_tab == 2 ||
         g_selected_tab == 4) {
@@ -158,6 +164,11 @@ void sf_home_init(void)
     g_provider_nav_mode = 0;
     g_provider_language = 0;
     g_provider_selected = 0;
+    g_iptv_nav_mode = 0;
+    g_iptv_selected_preset = 0;
+    g_iptv_preset_id[0] = 0;
+    g_iptv_channel_count = 0;
+    memset(g_iptv_channels, 0, sizeof(g_iptv_channels));
     g_catalog_page = 1;
     g_genre_count = 0;
     g_selected_genre = 0;
