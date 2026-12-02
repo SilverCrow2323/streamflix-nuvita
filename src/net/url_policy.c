@@ -1,4 +1,6 @@
+#include <ctype.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 static int sf_ascii_alnum(char value)
@@ -126,4 +128,48 @@ int sf_http_url_is_allowed(const char *url)
         return 0;
     }
     return 1;
+}
+
+static int sf_https_authority(const char *url, char *out, size_t capacity)
+{
+    const char *start;
+    const char *end;
+    const char *cursor;
+    size_t length;
+    int has_port = 0;
+    if (!sf_http_url_is_allowed(url) || out == NULL || capacity < 6u) return 0;
+    start = url + 8;
+    end = start;
+    while (*end != '\0' && *end != '/' && *end != '?' && *end != '#') ++end;
+    length = (size_t)(end - start);
+    if (length + 5u >= capacity) return 0;
+    for (cursor = start; cursor < end; ++cursor) {
+        if (*cursor == ':') {
+            if (*start == '[') {
+                const char *close = memchr(start, ']', length);
+                if (close != NULL && cursor > close) has_port = 1;
+            } else {
+                has_port = 1;
+            }
+        }
+    }
+    {
+        size_t i;
+        for (i = 0; i < length; ++i)
+            out[i] = (char)tolower((unsigned char)start[i]);
+        out[length] = '\0';
+    }
+    if (!has_port) {
+        if (snprintf(out + length, capacity - length, ":443") < 0) return 0;
+    }
+    return 1;
+}
+
+int sf_http_url_same_origin(const char *left, const char *right)
+{
+    char left_origin[320];
+    char right_origin[320];
+    if (!sf_https_authority(left, left_origin, sizeof(left_origin)) ||
+        !sf_https_authority(right, right_origin, sizeof(right_origin))) return 0;
+    return strcmp(left_origin, right_origin) == 0;
 }
