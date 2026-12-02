@@ -1199,7 +1199,7 @@ static void sf_draw_iptv_presets(void)
         size_t first = g_selected_card > 7 ? g_selected_card - 7 : 0;
         const SfIptvChannel *selected = g_selected_card < g_iptv_channel_count
             ? &g_iptv_channels[g_selected_card] : NULL;
-        sf_text(34, 158, SF_COLOR_TEXT, 1.02f, "IPTV CHANNEL CATALOGUE");
+        sf_text(34, 158, SF_COLOR_TEXT, 1.02f, sf_i18n_translate("IPTV CHANNEL CATALOGUE"));
         sf_text(34, 184, SF_COLOR_WARNING, 0.60f, g_search_message);
         for (size_t row = 0; row < 8 && first + row < g_iptv_channel_count; ++row) {
             size_t index = first + row;
@@ -1213,15 +1213,15 @@ static void sf_draw_iptv_presets(void)
         }
         vita2d_draw_rectangle(474, 206, 452, 258, SF_COLOR_PANEL);
         if (selected != NULL) {
-            sf_text(494, 244, SF_COLOR_ACCENT, 0.74f, "SELECTED CHANNEL");
+            sf_text(494, 244, SF_COLOR_ACCENT, 0.74f, sf_i18n_translate("SELECTED CHANNEL"));
             sf_text(494, 282, SF_COLOR_TEXT, 0.78f, selected->name);
             sf_text(494, 316, SF_COLOR_MUTED, 0.54f, selected->group);
             sf_text(494, 360, SF_COLOR_MUTED, 0.48f, selected->url);
             sf_text(494, 418, SF_COLOR_WARNING, 0.55f,
-                "Network player integration is not complete.");
+                sf_i18n_translate("Network player integration is not complete."));
         }
         sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
-            "UP/DOWN SELECT CHANNEL  O BACK TO PLAYLISTS");
+            sf_i18n_translate("UP/DOWN SELECT CHANNEL  O BACK TO PLAYLISTS"));
         return;
     }
 
