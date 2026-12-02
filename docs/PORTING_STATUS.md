@@ -93,3 +93,11 @@ The upstream audit and native interfaces are committed. The host regression harn
 - [x] Add a sentinel-guarded host regression for `sf_catalog_search` with capacity one and multiple possible matches.
 - [x] Verify adjacent bytes remain unchanged and a query at `SF_CATALOG_QUERY_MAX` is handled without an out-of-bounds write.
 - [ ] Keep provider transport, VPK packaging and physical Vita validation open; the host contract does not establish a working streaming client.
+
+
+## 2026-12-02 — controller read failure boundary
+
+- [x] Initialize the controller sample before reading it.
+- [x] Stop the update tick when VitaSDK reports a failed controller read instead of forwarding undefined input to the UI.
+- [x] Add a host-compiled regression harness with Vita controller stubs for failed and successful reads.
+- [ ] Verify input behavior, resume and controller mapping on physical PS Vita hardware; host stubs do not emulate the Vita input stack.
