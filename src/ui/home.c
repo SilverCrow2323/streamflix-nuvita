@@ -110,7 +110,7 @@ static size_t g_iptv_channel_count;
 static unsigned int g_iptv_nav_mode;
 static unsigned int g_iptv_selected_preset;
 static char g_iptv_preset_id[48];
-static const char *g_provider_languages[] = { "it", "en", "und" };
+static const char *g_provider_languages[] = { "it", "en", "es", "fr", "de", "und" };
 #define SF_PROVIDER_LANGUAGE_COUNT (sizeof(g_provider_languages) / sizeof(g_provider_languages[0]))
 
 static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
@@ -1137,7 +1137,7 @@ static void sf_draw_provider_directory(void)
                                     sf_i18n_translate("PROVIDER STATUS")));
 
     if (g_provider_nav_mode == 0) {
-        static const char *labels[] = { "Italiano", "English", "Unclassified" };
+        static const char *labels[] = { "Italiano", "English", "Español", "Français", "Deutsch", "Unclassified" };
         for (i = 0; i < SF_PROVIDER_LANGUAGE_COUNT; ++i) {
             size_t count = 0, j;
             char count_text[48];
