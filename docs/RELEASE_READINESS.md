@@ -30,7 +30,10 @@ VitaIPTV is the leading technical reference, but its current `src/curlio.c` conf
 
 ## Packaging and presentation
 
+The user has confirmed that the current VPK runs correctly on their physical PS Vita. The bundled Inter font is a new change and requires its own on-device readability check.
+
 - [x] CI-generated VPK artifact.
+- [x] Bundle Inter UI typeface and its OFL license.
 - [ ] Final icon0 and LiveArea assets.
 - [ ] Versioned release notes, checksums and installation/upgrade instructions.
 - [ ] Third-party notices and license audit for every included component.
@@ -41,7 +44,8 @@ VitaIPTV is the leading technical reference, but its current `src/curlio.c` conf
 
 Required on at least one real Vita 1000 and one Vita 2000, with model/firmware recorded:
 
-- [ ] Install, launch, exit and relaunch.
+- [x] Install and launch current VPK (user-confirmed on physical PS Vita).
+- [ ] Record model/firmware, exit/relaunch and repeat-startup behavior.
 - [ ] Controller navigation, all tabs, keyboard and screen readability.
 - [ ] Wi-Fi connectivity, certificate validation, TMDb token handling and API failures.
 - [ ] Poster download, cache limits, corrupt/missing artwork behavior.
