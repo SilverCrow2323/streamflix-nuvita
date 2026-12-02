@@ -87,6 +87,15 @@ int main(void)
         assert(strcmp(matches[0].id, "sentinel") == 0);
     }
 
+
+    {
+        /* These contain real control bytes, not the two-character escape spellings. */
+        assert(sf_catalog_search("pending\n", matches, 3u) == 0u);
+        assert(sf_catalog_search("pending\r", matches, 3u) == 0u);
+        assert(sf_catalog_search("pending\t", matches, 3u) == 0u);
+        assert(sf_catalog_search("pending\x7f", matches, 3u) == 0u);
+    }
+
     assert(sf_provider_registry_count() == 2u);
     assert(sf_provider_registry_validate() == 1);
     provider = sf_provider_registry_find("tmdb");
