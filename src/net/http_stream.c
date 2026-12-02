@@ -193,6 +193,10 @@ SfProviderResult sf_http_stream_open(
         stream->connection_id, SCE_HTTP_METHOD_GET, url, 0
     );
     if (stream->request_id < 0) goto network_error;
+    if (sf_stream_registry_add(stream) < 0) {
+        sf_http_stream_close(stream);
+        return SF_PROVIDER_ERR_CAPACITY;
+    }
     if (sceHttpSendRequest(stream->request_id, NULL, 0) < 0) goto network_error;
     if (sceHttpGetStatusCode(stream->request_id, &status) < 0) goto network_error;
     if (status == 401 || status == 403) {
@@ -208,10 +212,6 @@ SfProviderResult sf_http_stream_open(
         }
     }
     stream->content_length = length;
-    if (sf_stream_registry_add(stream) < 0) {
-        sf_http_stream_close(stream);
-        return SF_PROVIDER_ERR_CAPACITY;
-    }
     if (content_length != NULL) *content_length = length;
     *out_stream = stream;
     return SF_PROVIDER_OK;
