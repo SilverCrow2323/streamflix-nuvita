@@ -173,3 +173,18 @@ The IPTV preset workflow now downloads and parses actual public M3U channel list
 - [x] Add host-side assertions for selected upstream language declarations.
 - [ ] Audit every remaining provider instance; unverified entries intentionally remain unclassified.
 - [ ] Port provider catalogue adapters and connect them to the new navigation.
+
+
+## Milestone 9 — First provider-native live catalogues
+
+- [x] Reuse the audited Reborn Pluto TV regional M3U source mapping for IT, US, ES, FR, DE, MX and AR.
+- [x] Load each region's own playlist through the bounded verified-HTTPS M3U loader.
+- [x] Connect the regional Pluto entries to the Providers flow: language → Pluto region → live channel catalogue.
+- [x] Mark these entries EXPERIMENTAL rather than AVAILABLE because the native catalogue works but playback does not.
+- [x] Keep direct stream URLs and optional request headers in bounded channel records.
+- [ ] Implement a network playback backend for supported non-DRM HLS/MP4 streams.
+- [ ] Add catalogue paging beyond the first 96 channels.
+- [ ] Verify the third-party playlist source's availability and content rights before any public release.
+- [ ] Validate each regional catalogue and playback on physical PS Vita hardware.
+
+This is the first provider-specific catalogue path connected to the Providers navigation. It follows the playlist-backed implementation in the bundled Reborn Pluto TV adapters. The playlist generator is third-party, not an official Pluto TV API. The provider remains EXPERIMENTAL and does not claim that its stream URLs can currently be played by NuVita.
