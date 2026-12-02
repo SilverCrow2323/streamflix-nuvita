@@ -156,7 +156,7 @@ void sf_home_init(void)
     g_detail_mode = 0;
     g_search_task = SF_TASK_NONE;
     snprintf(g_search_message, sizeof(g_search_message),
-        "Enter a title, then press TRIANGLE to search.");
+        "%s", sf_i18n_get(SF_TXT_SEARCH_PROMPT));
 }
 
 static void sf_free_list_posters(void)
@@ -240,7 +240,7 @@ static void sf_search_backspace(void)
         g_search_query[length - 1] = '\0';
         sf_search_clear_results();
         snprintf(g_search_message, sizeof(g_search_message),
-            "Press TRIANGLE to search TMDb.");
+            "%s", sf_i18n_get(SF_TXT_SEARCH_READY));
     }
 }
 
@@ -592,7 +592,7 @@ static void sf_on_tab_changed(void)
     } else if (g_selected_tab == SF_SEARCH_TAB) {
         sf_search_clear_results();
         snprintf(g_search_message, sizeof(g_search_message),
-            "Enter a title, then press TRIANGLE to search.");
+            "%s", sf_i18n_get(SF_TXT_SEARCH_PROMPT));
     } else if (g_selected_tab == SF_LOCAL_TAB) {
         g_local_selected = 0;
         sf_local_library_scan();
@@ -1057,8 +1057,8 @@ static void sf_draw_catalog_page(void)
     char line[160];
     char genre_line[96];
     size_t start = g_selected_card >= 6 ? g_selected_card - 5 : 0;
-    const char *title = g_selected_tab == 1 ? "FILM / POPOLARI" :
-        (g_selected_tab == 2 ? "SERIE TV / POPOLARI" : sf_i18n_translate("Favorites"));
+    const char *title = g_selected_tab == 1 ? sf_i18n_translate("MOVIES / POPULAR") :
+        (g_selected_tab == 2 ? sf_i18n_translate("TV SERIES / POPULAR") : sf_i18n_translate("Favorites"));
 
     sf_text(34, 155, SF_COLOR_TEXT, 1.02f, title);
     sf_text(34, 181, SF_COLOR_WARNING, 0.62f, g_search_message);
@@ -1067,7 +1067,7 @@ static void sf_draw_catalog_page(void)
         if (g_selected_genre > 0 && g_selected_genre <= g_genre_count) {
             genre_name = g_genres[g_selected_genre - 1].name;
         }
-        snprintf(genre_line, sizeof(genre_line), "GENERE: %s", genre_name);
+        snprintf(genre_line, sizeof(genre_line), sf_i18n_translate("GENRE: %s"), genre_name);
         sf_text(34, 204, SF_COLOR_MUTED, 0.58f, genre_line);
     }
 
