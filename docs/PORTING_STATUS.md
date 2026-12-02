@@ -160,10 +160,10 @@ The language-first screen is a navigation milestone, not a finished provider run
 - [x] Load playlists on a worker thread and expose the parsed channel catalogue in the IPTV screen.
 - [x] Keep the selected channel URL visible for inspection.
 - [ ] Add robust pagination for playlists larger than the current 96-channel UI window.
-- [ ] Implement a network-capable playback backend; the existing SceAvPlayer integration is local-file only.
+- [x] Implement and cross-build the optional FFmpeg-vita HTTPS HLS playback backend; the standard SceAvPlayer path remains local-file only.
 - [ ] Validate playlist availability, stream rights and playback on physical Vita hardware.
 
-The IPTV preset workflow now downloads and parses actual public M3U channel listings rather than only showing preset URLs. Channel playback is deliberately not advertised yet: the current player accepts local paths, not network stream descriptors. Public playlist availability and rights vary by broadcaster and jurisdiction.
+The IPTV preset workflow now downloads and parses actual public M3U channel listings rather than only showing preset URLs. Channel playback is now connected to the optional FFmpeg HLS player for supported unencrypted H.264/AAC streams. CI compilation passed; physical-console playback and public playlist availability/rights still require verification.
 
 
 ## Milestone 8 — Verified provider language metadata (2026-12-02)
@@ -180,9 +180,9 @@ The IPTV preset workflow now downloads and parses actual public M3U channel list
 - [x] Reuse the audited Reborn Pluto TV regional M3U source mapping for IT, US, ES, FR, DE, MX and AR.
 - [x] Load each region's own playlist through the bounded verified-HTTPS M3U loader.
 - [x] Connect the regional Pluto entries to the Providers flow: language → Pluto region → live channel catalogue.
-- [x] Mark these entries EXPERIMENTAL rather than AVAILABLE because the native catalogue works but playback does not.
+- [x] Mark these entries EXPERIMENTAL rather than AVAILABLE because physical-console playback has not yet been validated.
 - [x] Keep direct stream URLs and optional request headers in bounded channel records.
-- [ ] Implement a network playback backend for supported non-DRM HLS/MP4 streams.
+- [x] Implement and compile the optional native HTTPS HLS playback backend for supported non-DRM H.264/AAC streams. Remote MP4 playback is not claimed.
 - [ ] Add catalogue paging beyond the first 256 channels.
 - [ ] Verify the third-party playlist source's availability and content rights before any public release.
 - [ ] Validate each regional catalogue and playback on physical PS Vita hardware.
@@ -200,9 +200,22 @@ This is the first provider-specific catalogue path connected to the Providers na
 - [x] Add a bounded sequential HTTPS stream reader using the app's authenticated SceHttp/TLS setup, with optional validated request headers.
 - [x] Add FFmpeg custom AVIO callbacks for root playlists and nested HLS resources, with credential headers restricted to the original HTTPS origin.
 - [x] Add a codec compatibility probe for HLS sources (H.264/AAC only, bounded Vita video dimensions).
-- [x] Implement the first asynchronous HLS playback path and wire Cross/Back controls from IPTV and regional provider channel catalogues. It is not marked operational until the FFmpeg-enabled build and physical Vita playback tests pass.
-- [ ] Pass the first FFmpeg-vita CI build and verify the actual decoder config. The initial attempt exposed enum/function-pointer type mismatches in FFmpeg 6.0 under Vita GCC; a reproducible cast-only patch is now applied by `tools/patch-ffmpeg-vita.py`, and the rerun is pending.
-- [ ] Integrate the libraries with NuVita's verified SceHttp custom I/O.
-- [ ] Implement HLS demux/decode/audio/presentation and physical-device validation.
+- [x] Implement the asynchronous HLS playback path and wire Cross/Back controls from IPTV and regional provider channel catalogues. The FFmpeg-enabled VitaSDK build passes; physical Vita playback tests remain pending.
+- [x] Pass the FFmpeg-vita CI build and verify the actual H.264/AAC decoder, HLS and MPEG-TS configuration (run 46995702465).
+- [x] Integrate the libraries with NuVita's verified SceHttp custom I/O and compile the FFmpeg-enabled NuVita VPK.
+- [x] Implement HLS demux/decode/audio/presentation in the asynchronous player and compile it for VitaSDK.
+- [ ] Validate actual HLS playback, audio/video synchronization, live refresh, cancellation and recovery on physical PS Vita hardware.
 
-The FFmpeg build pipeline is groundwork only. It is not yet linked into the NuVita app and does not change the current local-file-only player.
+The FFmpeg-enabled build now links the LGPL-only FFmpeg-vita libraries into NuVita and packages a separate VPK. It is a compiled implementation, not yet a hardware-verified release: physical-device playback and recovery tests remain open.
+
+
+## Milestone 11 — Readable UI and controller navigation (2026-12-03)
+
+- [x] Remove Search from the main tab row and expose it as a START-key overlay available from every section.
+- [x] Reserve L1/R1 exclusively for switching the seven main sections.
+- [x] Move catalogue pagination to L2/R2 and search media-type switching to L2.
+- [x] Add explicit search-overlay controls and English/Italian translations.
+- [x] Increase text weight with a one-pixel overprint and brighten muted UI text for stronger contrast.
+- [x] Rebuild the standard VitaSDK VPK and run host-side tests successfully (run 46995702475).
+- [x] Rebuild the FFmpeg-enabled VPK successfully (run 46995702465).
+- [ ] Confirm the updated font weight, layout and controller behavior on physical PS Vita hardware.
