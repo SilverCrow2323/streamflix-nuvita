@@ -120,7 +120,7 @@ static void sf_ff_player_publish_frame(
     if (pts_us != UINT64_MAX && !g_ff_player.has_audio) {
         if (g_ff_player.video_start_pts_us == UINT64_MAX) {
             g_ff_player.video_start_pts_us = pts_us;
-            g_ff_player.wall_start_us = sceKernelGetProcessTimeWide();
+            g_ff_player.wall_start_us = sceKernelGetSystemTimeWide();
         }
         g_ff_player.position_ms = pts_us / 1000u;
     }
@@ -482,7 +482,7 @@ void sf_ffmpeg_player_update(void)
     if (!g_ff_player.has_audio &&
         g_ff_player.frame_pts_us != UINT64_MAX &&
         g_ff_player.video_start_pts_us != UINT64_MAX &&
-        sceKernelGetProcessTimeWide() - g_ff_player.wall_start_us + 10000u <
+        sceKernelGetSystemTimeWide() - g_ff_player.wall_start_us + 10000u <
             g_ff_player.frame_pts_us - g_ff_player.video_start_pts_us) {
         sceKernelUnlockMutex(g_ff_player.mutex, 1);
         return;
