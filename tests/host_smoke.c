@@ -37,6 +37,11 @@ int main(void)
     assert(sf_catalog_search("   ", matches, 3u) == 0u);
     assert(sf_catalog_search("pending\\n", matches, 3u) == 0u);
     assert(sf_catalog_search("pending\\x7f", matches, 3u) == 0u);
+    assert(sf_catalog_search("caf\xc3\xa9", matches, 3u) == 0u);
+    {
+        const char invalid_utf8[] = { 'p', 'e', 'n', 'd', 'i', 'n', 'g', (char)0xff, '\0' };
+        assert(sf_catalog_search(invalid_utf8, matches, 3u) == 0u);
+    }
     assert(sf_catalog_search(NULL, matches, 3u) == 0u);
     assert(sf_catalog_search("provider", NULL, 3u) == 0u);
     assert(sf_catalog_search("provider", matches, 0u) == 0u);
