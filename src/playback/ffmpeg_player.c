@@ -71,8 +71,10 @@ static void sf_ff_player_set_state(SfFfmpegPlayerState state, int error)
 
 static uint64_t sf_ff_player_pts_us(int64_t pts, AVRational time_base)
 {
+    int64_t value;
     if (pts == AV_NOPTS_VALUE) return UINT64_MAX;
-    return (uint64_t)av_rescale_q(pts, time_base, AV_TIME_BASE_Q);
+    value = av_rescale_q(pts, time_base, AV_TIME_BASE_Q);
+    return value < 0 ? 0u : (uint64_t)value;
 }
 
 static void sf_ff_player_publish_frame(
