@@ -93,3 +93,10 @@ DRM circumvention and access-control bypasses are out of scope.
 ## Transport boundary (2026-12-02)
 
 The native HTTP adapter now accepts only absolute HTTPS URLs with a non-empty, syntactically bounded authority. It rejects user-info, whitespace/control characters, malformed DNS labels and invalid ports before creating a Vita HTTP request. TLS certificate, hostname, validity-date and known-CA checks remain enabled in the Vita transport. Host tests exercise the pure URL policy without claiming network or console validation.
+
+## Local video frame bridge (2026-12-02)
+
+The first reusable rendering primitive is now separated from VitaSDK and the UI:
+`src/playback/yuv.c` converts semiplanar 8-bit 4:2:0 frames (NV12 or NV21) into packed RGBA8888. It accepts explicit source pitch, aligned luma-plane height and destination pitch, so the AVPlayer adapter can handle padded frame buffers without assuming tightly packed rows. The conversion uses the BT.601 limited-range matrix and is covered by host regression tests for black/white/gray samples, both chroma byte orders and invalid buffer geometry.
+
+Aniwatch's inspected implementation uses a 16-byte aligned luma pitch and 16-row aligned luma height for its AVPlayer frame layout. Those are upstream implementation observations, not a guarantee for every Vita firmware/codec combination. The NuVita adapter must verify actual frame dimensions/stride on device before selecting those values. RGBA conversion is an initial compatibility bridge; performance profiling will determine whether a GXM YUV shader is needed to avoid CPU conversion at higher resolutions.
