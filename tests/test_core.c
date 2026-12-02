@@ -100,7 +100,7 @@ static int test_extractor_registry(void)
     filemoon = sf_extractor_registry_find("filemoon");
     CHECK(filemoon != NULL);
     CHECK(strcmp(filemoon->upstream_class, "FilemoonExtractor()") == 0);
-    nested = sf_extractor_registry_find("rabbitstream-megacloud");
+    nested = sf_extractor_registry_find("rabbitstream-extractor-megacloud");
     CHECK(nested != NULL);
     CHECK(sf_extractor_registry_get(sf_extractor_registry_count()) == NULL);
     CHECK(sf_extractor_registry_find(NULL) == NULL);
