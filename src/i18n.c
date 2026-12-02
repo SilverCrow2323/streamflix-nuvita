@@ -204,6 +204,7 @@ static const SfTranslationPair g_translations[] = {
     {"SELECTED EXTRACTOR", "ESTRATTORE SELEZIONATO"},
     {"Native resolver requires independent review and testing.", "Il resolver nativo richiede revisione e test indipendenti."},
     {"D-PAD UP/DOWN  SELECT EXTRACTOR  /  NATIVE PORTING IN DEVELOPMENT", "CROCETTA SU/GIU  SELEZIONA ESTRATTORE  /  PORTING NATIVO IN SVILUPPO"},
+    {"RESEARCH", "DA ANALIZZARE"}
 };
 
 const char *sf_i18n_translate(const char *text)
