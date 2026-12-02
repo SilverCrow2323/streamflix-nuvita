@@ -60,7 +60,8 @@ typedef enum {
     SF_TASK_DETAILS_TV,
     SF_TASK_TV_SEASONS,
     SF_TASK_TV_EPISODES,
-    SF_TASK_IPTV_PRESET
+    SF_TASK_IPTV_PRESET,
+    SF_TASK_PROVIDER_M3U
 } SfTmdbTask;
 
 static const char g_search_keys[4][10] = {
@@ -129,6 +130,7 @@ static size_t sf_current_list_count(void)
     }
     if (g_selected_tab == SF_PROVIDER_TAB) {
         if (g_provider_nav_mode == 0) return SF_PROVIDER_LANGUAGE_COUNT;
+        if (g_provider_nav_mode == 3) return g_iptv_channel_count;
         if (g_provider_nav_mode == 1) {
             size_t i, count = 0;
             for (i = 0; i < sf_provider_registry_count(); ++i) {
@@ -373,6 +375,7 @@ static int sf_search_worker(SceSize args, void *argp)
         );
         break;
     case SF_TASK_IPTV_PRESET:
+    case SF_TASK_PROVIDER_M3U:
         g_search_result = sf_iptv_load_preset(
             g_iptv_preset_id, g_iptv_channels,
             SF_IPTV_CHANNEL_VIEW_MAX, &g_iptv_channel_count
@@ -470,6 +473,22 @@ static void sf_search_poll(void)
             snprintf(g_search_message, sizeof(g_search_message),
                 sf_i18n_translate("%u episodes loaded."), (unsigned int)g_episode_count);
         } else {
+            snprintf(g_search_message, sizeof(g_search_message), "%s",
+                sf_search_error_text(g_search_result));
+        }
+        return;
+    }
+
+    if (completed_task == SF_TASK_PROVIDER_M3U) {
+        if (g_search_result == SF_PROVIDER_OK ||
+            (g_search_result == SF_PROVIDER_ERR_CAPACITY && g_iptv_channel_count > 0)) {
+            g_provider_nav_mode = 3;
+            g_selected_card = 0;
+            snprintf(g_search_message, sizeof(g_search_message),
+                sf_i18n_translate("%u channels loaded from provider playlist."),
+                (unsigned int)g_iptv_channel_count);
+        } else {
+            g_iptv_channel_count = 0;
             snprintf(g_search_message, sizeof(g_search_message), "%s",
                 sf_search_error_text(g_search_result));
         }
