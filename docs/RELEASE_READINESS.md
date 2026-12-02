@@ -23,7 +23,8 @@ A successful cross-build is necessary but not sufficient. Every item below must 
 ## Playback
 
 - [ ] Integrate a backend behind `include/streamflix/playback.h`.
-- [ ] Implement local MP4 playback first using SceAvPlayer, validated memory callbacks, audio output and orderly teardown.
+- [x] Add a first local-file SceAvPlayer backend with memory callbacks, audio output, pause/seek API and Vita2D frame upload.
+- [ ] Cross-build and validate the SceAvPlayer backend on hardware with known-compatible MP4 H.264/AAC samples; do not treat code integration as proof of playback.
 - [ ] Secure HTTPS stream transport with peer certificate-chain and hostname validation.
 - [ ] HLS MPEG-TS live/VOD path and progressive MP4 path with explicit codec/container limits.
 - [ ] Audio/video synchronization, buffering, pause, seek where supported, stop and recovery.
