@@ -22,6 +22,8 @@ The code is MIT-licensed. Any copied or adapted portions must retain its copyrig
 
 The player is not a drop-in static library: its current CMake builds a complete application, and the player depends on many app modules. The reusable TS/HLS/VOD code must be isolated behind NuVita's playback interface, with its dependencies and threading reviewed before inclusion.
 
+**Re-check against upstream 1.2 source (2026-12-02):** the current `src/curlio.c` still calls `mbedtls_ssl_conf_authmode(&c->conf, MBEDTLS_SSL_VERIFY_NONE)`. It sets the hostname for SNI, but does not load a CA chain or authenticate the peer. The file header explicitly says certificates are not checked. Therefore HTTPS in this upstream implementation is encrypted but vulnerable to active man-in-the-middle attacks. This confirms the security blocker in the actual source, not merely an old note. Its redirect resolver (`hls_resolve`) also needs a separate same-origin/credential-forwarding audit before reuse.
+
 ### VitaMediaDeck — GPL-3.0
 
 Repository: https://github.com/spyro-98/VitaMediaDeck
