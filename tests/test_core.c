@@ -3,6 +3,7 @@
 
 #include "streamflix/catalog.h"
 #include "streamflix/provider_registry.h"
+#include "streamflix/iptv_presets.h"
 #include "streamflix/tmdb.h"
 #include "streamflix/http.h"
 #include "playback/yuv.h"
@@ -56,6 +57,29 @@ static int test_provider_registry(void)
     CHECK(sf_provider_registry_find(NULL) == NULL);
     CHECK(sf_provider_registry_find("") == NULL);
     CHECK(sf_provider_registry_get(sf_provider_registry_count()) == NULL);
+    return 0;
+}
+
+static int test_iptv_presets(void)
+{
+    const SfIptvPreset *italy;
+    const SfIptvPreset *sports;
+
+    CHECK(sf_iptv_presets_count() >= 15);
+    CHECK(sf_iptv_presets_get(0) != NULL);
+    CHECK(sf_iptv_presets_get(sf_iptv_presets_count()) == NULL);
+    italy = sf_iptv_presets_find("italy");
+    sports = sf_iptv_presets_find("sports");
+    CHECK(italy != NULL);
+    CHECK(italy->group == SF_IPTV_GROUP_COUNTRY);
+    CHECK(strcmp(italy->playlist_url,
+        "https://iptv-org.github.io/iptv/countries/it.m3u") == 0);
+    CHECK(sports != NULL);
+    CHECK(sports->group == SF_IPTV_GROUP_CATEGORY);
+    CHECK(strncmp(sports->playlist_url, "https://", 8) == 0);
+    CHECK(sf_iptv_presets_find("missing") == NULL);
+    CHECK(sf_iptv_presets_find(NULL) == NULL);
+    CHECK(sf_iptv_presets_find("") == NULL);
     return 0;
 }
 
@@ -417,6 +441,7 @@ int main(void)
         test_https_url_policy() != 0 ||
         test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
+        test_iptv_presets() != 0 ||
         test_tmdb_movie_parser() != 0 ||
         test_tmdb_search_capacity_ignores_invalid_rows() != 0 ||
         test_tmdb_genre_parser() != 0 ||
