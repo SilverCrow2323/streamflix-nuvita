@@ -138,6 +138,7 @@ if(SF_ENABLE_FFMPEG_HLS)
         sf_ffmpeg_avutil
         SceVideodec_stub
         SceAudiodec_stub
+        SceCodecEngine_stub
     )
 endif()
 
