@@ -50,8 +50,10 @@ Last updated: 2026-12-02
 - [x] Add a fixed four-slot poster cache and JPEG rendering for visible list/detail entries.
 - [x] Add local favorites with a 64-item limit, JSON persistence and add/remove controls.
 - [x] Add TV season and episode parsing, API calls and controller navigation.
-- [ ] Add genre/category rows and genre filtering.
+- [x] Add bounded parsing and localized retrieval of TMDb movie/TV genre lists.
+- [x] Add genre-filtered TMDb movie/TV discovery API.
 - [x] Add controller-driven page navigation for movie and TV discovery (pages 1–500; empty pages are reported by TMDb).
+- [ ] Add genre/category selection and filtering controls to the Vita UI.
 - [ ] Validate HTTPS and API requests on physical PS Vita hardware.
 
 ## Milestone 4 — playback
@@ -82,7 +84,7 @@ Last updated: 2026-12-02
 - No physical PS Vita installation, launch, HTTPS request or playback test has been performed.
 - TMDb search is connected to the UI, but live API behavior still requires a physical-console test.
 - Pluto TV Italia remains research-only; no live provider is active.
-- No video player or stream resolver is implemented yet. Genre/category browsing remains open. Movie/TV discovery now supports controller-driven page navigation; the current UI does not yet expose TMDb's total-page count. Poster caching is limited to four replaceable slots.
+- No video player or stream resolver is implemented yet. Genre list retrieval and filtered discovery APIs are implemented; visible genre/category selection remains open. Movie/TV discovery now supports controller-driven page navigation; the current UI does not yet expose TMDb's total-page count. Poster caching is limited to four replaceable slots.
 
 
 ## 2026-12-02 — HTTPS transport preflight
