@@ -101,3 +101,10 @@ The upstream audit and native interfaces are committed. The host regression harn
 - [x] Stop the update tick when VitaSDK reports a failed controller read instead of forwarding undefined input to the UI.
 - [x] Add a host-compiled regression harness with Vita controller stubs for failed and successful reads.
 - [ ] Verify input behavior, resume and controller mapping on physical PS Vita hardware; host stubs do not emulate the Vita input stack.
+
+
+## 2026-12-02 — catalogue query control-byte regression
+
+- [x] Exercise actual newline, carriage-return, tab and DEL bytes in search queries; escaped backslash spellings do not test the control-byte rejection branch.
+- [x] Keep the assertions in the host catalogue harness so they run with the existing C regression job.
+- [ ] Verify the same behavior through the on-device search UI; host C tests do not establish controller or rendering behavior.
