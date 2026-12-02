@@ -15,7 +15,8 @@
 - Added audited Italian, English, Spanish, French and German language groups; unknown provider languages remain unclassified.
 - Added bounded M3U parsing and verified-HTTPS remote IPTV preset loading, including channel metadata and up to 256 visible entries per playlist.
 - Connected seven regional Pluto TV playlist catalogues (IT/US/ES/FR/DE/MX/AR) to the Providers flow as EXPERIMENTAL adapters. These are third-party playlist mappings; stream playback is not yet available.
-- Added a bounded SceHttp sequential stream reader and optional FFmpeg custom AVIO/HLS compatibility probe foundation. The FFmpeg backend is not yet integrated as a working player.
+- Added a bounded SceHttp sequential stream reader, origin-safe FFmpeg custom AVIO and HLS codec probe.
+- Added an initial asynchronous HLS player using FFmpeg-vita H.264/AAC hardware decoder paths, SceAudioOut and Vita2D presentation; channel selection can launch it in FFmpeg-enabled builds. Its FFmpeg-enabled build and physical playback are still unverified, so it remains experimental.
 
 ### Validation
 - Host core and localization tests pass in the recorded successful build.
