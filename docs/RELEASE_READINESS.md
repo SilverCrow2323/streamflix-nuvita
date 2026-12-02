@@ -12,7 +12,7 @@ A successful cross-build is necessary but not sufficient. Every item below must 
 - [x] Favorites persistence and bounded poster cache.
 - [x] Host parser/core regression tests.
 - [x] Discovery pagination and TMDb genre-list/filtered-discovery API.
-- [ ] Genre/category selection in the Vita UI.
+- [x] Square-driven genre cycling and filtered movie/TV catalogue views.
 - [ ] People/cast/crew views and full catalogue navigation.
 - [ ] Total-page-aware pagination, retries, loading/empty/error states.
 - [ ] Viewing history and resume persistence.
