@@ -35,6 +35,26 @@ static int sf_text_fits(const char *value, size_t max_length, int allow_empty)
     return 0;
 }
 
+static int sf_query_valid(const char *query)
+{
+    size_t index;
+    int has_visible_character = 0;
+
+    if (!sf_query_valid(query)) {
+        return 0;
+    }
+    for (index = 0u; query[index] != '\0'; ++index) {
+        const unsigned char character = (unsigned char)query[index];
+        if (character < 0x20u || character == 0x7fu) {
+            return 0;
+        }
+        if (character != (unsigned char)' ') {
+            has_visible_character = 1;
+        }
+    }
+    return has_visible_character;
+}
+
 static unsigned char sf_ascii_lower(unsigned char value)
 {
     if (value >= (unsigned char)'A' && value <= (unsigned char)'Z') {
