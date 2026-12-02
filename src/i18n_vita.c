@@ -13,12 +13,12 @@ SfLanguage sf_i18n_load(void)
 
     file = sceIoOpen(SF_LANGUAGE_PATH, SCE_O_RDONLY, 0);
     if (file < 0) {
-        return SF_LANG_EN;
+        return SF_LANG_IT;
     }
     bytes = sceIoRead(file, &value, 1);
     sceIoClose(file);
 
-    return bytes == 1 && value == 'I' ? SF_LANG_IT : SF_LANG_EN;
+    return bytes == 1 && value == 'E' ? SF_LANG_EN : SF_LANG_IT;
 }
 
 int sf_i18n_save(void)
