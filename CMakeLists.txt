@@ -97,6 +97,7 @@ add_executable(${PROJECT_NAME}.elf
     src/net/url_policy.c
     src/playback/yuv.c
     src/i18n.c
+    src/i18n_vita.c
     src/playback/vita_player.c
 )
 
