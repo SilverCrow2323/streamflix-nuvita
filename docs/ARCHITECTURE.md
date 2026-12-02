@@ -53,7 +53,7 @@ The native transport:
 - Caps response bodies at 128 KiB.
 - Returns explicit unauthorized, network, parse and capacity errors.
 
-The favorites module stores up to 64 normalized media records in a local JSON file, writes through a temporary file with backup/rollback behavior, and restores the list at startup. The JSON parser maps movie and TV search/discover payloads and individual detail responses into bounded SfMediaItem records. Film and Series tabs use discover endpoints for popularity-sorted lists; the Search tab uses the search endpoints; selecting a list item fetches its detail record. A fixed four-slot poster cache stores three list thumbnails and one detail poster, preventing unbounded image accumulation. The current detail view does not yet include genres or TV seasons/episodes. See TMDB_SETUP.md.
+The favorites module stores up to 64 normalized media records in a local JSON file, writes through a temporary file with backup/rollback behavior, and restores the list at startup. The JSON parser maps movie and TV search/discover payloads and individual detail responses into bounded SfMediaItem records. Film and Series tabs use discover endpoints for popularity-sorted lists; the Search tab uses the search endpoints; selecting a list item fetches its detail record. A fixed four-slot poster cache stores three list thumbnails and one detail poster, preventing unbounded image accumulation. The TV detail flow now retrieves seasons and season episode lists through the TMDb TV detail and season endpoints. Episodes are metadata-only and are not yet connected to stream resolution or playback. Genre filters and category rows remain unimplemented. See TMDB_SETUP.md.
 
 ## Playback boundary
 
