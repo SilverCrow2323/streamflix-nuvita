@@ -104,15 +104,14 @@ static SfProviderResult sf_tmdb_parse_search(
         if (!json_is_integer(id_value) || !json_is_string(title_value)) {
             continue;
         }
+        media_id = json_integer_value(id_value);
+        if (media_id <= 0) {
+            continue;
+        }
         if (count >= capacity) {
             *written = count;
             json_decref(root);
             return SF_PROVIDER_ERR_CAPACITY;
-        }
-
-        media_id = json_integer_value(id_value);
-        if (media_id <= 0) {
-            continue;
         }
 
         title = json_string_value(title_value);
