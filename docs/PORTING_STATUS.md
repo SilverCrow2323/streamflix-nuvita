@@ -133,3 +133,19 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 - [x] Add a host-testable HTTPS URL policy and enforce it before any Vita networking request is created.
 - [x] Cover HTTP downgrade, missing host, user-info, whitespace, malformed DNS labels, invalid ports and valid IPv6 authority forms.
 - [ ] Verify actual SceHttp/SceSsl behavior, CA store and Wi-Fi requests on a physical PS Vita; host URL tests do not establish device TLS readiness.
+
+
+## Milestone 6 — Reborn-style provider navigation (2026-12-02)
+
+- [x] Remove the standalone Extractors top-level tab; extractor inventory remains an internal development resource.
+- [x] Replace the flat provider inventory screen with language → provider → provider status navigation.
+- [x] Filter provider instances by their declared language and preserve separate language variants.
+- [x] Add English/Italian labels and controller navigation for the new provider flow.
+- [x] Explicitly distinguish inventoried providers from implemented Vita adapters; do not substitute TMDb results for provider catalogues.
+- [ ] Replace provisional/unknown upstream language tags with verified values from each provider implementation.
+- [ ] Add the native provider runtime (HTTP/session, parser, provider home/catalogue/search/details/episodes/server operations).
+- [ ] Port and validate at least one complete provider end-to-end before enabling catalogue navigation.
+- [ ] Add internal extractor resolution from provider server candidates to normalized stream descriptors.
+- [ ] Connect only supported, authorized, non-DRM stream formats to a network-capable Vita player backend.
+
+The language-first screen is a navigation milestone, not a finished provider runtime. The current provider descriptors still have no native catalogue adapters; selecting one reports this state instead of showing invented content. A release must not be called feature-complete until the remaining adapter, extractor, network-player and physical-device gates above pass.
