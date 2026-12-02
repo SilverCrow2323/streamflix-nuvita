@@ -1647,8 +1647,8 @@ static void sf_draw_search(void)
 
     sf_text(34, 155, SF_COLOR_TEXT, 1.02f, sf_i18n_translate("TMDb search"));
     sf_text(34, 181, SF_COLOR_MUTED, 0.62f,
-        g_search_tv ? sf_i18n_translate("TV SERIES  /  L1 CHANGE MODE") :
-                      sf_i18n_translate("MOVIES  /  L1 CHANGE MODE"));
+        g_search_tv ? sf_i18n_translate("TV SERIES  /  L2 CHANGE MODE") :
+                      sf_i18n_translate("MOVIES  /  L2 CHANGE MODE"));
 
     vita2d_draw_rectangle(34, 195, 892, 38, SF_COLOR_PANEL);
     sf_text(48, 221, SF_COLOR_TEXT, 0.78f,
