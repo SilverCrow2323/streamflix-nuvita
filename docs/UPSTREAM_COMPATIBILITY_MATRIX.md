@@ -91,7 +91,7 @@ instances (for example StreamingCommunity and Vavoo) remain separate configurati
 
 ### Verified language declarations
 
-NuVita currently exposes Italian, English, Spanish, French, German and unclassified
+NuVita currently exposes Italian, English, Spanish, French, German, Polish and unclassified
 language groups. The following assignments were checked against the bundled Kotlin
 provider implementations: Fanpelis (es), Serien Stream (de), Anime World (it),
 Wiflix (fr), Cuevana EU (es), CB01 (it), IPTV-Org (en), and Pluto TV regional
