@@ -105,7 +105,7 @@ static char g_local_message[112];
 static unsigned int g_provider_nav_mode;
 static unsigned int g_provider_language;
 static unsigned int g_provider_selected;
-#define SF_IPTV_CHANNEL_VIEW_MAX 96
+#define SF_IPTV_CHANNEL_VIEW_MAX SF_IPTV_CHANNELS_MAX
 static SfIptvChannel g_iptv_channels[SF_IPTV_CHANNEL_VIEW_MAX];
 static size_t g_iptv_channel_count;
 static unsigned int g_iptv_nav_mode;
