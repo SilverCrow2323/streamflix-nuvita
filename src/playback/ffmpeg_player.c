@@ -38,6 +38,8 @@ typedef struct {
     uint64_t position_ms;
     uint64_t duration_ms;
     uint64_t audio_clock_us;
+    uint64_t video_start_pts_us;
+    uint64_t wall_start_us;
     int has_audio;
     int is_live;
     unsigned int frame_width;
@@ -114,8 +116,13 @@ static void sf_ff_player_publish_frame(
     g_ff_player.frame_height = out_height;
     g_ff_player.frame_pts_us = pts_us;
     g_ff_player.frame_ready = 1;
-    if (pts_us != UINT64_MAX && !g_ff_player.has_audio)
+    if (pts_us != UINT64_MAX && !g_ff_player.has_audio) {
+        if (g_ff_player.video_start_pts_us == UINT64_MAX) {
+            g_ff_player.video_start_pts_us = pts_us;
+            g_ff_player.wall_start_us = sceKernelGetProcessTimeWide();
+        }
         g_ff_player.position_ms = pts_us / 1000u;
+    }
     if (g_ff_player.mutex >= 0)
         sceKernelUnlockMutex(g_ff_player.mutex, 1);
     av_free(rgba);
@@ -426,6 +433,8 @@ int sf_ffmpeg_player_open(const char *url,
     g_ff_player.position_ms = 0;
     g_ff_player.duration_ms = 0;
     g_ff_player.audio_clock_us = 0;
+    g_ff_player.video_start_pts_us = UINT64_MAX;
+    g_ff_player.wall_start_us = 0;
     g_ff_player.has_audio = 0;
     g_ff_player.is_live = 0;
     g_ff_player.frame_ready = 0;
@@ -454,6 +463,20 @@ void sf_ffmpeg_player_update(void)
     if (g_ff_player.mutex < 0) return;
     sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
     if (!g_ff_player.frame_ready) {
+        sceKernelUnlockMutex(g_ff_player.mutex, 1);
+        return;
+    }
+    if (g_ff_player.has_audio &&
+        g_ff_player.frame_pts_us != UINT64_MAX &&
+        g_ff_player.frame_pts_us > g_ff_player.audio_clock_us + 80000u) {
+        sceKernelUnlockMutex(g_ff_player.mutex, 1);
+        return;
+    }
+    if (!g_ff_player.has_audio &&
+        g_ff_player.frame_pts_us != UINT64_MAX &&
+        g_ff_player.video_start_pts_us != UINT64_MAX &&
+        sceKernelGetProcessTimeWide() - g_ff_player.wall_start_us + 50000u <
+            g_ff_player.frame_pts_us - g_ff_player.video_start_pts_us) {
         sceKernelUnlockMutex(g_ff_player.mutex, 1);
         return;
     }
