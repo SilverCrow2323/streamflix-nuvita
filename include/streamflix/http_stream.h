@@ -29,5 +29,6 @@ SfProviderResult sf_http_stream_open(
 /* Returns bytes read, 0 at EOF, or a negative value on failure. */
 int sf_http_stream_read(SfHttpStream *stream, void *buffer, size_t capacity);
 void sf_http_stream_close(SfHttpStream *stream);
+void sf_http_stream_abort_all(void);
 
 #endif
