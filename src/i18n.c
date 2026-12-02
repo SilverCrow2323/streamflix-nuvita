@@ -139,7 +139,21 @@ static const SfTranslationPair g_translations[] = {
     {"MOVIES  /  L1 CHANGE MODE", "FILM  /  L1 CAMBIA MODALITA'"},
     {"Type a title...", "Scrivi un titolo..."},
     {"SPACE", "SPAZIO"},
-    {"NUVITA  /  HOME", "NUVITA  /  HOME"}
+    {"NUVITA  /  HOME", "NUVITA  /  HOME"},
+    {"MOVIES", "FILM"},
+    {"SERIES", "SERIE"},
+    {"PROVIDERS", "PROVIDER"},
+    {"LIBRARY", "RACCOLTA"},
+    {"LOCAL MP4 LIBRARY", "RACCOLTA MP4 LOCALE"},
+    {"No local MP4 files found.", "Nessun file MP4 locale trovato."},
+    {"Place compatible MP4 files in ux0:video/ or ux0:data/streamflix-nuvita/videos/.", "Inserisci MP4 compatibili in ux0:video/ oppure ux0:data/streamflix-nuvita/videos/."},
+    {"D-PAD SELECT  X PLAY  TRIANGLE RESCAN", "CROCETTA SELEZIONA  X RIPRODUCI  TRIANGOLO SCANSIONA"},
+    {"X PAUSE/RESUME  LEFT/RIGHT SEEK  UP/DOWN VOLUME  O STOP", "X PAUSA/RIPRENDI  SINISTRA/DESTRA CERCA  SU/GIU VOLUME  O FERMA"},
+    {"OPENING VIDEO...", "APERTURA VIDEO..."},
+    {"PLAYBACK FINISHED", "RIPRODUZIONE TERMINATA"},
+    {"PLAYBACK ERROR - CHECK MP4 H.264 + AAC", "ERRORE RIPRODUZIONE - VERIFICA MP4 H.264 + AAC"},
+    {"VIDEO", "VIDEO"},
+    {"SCAN AGAIN", "NUOVA SCANSIONE"}
 };
 
 const char *sf_i18n_translate(const char *text)
