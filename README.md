@@ -31,6 +31,7 @@ See:
 - IPTV public playlist presets: docs/IPTV_PRESETS.md
 - Complete Streamflix Reborn provider/extractor inventory: docs/UPSTREAM_COMPATIBILITY_MATRIX.md
 - Upstream source audit: docs/UPSTREAM_AUDIT.md
+- Streamflix Reborn runtime behavior and Vita port specification: docs/REBORN_RUNTIME_SPEC.md
 - Catalogue API and paging: docs/CATALOGUE_API.md
 - UI runtime decision: docs/UI_RUNTIME_DECISION.md
 - Aniwatch Vita source audit: docs/ANIWATCH_AUDIT.md
