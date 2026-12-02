@@ -8,7 +8,7 @@ Streamflix NuVita è un'applicazione PS Vita sviluppata da zero in C/VitaSDK, co
 
 ## Stato del progetto
 
-L'app include ricerca e cataloghi TMDb per film e serie, dettagli, stagioni/episodi, locandine, preferiti e paginazione. I filtri per genere sono accessibili con QUADRATO. La sezione Provider propone la scelta della lingua (italiano, inglese, spagnolo, francese, tedesco e fonti non classificate) e poi il provider; gli adapter di catalogo sono ancora da portare.
+L'app include ricerca e cataloghi TMDb per film e serie, dettagli, stagioni/episodi, locandine, preferiti e paginazione. I filtri per genere sono accessibili con QUADRATO. La ricerca è separata dai tab: START apre o chiude una schermata dedicata da qualsiasi sezione. La sezione Provider propone la scelta della lingua (italiano, inglese, spagnolo, francese, tedesco e fonti non classificate) e poi il provider; gli adapter di catalogo sono ancora da portare.
 
 L'interfaccia supporta **italiano e inglese** (italiano al primo avvio): premi SELECT per cambiare lingua. La scelta viene salvata in `ux0:data/streamflix-nuvita/language.cfg` e determina anche la lingua dei metadati TMDb.
 
@@ -19,7 +19,20 @@ L'interfaccia supporta **italiano e inglese** (italiano al primo avvio): premi S
 
 La scansione include le sottocartelle. Il primo backend locale basato su SceAvPlayer e i controlli di riproduzione sono collegati all'interfaccia. La riproduzione deve ancora superare una nuova build VitaSDK e le prove su console reale: non è ancora dichiarata funzionante.
 
-Una versione VPK precedente è stata installata e avviata correttamente su una PS Vita fisica. Il font Outfit è incluso nel pacchetto, con fallback PGF. La sezione IPTV scarica le playlist pubbliche iptv-org tramite HTTPS verificato, ne analizza canali, gruppi, loghi, URL e header opzionali e mostra fino a 256 canali per playlist. La riproduzione di rete non è ancora integrata: SceAvPlayer al momento riceve file locali. Le varianti regionali Pluto TV (IT/US/ES/FR/DE/MX/AR) caricano ora i rispettivi cataloghi M3U di terze parti nella sezione Provider e sono marcate SPERIMENTALI. La riproduzione dei flussi non è ancora disponibile finché non sarà integrato un backend di rete.
+Una versione VPK precedente è stata installata e avviata correttamente su una PS Vita fisica. Il font Outfit è incluso nel pacchetto, con fallback PGF. La ricerca TMDb è accessibile con START in una schermata dedicata, senza occupare un tab. L1/R1 sono riservati esclusivamente al cambio delle sette sezioni; L2/R2 cambiano pagina nei cataloghi Film/Serie. La sezione IPTV scarica le playlist pubbliche iptv-org tramite HTTPS verificato, ne analizza canali, gruppi, loghi, URL e header opzionali e mostra fino a 256 canali per playlist. La riproduzione di rete non è ancora integrata: SceAvPlayer al momento riceve file locali. Le varianti regionali Pluto TV (IT/US/ES/FR/DE/MX/AR) caricano ora i rispettivi cataloghi M3U di terze parti nella sezione Provider e sono marcate SPERIMENTALI. La riproduzione dei flussi non è ancora disponibile finché non sarà integrato un backend di rete.
+
+## Navigazione dell'interfaccia
+
+| Tasto | Funzione |
+| --- | --- |
+| L1 / R1 | Sezione precedente / successiva (unici tasti per cambiare tab) |
+| START | Apri / chiudi ricerca |
+| D-pad + X | Naviga la tastiera di ricerca e inserisci caratteri |
+| Cerchio | Cancella l'ultimo carattere nella ricerca |
+| Quadrato | Pulisci la ricerca; nei cataloghi apre i filtri di genere |
+| Triangolo | Esegui la ricerca |
+| L2 | Cambia ricerca Film / TV; nei cataloghi L2/R2 cambiano pagina |
+| SELECT | Cambia lingua |
 
 ## Controlli del player
 
