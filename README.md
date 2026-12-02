@@ -40,6 +40,7 @@ See:
 - Playback research and licensing assessment: docs/PLAYBACK_RESEARCH.md
 - TMDb setup: docs/TMDB_SETUP.md
 - Porting status: docs/PORTING_STATUS.md
+- Secure network playback architecture and dependency review: docs/NETWORK_PLAYBACK_DECISION.md
 
 ## Platform and implementation
 
