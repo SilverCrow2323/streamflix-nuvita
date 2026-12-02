@@ -27,6 +27,7 @@ typedef struct {
     int module_loaded;
     int opened;
     int ended;
+    unsigned int polls_without_frame;
     int error;
     uint64_t duration_ms;
     uint64_t position_ms;
@@ -200,7 +201,7 @@ static int sf_audio_worker(SceSize args, void *argp)
             current_volume = 8;
             sceAudioOutSetVolume(
                 port,
-                SCE_AUDIO_OUT_CHANNEL_L | SCE_AUDIO_OUT_CHANNEL_R,
+                SCE_AUDIO_VOLUME_FLAG_L_CH | SCE_AUDIO_VOLUME_FLAG_R_CH,
                 volume
             );
         }
@@ -243,6 +244,7 @@ void sf_vita_player_stop(void)
     g_player.handle = -1;
     g_player.paused = 0;
     g_player.ended = 0;
+    g_player.polls_without_frame = 0;
     g_player.error = 0;
     g_player.duration_ms = 0;
     g_player.position_ms = 0;
@@ -278,16 +280,17 @@ int sf_vita_player_open(const char *path)
 
     g_player.handle = sceAvPlayerInit(&init_data);
     if (g_player.handle < 0) {
-        g_player.error = g_player.handle;
+        int error = g_player.handle;
         sf_vita_player_stop();
-        return g_player.error;
+        g_player.error = error;
+        return error;
     }
     g_player.opened = 1;
 
     result = sceAvPlayerAddSource(g_player.handle, path);
     if (result < 0) {
-        g_player.error = result;
         sf_vita_player_stop();
+        g_player.error = result;
         return result;
     }
     sceAvPlayerSetLooping(g_player.handle, SCE_FALSE);
@@ -363,7 +366,6 @@ static int sf_player_upload_frame(SceAvPlayerFrameInfo *frame)
     unsigned int source_pitch;
     unsigned int source_height;
     unsigned int destination_pitch;
-    unsigned int y;
     uint8_t *destination;
 
     if (width == 0U || height == 0U ||
@@ -412,10 +414,6 @@ static int sf_player_upload_frame(SceAvPlayerFrameInfo *frame)
         return -1;
     }
 
-    for (y = 0; y < height; ++y) {
-        /* Vita2D textures are coherent for CPU writes before the next draw call. */
-        (void)y;
-    }
     return 0;
 }
 
@@ -435,16 +433,20 @@ void sf_vita_player_update(void)
             return;
         }
         g_player.position_ms = frame.timeStamp;
+        g_player.polls_without_frame = 0;
         if (g_player.duration_ms == 0U) {
             sf_player_update_duration();
         }
+    } else if (g_player.polls_without_frame < UINT32_MAX) {
+        ++g_player.polls_without_frame;
     }
 
     if (g_player.duration_ms == 0U) {
         sf_player_update_duration();
     }
 
-    if (!sceAvPlayerIsActive(g_player.handle)) {
+    if (!sceAvPlayerIsActive(g_player.handle) &&
+        (g_player.texture != NULL || g_player.polls_without_frame > 600U)) {
         if (g_player.texture != NULL) {
             g_player.position_ms = sceAvPlayerCurrentTime(g_player.handle);
             g_player.ended = 1;
