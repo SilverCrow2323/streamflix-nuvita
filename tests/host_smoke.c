@@ -34,6 +34,9 @@ int main(void)
     assert(strcmp(matches[0].id, "pending-001") == 0);
 
     assert(sf_catalog_search("", matches, 3u) == 0u);
+    assert(sf_catalog_search("   ", matches, 3u) == 0u);
+    assert(sf_catalog_search("pending\\n", matches, 3u) == 0u);
+    assert(sf_catalog_search("pending\\x7f", matches, 3u) == 0u);
     assert(sf_catalog_search(NULL, matches, 3u) == 0u);
     assert(sf_catalog_search("provider", NULL, 3u) == 0u);
     assert(sf_catalog_search("provider", matches, 0u) == 0u);
