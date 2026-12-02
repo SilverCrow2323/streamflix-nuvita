@@ -89,6 +89,7 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 ## Verification record
 
 - Earlier GitHub Actions runs passed the original TMDb parser/core suite. A later HLS regression run exposed incorrectly escaped fixture newlines; the fixtures and a multi-character null-literal warning have now been corrected in source. The corrected head has not yet produced a new passing Actions run.
+- The new NV12/NV21 conversion helper passed a standalone GCC build with `-Wall -Wextra -Wpedantic -Werror` and AddressSanitizer/UndefinedBehaviorSanitizer; this does not replace the full CMake/CTest and VitaSDK workflow.
 - VitaSDK cross-compilation and VPK generation pass in the recorded successful workflow; the Outfit-font packaging change awaits a fresh build.
 - The user has confirmed installation, launch and normal operation of the previous VPK on a physical PS Vita. The new Outfit-font VPK still needs a fresh install/readability check.
 - TMDb search is connected to the UI, but live API behavior still requires a physical-console test.
