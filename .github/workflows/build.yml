@@ -55,6 +55,9 @@ jobs:
             done
           done
 
+      - name: Reserve Vita SCE metadata padding
+        run: bash tools/fix-vita-elf-padding.sh build
+
       - name: Build Vita executable
         run: cmake --build build --parallel
 
