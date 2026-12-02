@@ -52,7 +52,7 @@ static int test_provider_registry(void)
     CHECK(pluto != NULL);
     CHECK(strcmp(pluto->language, "it") == 0);
     CHECK(pluto->kind == SF_PROVIDER_LIVE_TV);
-    CHECK(pluto->status == SF_PROVIDER_PLANNED);
+    CHECK(pluto->status == SF_PROVIDER_EXPERIMENTAL);
     CHECK((pluto->capabilities & SF_PROVIDER_CAP_LIVE) != 0);
 
     CHECK(sf_provider_registry_find("streaming-community-it") != NULL);
@@ -86,6 +86,9 @@ static int test_iptv_presets(void)
     CHECK(sports != NULL);
     CHECK(sports->group == SF_IPTV_GROUP_CATEGORY);
     CHECK(strncmp(sports->playlist_url, "https://", 8) == 0);
+    CHECK(sf_iptv_presets_find("pluto-tv-it") != NULL);
+    CHECK(strcmp(sf_iptv_presets_find("pluto-tv-it")->playlist_url,
+        "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_it.m3u") == 0);
     CHECK(sf_iptv_presets_find("missing") == NULL);
     CHECK(sf_iptv_presets_find(NULL) == NULL);
     CHECK(sf_iptv_presets_find("") == NULL);
