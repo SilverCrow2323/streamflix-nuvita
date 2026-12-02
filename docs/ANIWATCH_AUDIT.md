@@ -11,7 +11,7 @@ Audit date: 2026-12-02
 - Repository license: MIT
 - Main implementation: one large `main.c` translation unit (about 150 KB at the inspected snapshot)
 
-The public source snapshot and its release README are the basis of this audit. Community posts dated 2026-11-30 describe a later online-streaming development build, but that newer streaming implementation is not present in the inspected `main` source or the published V0.1.0 release. It is therefore treated as an unverified development update, not as code available for integration.
+The public source snapshot and its release README are the basis of this audit. Community posts dated 2026-11-30 describe a later online-streaming development build, but that newer streaming implementation is not present in the inspected `main` source or the published V0.1.0 release. It is therefore treated as an unverified development update, not as code available for integration. The inspected `main.c` also defines `APP_VERSION` as `v1.0.0` while the README and published release identify the app as `0.1.0`; this version-label mismatch should be resolved upstream before treating build metadata as authoritative.
 
 ## What Aniwatch actually implements in the inspected source
 
