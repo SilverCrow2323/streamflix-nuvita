@@ -397,7 +397,7 @@ static int sf_player_upload_frame(SceAvPlayerFrameInfo *frame)
             vita2d_free_texture(g_player.texture);
         }
         texture = vita2d_create_empty_texture_format(
-            width, height, SCE_GXM_TEXTURE_FORMAT_U8U8U8U_ABGR
+            width, height, SCE_GXM_TEXTURE_FORMAT_U8U8U8U8_ABGR
         );
         if (texture == NULL) {
             g_player.texture = NULL;
