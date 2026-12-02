@@ -835,7 +835,7 @@ static void sf_draw_home_placeholder(void)
     vita2d_draw_rectangle(34, 350, 892, 1, SF_COLOR_PANEL_2);
     sf_text(34, 390, SF_COLOR_TEXT, 0.95f, "PRONTI PER IL PORTING");
     sf_text(34, 420, SF_COLOR_MUTED, 0.72f,
-        "UI nativa inizializzata. Provider, catalogo remoto e player sono i prossimi moduli.");
+        "Catalogo TMDb collegato: Film, Serie, ricerca e preferiti. Riproduzione in sviluppo.");
 }
 
 static void sf_draw_catalog_page(void)
