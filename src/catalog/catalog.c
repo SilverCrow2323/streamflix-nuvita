@@ -45,7 +45,7 @@ static int sf_query_valid(const char *query)
     }
     for (index = 0u; query[index] != '\0'; ++index) {
         const unsigned char character = (unsigned char)query[index];
-        if (character < 0x20u || character == 0x7fu) {
+        if (character < 0x20u || character > 0x7eu) {
             return 0;
         }
         if (character != (unsigned char)' ') {
