@@ -10,6 +10,7 @@
 #include "streamflix/favorites.h"
 #include "streamflix/provider_registry.h"
 #include "streamflix/tmdb.h"
+#include "streamflix/i18n.h"
 
 #define SF_SCREEN_W 960
 #define SF_SCREEN_H 544
@@ -27,8 +28,9 @@ static unsigned int g_selected_tab;
 static unsigned int g_selected_card;
 static unsigned int g_catalog_page;
 
-static const char *g_tabs[] = {
-    "HOME", "FILM", "SERIE", "RICERCA", "PREFERITI", "PROVIDER"
+static const SfTextId g_tab_text[] = {
+    SF_TXT_HOME, SF_TXT_MOVIES, SF_TXT_SERIES,
+    SF_TXT_SEARCH, SF_TXT_FAVORITES, SF_TXT_PROVIDERS
 };
 
 #define SF_TAB_COUNT (sizeof(g_tabs) / sizeof(g_tabs[0]))
@@ -87,7 +89,7 @@ static int g_search_running;
 static vita2d_texture *g_poster_textures[3];
 static vita2d_texture *g_detail_texture;
 
-static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
+static char g_search_message[112] = sf_i18n_get(SF_TXT_SEARCH_PROMPT);
 
 static void sf_catalog_load_discover(int is_tv);
 static void sf_free_list_posters(void);
@@ -110,6 +112,7 @@ static size_t sf_current_list_count(void)
 
 void sf_home_init(void)
 {
+    sf_i18n_init(SF_LANG_EN);
     g_font = vita2d_load_font_file("app0:/assets/fonts/Outfit-Variable.ttf");
     g_fallback_font = g_font == NULL ? vita2d_load_default_pgf() : NULL;
     g_selected_tab = 0;
@@ -210,7 +213,7 @@ static void sf_search_add_character(char value)
     g_search_query[length + 1] = '\0';
     sf_search_clear_results();
     snprintf(g_search_message, sizeof(g_search_message),
-        "Press TRIANGLE to search TMDb.");
+        sf_i18n_get(SF_TXT_SEARCH_READY));
 }
 
 static void sf_search_backspace(void)
@@ -229,17 +232,17 @@ static const char *sf_search_error_text(SfProviderResult result)
 {
     switch (result) {
     case SF_PROVIDER_ERR_UNAUTHORIZED:
-        return "TMDb token missing or rejected. See docs/TMDB_SETUP.md.";
+        return sf_i18n_get(SF_TXT_TOKEN_ERROR);
     case SF_PROVIDER_ERR_NETWORK:
-        return "Network or HTTPS error. Check Wi-Fi and Vita certificates.";
+        return sf_i18n_get(SF_TXT_NETWORK_ERROR);
     case SF_PROVIDER_ERR_PARSE:
-        return "TMDb returned data that could not be parsed.";
+        return sf_i18n_get(SF_TXT_PARSE_ERROR);
     case SF_PROVIDER_ERR_CAPACITY:
-        return "Result buffer is full. Narrow the search.";
+        return sf_i18n_get(SF_TXT_CAPACITY_ERROR);
     case SF_PROVIDER_OK:
-        return "Request complete.";
+        return sf_i18n_get(SF_TXT_REQUEST_COMPLETE);
     default:
-        return "Request is not available.";
+        return sf_i18n_get(SF_TXT_REQUEST_UNAVAILABLE);
     }
 }
 
@@ -378,7 +381,7 @@ static void sf_search_poll(void)
             g_detail_mode = 1;
             sf_load_detail_poster();
             snprintf(g_search_message, sizeof(g_search_message),
-                "Title details loaded.");
+                sf_i18n_get(SF_TXT_TITLE_DETAILS_LOADED));
         } else {
             g_detail_mode = 0;
             snprintf(g_search_message, sizeof(g_search_message), "%s",
@@ -590,7 +593,7 @@ static void sf_on_tab_changed(void)
         }
         g_search_result = SF_PROVIDER_OK;
         snprintf(g_search_message, sizeof(g_search_message),
-            "%u favorites loaded.", (unsigned int)g_search_count);
+            sf_i18n_get(SF_TXT_FAVORITES_LOADED), (unsigned int)g_search_count);
     }
 }
 
@@ -610,6 +613,11 @@ void sf_home_update(const SceCtrlData *pad)
 
     pressed = pad->buttons & ~previous_buttons;
     previous_buttons = pad->buttons;
+
+    if (pressed & SCE_CTRL_SELECT) {
+        sf_i18n_toggle();
+        return;
+    }
 
     if (g_selected_tab == SF_SEARCH_TAB) {
         if ((pressed & SCE_CTRL_L2) && g_selected_tab > 0) {
@@ -647,13 +655,13 @@ void sf_home_update(const SceCtrlData *pad)
             g_search_query[0] = '\0';
             sf_search_clear_results();
             snprintf(g_search_message, sizeof(g_search_message),
-                "Search text cleared.");
+                sf_i18n_get(SF_TXT_SEARCH_CLEARED));
         }
         if (pressed & SCE_CTRL_L1) {
             g_search_tv = !g_search_tv;
             sf_search_clear_results();
             snprintf(g_search_message, sizeof(g_search_message),
-                "Search mode changed. Press TRIANGLE to search.");
+                sf_i18n_get(SF_TXT_SEARCH_MODE_CHANGED));
         }
         if (pressed & SCE_CTRL_TRIANGLE) {
             sf_search_execute();
@@ -701,11 +709,11 @@ void sf_home_update(const SceCtrlData *pad)
                 if (favorite_result == SF_PROVIDER_OK) {
                     snprintf(g_search_message, sizeof(g_search_message),
                         sf_favorites_contains(&g_detail_item)
-                            ? "Added to favorites."
-                            : "Removed from favorites.");
+                            ? sf_i18n_get(SF_TXT_FAVORITE_ADDED)
+                            : sf_i18n_get(SF_TXT_FAVORITE_REMOVED));
                 } else {
                     snprintf(g_search_message, sizeof(g_search_message),
-                        "Could not save favorites.");
+                        sf_i18n_get(SF_TXT_FAVORITE_SAVE_FAILED));
                 }
             }
             if ((pressed & SCE_CTRL_CROSS) &&
@@ -1206,13 +1214,14 @@ void sf_home_draw(void)
     vita2d_draw_rectangle(0, 0, SF_SCREEN_W, 76, SF_COLOR_PANEL);
     sf_text(34, 48, SF_COLOR_ACCENT, 1.35f, "STREAMFLIX");
     sf_text(230, 46, SF_COLOR_MUTED, 0.72f, "NUVITA  /  HOME");
+    sf_text(862, 46, SF_COLOR_ACCENT, 0.72f, sf_i18n_language_code());
 
     for (unsigned int i = 0; i < SF_TAB_COUNT; ++i) {
         float x = 34.0f + (float)i * 142.0f;
         unsigned int color = (i == g_selected_tab)
             ? SF_COLOR_ACCENT : SF_COLOR_MUTED;
 
-        sf_text(x, 105, color, 0.78f, g_tabs[i]);
+        sf_text(x, 105, color, 0.78f, sf_i18n_get(g_tab_text[i]));
         if (i == g_selected_tab) {
             vita2d_draw_rectangle(x, 116, 92, 3, SF_COLOR_ACCENT);
         }
@@ -1243,32 +1252,33 @@ void sf_home_draw(void)
 
     if (g_selected_tab == SF_SEARCH_TAB) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            "X INSERISCI  O BACKSPACE  QUADRATO PULISCI  TRIANGOLO CERCA  L1 FILM/TV  L2/R2 TAB");
+            sf_i18n_get(SF_TXT_SEARCH_HINT));
     } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
                 g_selected_tab == 4) && g_detail_mode && g_tv_nav_mode == 1) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            "D-PAD SELEZIONA  X EPISODI  O DETTAGLI");
+            sf_i18n_get(SF_TXT_SEASON_HINT));
     } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
                 g_selected_tab == 4) && g_detail_mode && g_tv_nav_mode == 2) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            "D-PAD SCORRI EPISODI  O STAGIONI");
+            sf_i18n_get(SF_TXT_EPISODE_HINT));
     } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
                 g_selected_tab == 4) && g_detail_mode &&
                g_detail_item.type == SF_MEDIA_TV_SHOW) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            "O INDIETRO  X STAGIONI  QUADRATO PREFERITO  START ESCI");
+            sf_i18n_get(SF_TXT_DETAIL_TV_HINT));
     } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
                 g_selected_tab == 4) && g_detail_mode) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            "O INDIETRO  QUADRATO PREFERITO  START ESCI");
+            sf_i18n_get(SF_TXT_DETAIL_MOVIE_HINT));
     } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
                g_selected_tab == 4) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            "D-PAD SELEZIONA  X DETTAGLI  QUADRATO GENERE  L1/R1 PAGINA  TRIANGOLO AGGIORNA  START ESCI");
+            sf_i18n_get(SF_TXT_CATALOG_HINT));
     } else {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            "D-PAD NAVIGA       START ESCI");
+            sf_i18n_get(SF_TXT_NAV_HINT));
     }
+    sf_text(790, 524, SF_COLOR_MUTED, 0.50f, sf_i18n_get(SF_TXT_LANGUAGE_HINT));
 }
 
 void sf_home_shutdown(void)
