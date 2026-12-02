@@ -162,6 +162,7 @@ static const SfTranslationPair g_translations[] = {
     {"Español", "Spagnolo"},
     {"Français", "Francese"},
     {"Deutsch", "Tedesco"},
+    {"Polski", "Polacco"},
     {"Español", "Spagnolo"},
     {"Français", "Francese"},
     {"Deutsch", "Tedesco"},
