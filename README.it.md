@@ -1,5 +1,7 @@
 # Streamflix NuVita
 
+[English](README.md) · [Italiano](README.it.md)
+
 **Adattamento nativo di Streamflix Reborn per PlayStation Vita.**
 
 Streamflix NuVita è un'applicazione PS Vita sviluppata da zero in C/VitaSDK, con interfaccia Vita2D e navigazione tramite controller.
