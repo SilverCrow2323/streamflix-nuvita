@@ -1645,7 +1645,7 @@ static void sf_draw_search(void)
 {
     char line[160];
 
-    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, sf_i18n_translate("TMDb search"));
+    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, sf_i18n_translate("TMDb SEARCH"));
     sf_text(34, 181, SF_COLOR_MUTED, 0.62f,
         g_search_tv ? sf_i18n_translate("TV SERIES  /  L2 CHANGE MODE") :
                       sf_i18n_translate("MOVIES  /  L2 CHANGE MODE"));
@@ -1895,10 +1895,6 @@ void sf_home_draw(void)
         } else {
             sf_text(34, 524, SF_COLOR_MUTED, 0.55f, sf_i18n_get(SF_TXT_NAV_HINT));
         }
-    }
-    if (!g_search_active) {
-        sf_text(34, 524, SF_COLOR_MUTED, 0.62f,
-            sf_i18n_translate("L1/R1 SWITCH SECTIONS  START SEARCH  SELECT LANGUAGE"));
     }
 }
 
