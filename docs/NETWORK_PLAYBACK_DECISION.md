@@ -40,6 +40,7 @@ Relevant public API documentation:
 ## Acceptance gates
 
 - [ ] Build the pinned FFmpeg-vita libraries with LGPL-only configuration and archive the complete build configuration.
+- [x] Add a Vita HTTPS sequential stream reader with strict HTTPS URL policy, bounded response size, optional validated headers and TLS peer verification inherited from the shared HTTP initializer.
 - [ ] Add host tests for custom-IO URL validation, range handling, redirect policy and bounded reads.
 - [ ] Add a deterministic HLS VOD fixture test covering master selection, media segments, timestamps and end-of-list.
 - [ ] Decode a known H.264/AAC sample using the Vita hardware decoder on a physical console.
