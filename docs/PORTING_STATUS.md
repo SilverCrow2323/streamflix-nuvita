@@ -66,6 +66,8 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 ## Milestone 4 — playback
 
 - [x] Add a host-testable NV12/NV21 to RGBA8888 frame conversion primitive with explicit pitch/alignment inputs and regression coverage.
+- [x] Add the first Vita-only SceAvPlayer backend: local-file open/stop, aligned frame-memory callbacks, NV12-to-Vita2D texture upload, audio worker, pause, seek and status reporting.
+- [ ] Cross-build and validate AVPlayer module loading, frame layout, audio and teardown on physical hardware before marking playback operational.
 
 - [x] Define a provider-independent playback backend contract.
 - [x] Audit candidate player repositories and record license/security constraints.
