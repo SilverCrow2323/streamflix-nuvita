@@ -243,7 +243,7 @@ SfProviderResult sf_tmdb_parse_genres(
         }
         id = json_integer_value(id_value);
         name = json_string_value(name_value);
-        if (id <= 0 || id > SF_GENRE_ID_MAX || name == NULL || name[0] == '\\0') {
+        if (id <= 0 || id > SF_GENRE_ID_MAX || name == NULL || name[0] == '\0') {
             continue;
         }
         if (count >= capacity) {
