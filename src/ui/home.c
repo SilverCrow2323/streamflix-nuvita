@@ -394,7 +394,7 @@ static void sf_search_poll(void)
             g_tv_nav_mode = 1;
             g_selected_season = 0;
             snprintf(g_search_message, sizeof(g_search_message),
-                "%u seasons loaded.", (unsigned int)g_season_count);
+                sf_i18n_translate("%u seasons loaded."), (unsigned int)g_season_count);
         } else {
             snprintf(g_search_message, sizeof(g_search_message), "%s",
                 sf_search_error_text(g_search_result));
@@ -407,7 +407,7 @@ static void sf_search_poll(void)
             g_tv_nav_mode = 2;
             g_selected_episode = 0;
             snprintf(g_search_message, sizeof(g_search_message),
-                "%u episodes loaded.", (unsigned int)g_episode_count);
+                sf_i18n_translate("%u episodes loaded."), (unsigned int)g_episode_count);
         } else {
             snprintf(g_search_message, sizeof(g_search_message), "%s",
                 sf_search_error_text(g_search_result));
@@ -422,7 +422,7 @@ static void sf_search_poll(void)
             g_active_genre_id = 0;
             g_genres_tv = completed_task == SF_TASK_GENRES_TV;
             snprintf(g_search_message, sizeof(g_search_message),
-                "%u genres loaded. Press SQUARE to cycle filters.",
+                sf_i18n_translate("%u genres loaded. Press SQUARE to cycle filters."),
                 (unsigned int)g_genre_count);
         } else {
             g_genre_count = 0;
@@ -435,18 +435,18 @@ static void sf_search_poll(void)
     sf_load_list_posters();
     if (g_search_result == SF_PROVIDER_OK && g_search_count == 0) {
         snprintf(g_search_message, sizeof(g_search_message),
-            "No results found.");
+            sf_i18n_translate("No results found."));
     } else if (g_search_result == SF_PROVIDER_OK &&
                (completed_task == SF_TASK_DISCOVER_MOVIES ||
                 completed_task == SF_TASK_DISCOVER_TV ||
                 completed_task == SF_TASK_DISCOVER_MOVIE_GENRE ||
                 completed_task == SF_TASK_DISCOVER_TV_GENRE)) {
         snprintf(g_search_message, sizeof(g_search_message),
-            "%u results loaded - page %u.",
+            sf_i18n_translate("%u results loaded - page %u."),
             (unsigned int)g_search_count, g_catalog_page);
     } else if (g_search_result == SF_PROVIDER_OK) {
         snprintf(g_search_message, sizeof(g_search_message),
-            "%u results loaded.", (unsigned int)g_search_count);
+            sf_i18n_translate("%u results loaded."), (unsigned int)g_search_count);
     } else {
         snprintf(g_search_message, sizeof(g_search_message), "%s",
             sf_search_error_text(g_search_result));
@@ -484,7 +484,7 @@ static void sf_start_tmdb_task(SfTmdbTask task, const char *message)
         g_search_running = 0;
         g_search_task = SF_TASK_NONE;
         snprintf(g_search_message, sizeof(g_search_message),
-            "Could not create TMDb worker thread.");
+            sf_i18n_translate("Could not create TMDb worker thread."));
         return;
     }
 
@@ -495,7 +495,7 @@ static void sf_start_tmdb_task(SfTmdbTask task, const char *message)
         g_search_running = 0;
         g_search_task = SF_TASK_NONE;
         snprintf(g_search_message, sizeof(g_search_message),
-            "Could not start TMDb worker thread.");
+            sf_i18n_translate("Could not start TMDb worker thread."));
     }
 }
 
@@ -503,14 +503,14 @@ static void sf_search_execute(void)
 {
     if (g_search_query[0] == '\0') {
         snprintf(g_search_message, sizeof(g_search_message),
-            "Enter a title before searching.");
+            sf_i18n_translate("Enter a title before searching."));
         return;
     }
 
     sf_search_clear_results();
     sf_start_tmdb_task(
         g_search_tv ? SF_TASK_SEARCH_TV : SF_TASK_SEARCH_MOVIES,
-        "Searching TMDb... please wait."
+        sf_i18n_translate("Searching TMDb... please wait.")
     );
 }
 
@@ -523,7 +523,7 @@ static void sf_catalog_load_discover(int is_tv)
     g_active_genre_id = 0;
     sf_start_tmdb_task(
         is_tv ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES,
-        is_tv ? "Loading TV catalogue..." : "Loading movie catalogue..."
+        is_tv ? sf_i18n_translate("Loading TV catalogue...") : sf_i18n_translate("Loading movie catalogue...")
     );
 }
 
@@ -538,7 +538,7 @@ static void sf_catalog_load_details(void)
     sf_start_tmdb_task(
         g_search_results[g_selected_card].type == SF_MEDIA_TV_SHOW
             ? SF_TASK_DETAILS_TV : SF_TASK_DETAILS_MOVIE,
-        "Loading title details..."
+        sf_i18n_translate("Loading title details...")
     );
 }
 
@@ -550,7 +550,7 @@ static void sf_tv_load_seasons(void)
     memset(g_seasons, 0, sizeof(g_seasons));
     g_season_count = 0;
     g_tv_nav_mode = 0;
-    sf_start_tmdb_task(SF_TASK_TV_SEASONS, "Loading TV seasons...");
+    sf_start_tmdb_task(SF_TASK_TV_SEASONS, sf_i18n_translate("Loading TV seasons..."));
 }
 
 static void sf_tv_load_episodes(void)
@@ -560,7 +560,7 @@ static void sf_tv_load_episodes(void)
     }
     memset(g_episodes, 0, sizeof(g_episodes));
     g_episode_count = 0;
-    sf_start_tmdb_task(SF_TASK_TV_EPISODES, "Loading season episodes...");
+    sf_start_tmdb_task(SF_TASK_TV_EPISODES, sf_i18n_translate("Loading season episodes..."));
 }
 
 static void sf_on_tab_changed(void)
@@ -759,7 +759,7 @@ void sf_home_update(const SceCtrlData *pad)
                 g_genres_tv = is_tv;
                 sf_start_tmdb_task(
                     is_tv ? SF_TASK_GENRES_TV : SF_TASK_GENRES_MOVIE,
-                    "Loading TMDb genres..."
+                    sf_i18n_translate("Loading TMDb genres...")
                 );
                 return;
             }
@@ -775,7 +775,7 @@ void sf_home_update(const SceCtrlData *pad)
                     ? (is_tv ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES)
                     : (is_tv ? SF_TASK_DISCOVER_TV_GENRE : SF_TASK_DISCOVER_MOVIE_GENRE),
                 g_active_genre_id == 0
-                    ? "Loading all titles..." : "Loading genre catalogue..."
+                    ? sf_i18n_translate("Loading all titles...") : sf_i18n_translate("Loading genre catalogue...")
             );
             return;
         }
@@ -787,7 +787,7 @@ void sf_home_update(const SceCtrlData *pad)
                 g_active_genre_id != 0
                     ? (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV_GENRE : SF_TASK_DISCOVER_MOVIE_GENRE)
                     : (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES),
-                "Loading previous catalogue page..."
+                sf_i18n_translate("Loading previous catalogue page...")
             );
             return;
         }
@@ -800,7 +800,7 @@ void sf_home_update(const SceCtrlData *pad)
                 g_active_genre_id != 0
                     ? (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV_GENRE : SF_TASK_DISCOVER_MOVIE_GENRE)
                     : (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES),
-                "Loading next catalogue page..."
+                sf_i18n_translate("Loading next catalogue page...")
             );
             return;
         }
@@ -819,7 +819,7 @@ void sf_home_update(const SceCtrlData *pad)
                 g_active_genre_id != 0
                     ? (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV_GENRE : SF_TASK_DISCOVER_MOVIE_GENRE)
                     : (g_selected_tab == 2 ? SF_TASK_DISCOVER_TV : SF_TASK_DISCOVER_MOVIES),
-                "Refreshing catalogue..."
+                sf_i18n_translate("Refreshing catalogue...")
             );
         }
         if (pressed & SCE_CTRL_CROSS) {
@@ -867,22 +867,22 @@ static void sf_text(float x, float y, unsigned int color, float size, const char
 static const char *sf_provider_status_name(SfProviderStatus status)
 {
     switch (status) {
-    case SF_PROVIDER_EXPERIMENTAL: return "EXPERIMENTAL";
-    case SF_PROVIDER_AVAILABLE: return "AVAILABLE";
-    case SF_PROVIDER_UNSUPPORTED: return "UNSUPPORTED";
+    case SF_PROVIDER_EXPERIMENTAL: return sf_i18n_translate("EXPERIMENTAL");
+    case SF_PROVIDER_AVAILABLE: return sf_i18n_translate("AVAILABLE");
+    case SF_PROVIDER_UNSUPPORTED: return sf_i18n_translate("UNSUPPORTED");
     case SF_PROVIDER_PLANNED:
-    default: return "PLANNED";
+    default: return sf_i18n_translate("PLANNED");
     }
 }
 
 static const char *sf_provider_kind_name(SfProviderKind kind)
 {
     switch (kind) {
-    case SF_PROVIDER_CATALOGUE: return "CATALOGUE";
-    case SF_PROVIDER_LIVE_TV: return "LIVE TV";
-    case SF_PROVIDER_ON_DEMAND: return "ON DEMAND";
+    case SF_PROVIDER_CATALOGUE: return sf_i18n_translate("CATALOGUE");
+    case SF_PROVIDER_LIVE_TV: return sf_i18n_translate("LIVE TV");
+    case SF_PROVIDER_ON_DEMAND: return sf_i18n_translate("ON DEMAND");
     case SF_PROVIDER_METADATA:
-    default: return "METADATA";
+    default: return sf_i18n_translate("METADATA");
     }
 }
 
@@ -916,16 +916,16 @@ static void sf_draw_provider_directory(void)
         sf_text(x + 18, 346, SF_COLOR_MUTED, 0.64f, provider->language);
 
         if ((provider->capabilities & SF_PROVIDER_CAP_HOME) != 0) {
-            sf_text(x + 18, 382, SF_COLOR_TEXT, 0.58f, "HOME");
+            sf_text(x + 18, 382, SF_COLOR_TEXT, 0.58f, sf_i18n_translate("HOME"));
         }
         if ((provider->capabilities & SF_PROVIDER_CAP_SEARCH) != 0) {
-            sf_text(x + 88, 382, SF_COLOR_TEXT, 0.58f, "SEARCH");
+            sf_text(x + 88, 382, SF_COLOR_TEXT, 0.58f, sf_i18n_translate("SEARCH"));
         }
         if ((provider->capabilities & SF_PROVIDER_CAP_DETAILS) != 0) {
-            sf_text(x + 178, 382, SF_COLOR_TEXT, 0.58f, "DETAILS");
+            sf_text(x + 178, 382, SF_COLOR_TEXT, 0.58f, sf_i18n_translate("DETAILS"));
         }
         if ((provider->capabilities & SF_PROVIDER_CAP_LIVE) != 0) {
-            sf_text(x + 278, 382, SF_COLOR_TEXT, 0.58f, "LIVE");
+            sf_text(x + 278, 382, SF_COLOR_TEXT, 0.58f, sf_i18n_translate("LIVE"));
         }
     }
 
@@ -999,7 +999,7 @@ static void sf_draw_catalog_page(void)
             vita2d_draw_rectangle(34, y - 25, 4, 34, SF_COLOR_ACCENT);
         }
 
-        snprintf(line, sizeof(line), "%02u  %s  (%u)  %u.%u/10",
+        snprintf(line, sizeof(line), sf_i18n_translate("%02u  %s  (%u)  %u.%u/10"),
             (unsigned int)(index + 1),
             item->title,
             (unsigned int)item->year,
@@ -1078,7 +1078,7 @@ static void sf_draw_season_page(void)
             vita2d_draw_rectangle(34, y - 22, 892, 25, SF_COLOR_PANEL_2);
             vita2d_draw_rectangle(34, y - 22, 4, 25, SF_COLOR_ACCENT);
         }
-        snprintf(line, sizeof(line), "SEASON %d  %s  /  %u EPISODES  /  %u",
+        snprintf(line, sizeof(line), sf_i18n_translate("SEASON %d  %s  /  %u EPISODES  /  %u"),
             g_seasons[i].season_number,
             g_seasons[i].name,
             (unsigned int)g_seasons[i].episode_count,
@@ -1101,7 +1101,7 @@ static void sf_draw_episode_page(void)
             vita2d_draw_rectangle(34, y - 22, 892, 25, SF_COLOR_PANEL_2);
             vita2d_draw_rectangle(34, y - 22, 4, 25, SF_COLOR_ACCENT);
         }
-        snprintf(line, sizeof(line), "S%02u E%02u  %s  /  %u MIN",
+        snprintf(line, sizeof(line), sf_i18n_translate("S%02u E%02u  %s  /  %u MIN"),
             (unsigned int)g_episodes[i].season_number,
             (unsigned int)g_episodes[i].episode_number,
             g_episodes[i].name,
@@ -1116,10 +1116,10 @@ static void sf_draw_detail_page(void)
     const SfMediaItem *item = &g_detail_item;
 
     sf_text(34, 155, SF_COLOR_TEXT, 1.02f, item->title);
-    snprintf(line, sizeof(line), "%s  /  %u  /  %s %u min  /  %u.%u/10",
+    snprintf(line, sizeof(line), sf_i18n_translate("%s  /  %u  /  %s %u min  /  %u.%u/10"),
         item->type == SF_MEDIA_TV_SHOW ? "SERIE TV" : "FILM",
         (unsigned int)item->year,
-        item->type == SF_MEDIA_TV_SHOW ? "EP" : "RUNTIME",
+        item->type == SF_MEDIA_TV_SHOW ? "EP" : sf_i18n_translate("RUNTIME"),
         (unsigned int)item->duration_minutes,
         (unsigned int)(item->rating_tenths / 10),
         (unsigned int)(item->rating_tenths % 10));
@@ -1200,7 +1200,7 @@ static void sf_draw_search(void)
 
             vita2d_draw_rectangle(x, y, 78, 30, color);
             if (label[0] == ' ') {
-                sf_text(x + 15, y + 21, SF_COLOR_TEXT, 0.55f, "SPACE");
+                sf_text(x + 15, y + 21, SF_COLOR_TEXT, 0.55f, sf_i18n_translate("SPACE"));
             } else {
                 sf_text(x + 29, y + 21, SF_COLOR_TEXT, 0.70f, label);
             }
@@ -1213,7 +1213,7 @@ void sf_home_draw(void)
     vita2d_draw_rectangle(0, 0, SF_SCREEN_W, SF_SCREEN_H, SF_COLOR_BG);
     vita2d_draw_rectangle(0, 0, SF_SCREEN_W, 76, SF_COLOR_PANEL);
     sf_text(34, 48, SF_COLOR_ACCENT, 1.35f, "STREAMFLIX");
-    sf_text(230, 46, SF_COLOR_MUTED, 0.72f, "NUVITA  /  HOME");
+    sf_text(230, 46, SF_COLOR_MUTED, 0.72f, sf_i18n_translate("NUVITA  /  HOME"));
     sf_text(862, 46, SF_COLOR_ACCENT, 0.72f, sf_i18n_language_code());
 
     for (unsigned int i = 0; i < SF_TAB_COUNT; ++i) {
