@@ -33,19 +33,20 @@
 static vita2d_font *g_font;
 static vita2d_pgf *g_fallback_font;
 static unsigned int g_selected_tab;
+static int g_search_active;
 static unsigned int g_selected_card;
 static unsigned int g_catalog_page;
 
 static const char *g_tab_text[] = {
-    "HOME", "MOVIES", "SERIES", "SEARCH",
-    "FAVORITES", "LIBRARY", "PROVIDERS", "IPTV"
+    "HOME", "MOVIES", "SERIES", "FAVORITES",
+    "LIBRARY", "PROVIDERS", "IPTV"
 };
 
 #define SF_TAB_COUNT (sizeof(g_tab_text) / sizeof(g_tab_text[0]))
-#define SF_SEARCH_TAB 3
-#define SF_LOCAL_TAB 5
-#define SF_PROVIDER_TAB 6
-#define SF_IPTV_TAB 7
+#define SF_FAVORITES_TAB 3
+#define SF_LOCAL_TAB 4
+#define SF_PROVIDER_TAB 5
+#define SF_IPTV_TAB 6
 #define SF_SEARCH_QUERY_MAX 64
 #define SF_SEARCH_RESULT_MAX 64
 
@@ -131,6 +132,7 @@ static void sf_catalog_load_details(void);
 
 static size_t sf_current_list_count(void)
 {
+    if (g_search_active) return g_search_count;
     if (g_selected_tab == SF_LOCAL_TAB) {
         return sf_local_library_count();
     }
@@ -151,7 +153,7 @@ static size_t sf_current_list_count(void)
         return g_iptv_nav_mode == 0 ? sf_iptv_presets_count() : g_iptv_channel_count;
     }
     if (g_selected_tab == 1 || g_selected_tab == 2 ||
-        g_selected_tab == 4) {
+        g_selected_tab == SF_FAVORITES_TAB) {
         return g_search_count;
     }
     return sf_catalog_count();
@@ -168,6 +170,7 @@ void sf_home_init(void)
     g_font = vita2d_load_font_file("app0:/assets/fonts/Outfit-Variable.ttf");
     g_fallback_font = g_font == NULL ? vita2d_load_default_pgf() : NULL;
     g_selected_tab = 0;
+    g_search_active = 0;
     g_selected_card = 0;
     g_provider_nav_mode = 0;
     g_provider_language = 0;
@@ -675,6 +678,7 @@ static void sf_on_tab_changed(void)
 {
     g_selected_card = 0;
     g_detail_mode = 0;
+    g_search_active = 0;
     if (g_selected_tab == SF_IPTV_TAB) {
         g_iptv_nav_mode = 0;
         g_iptv_channel_count = 0;
@@ -689,14 +693,10 @@ static void sf_on_tab_changed(void)
         sf_catalog_load_discover(0);
     } else if (g_selected_tab == 2) {
         sf_catalog_load_discover(1);
-    } else if (g_selected_tab == SF_SEARCH_TAB) {
-        sf_search_clear_results();
-        snprintf(g_search_message, sizeof(g_search_message),
-            "%s", sf_i18n_get(SF_TXT_SEARCH_PROMPT));
     } else if (g_selected_tab == SF_LOCAL_TAB) {
         g_local_selected = 0;
         sf_local_library_scan();
-    } else if (g_selected_tab == 4) {
+    } else if (g_selected_tab == SF_FAVORITES_TAB) {
         size_t i;
         size_t count = sf_favorites_count();
         sf_search_clear_results();
@@ -722,10 +722,10 @@ static void sf_change_language(void)
     sf_i18n_save();
 
     if (g_detail_mode &&
-        (g_selected_tab == 1 || g_selected_tab == 2 || g_selected_tab == 4)) {
+        (g_selected_tab == 1 || g_selected_tab == 2 || g_selected_tab == SF_FAVORITES_TAB)) {
         sf_catalog_load_details();
     } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
-               g_selected_tab == SF_SEARCH_TAB || g_selected_tab == 4) {
+               g_selected_tab == SF_FAVORITES_TAB) {
         sf_on_tab_changed();
     }
 }
@@ -791,22 +791,39 @@ void sf_home_update(const SceCtrlData *pad)
         return;
     }
 
+    if (pressed & SCE_CTRL_L1) {
+        g_search_active = 0;
+        if (g_selected_tab > 0) {
+            --g_selected_tab;
+            sf_on_tab_changed();
+        }
+        return;
+    }
+    if (pressed & SCE_CTRL_R1) {
+        g_search_active = 0;
+        if (g_selected_tab + 1 < SF_TAB_COUNT) {
+            ++g_selected_tab;
+            sf_on_tab_changed();
+        }
+        return;
+    }
+    if (pressed & SCE_CTRL_START) {
+        g_search_active = !g_search_active;
+        if (g_search_active) {
+            g_keyboard_index = 0;
+            sf_search_clear_results();
+            snprintf(g_search_message, sizeof(g_search_message),
+                "%s", sf_i18n_get(SF_TXT_SEARCH_PROMPT));
+        }
+        return;
+    }
+
     if (pressed & SCE_CTRL_SELECT) {
         sf_change_language();
         return;
     }
 
     if (g_selected_tab == SF_IPTV_TAB) {
-        if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
-            --g_selected_tab;
-            sf_on_tab_changed();
-            return;
-        }
-        if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
-            ++g_selected_tab;
-            sf_on_tab_changed();
-            return;
-        }
         if (g_iptv_nav_mode == 1) {
             if (pressed & SCE_CTRL_CIRCLE) {
                 g_iptv_nav_mode = 0;
@@ -838,16 +855,6 @@ void sf_home_update(const SceCtrlData *pad)
     }
 
     if (g_selected_tab == SF_PROVIDER_TAB) {
-        if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
-            --g_selected_tab;
-            sf_on_tab_changed();
-            return;
-        }
-        if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
-            ++g_selected_tab;
-            sf_on_tab_changed();
-            return;
-        }
         if (g_provider_nav_mode == 3) {
             if (pressed & SCE_CTRL_CIRCLE) {
                 g_provider_nav_mode = 2;
@@ -910,16 +917,6 @@ void sf_home_update(const SceCtrlData *pad)
     }
 
     if (g_selected_tab == SF_LOCAL_TAB) {
-        if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
-            --g_selected_tab;
-            sf_on_tab_changed();
-            return;
-        }
-        if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
-            ++g_selected_tab;
-            sf_on_tab_changed();
-            return;
-        }
         if ((pressed & SCE_CTRL_UP) && g_local_selected > 0) {
             --g_local_selected;
         }
@@ -949,18 +946,14 @@ void sf_home_update(const SceCtrlData *pad)
         return;
     }
 
-    if (g_selected_tab == SF_SEARCH_TAB) {
-        if ((pressed & SCE_CTRL_L2) && g_selected_tab > 0) {
-            g_selected_tab--;
-            sf_on_tab_changed();
+    if (g_search_active) {
+        if (pressed & SCE_CTRL_L2) {
+            g_search_tv = !g_search_tv;
+            sf_search_clear_results();
+            snprintf(g_search_message, sizeof(g_search_message),
+                sf_i18n_get(SF_TXT_SEARCH_MODE_CHANGED));
             return;
         }
-        if ((pressed & SCE_CTRL_R2) && g_selected_tab + 1 < SF_TAB_COUNT) {
-            g_selected_tab++;
-            sf_on_tab_changed();
-            return;
-        }
-
         if ((pressed & SCE_CTRL_LEFT) && g_keyboard_index % 10 > 0) {
             g_keyboard_index--;
         }
@@ -987,19 +980,13 @@ void sf_home_update(const SceCtrlData *pad)
             snprintf(g_search_message, sizeof(g_search_message),
                 sf_i18n_get(SF_TXT_SEARCH_CLEARED));
         }
-        if (pressed & SCE_CTRL_L1) {
-            g_search_tv = !g_search_tv;
-            sf_search_clear_results();
-            snprintf(g_search_message, sizeof(g_search_message),
-                sf_i18n_get(SF_TXT_SEARCH_MODE_CHANGED));
-        }
         if (pressed & SCE_CTRL_TRIANGLE) {
             sf_search_execute();
         }
         return;
     }
 
-    if (g_selected_tab == 1 || g_selected_tab == 2 || g_selected_tab == 4) {
+    if (g_selected_tab == 1 || g_selected_tab == 2 || g_selected_tab == SF_FAVORITES_TAB) {
         if (g_detail_mode) {
             if (g_tv_nav_mode == 1) {
                 if (pressed & SCE_CTRL_CIRCLE) {
@@ -1053,19 +1040,9 @@ void sf_home_update(const SceCtrlData *pad)
             }
             if (pressed & SCE_CTRL_CIRCLE) {
                 g_detail_mode = 0;
-                if (g_selected_tab == 4) {
+                if (g_selected_tab == SF_FAVORITES_TAB) {
                     sf_on_tab_changed();
                 }
-                return;
-            }
-            if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
-                g_selected_tab--;
-                sf_on_tab_changed();
-                return;
-            }
-            if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
-                g_selected_tab++;
-                sf_on_tab_changed();
                 return;
             }
             return;
@@ -1081,7 +1058,7 @@ void sf_home_update(const SceCtrlData *pad)
             sf_on_tab_changed();
             return;
         }
-        if (g_selected_tab != 4 && (pressed & SCE_CTRL_SQUARE)) {
+        if (g_selected_tab != SF_FAVORITES_TAB && (pressed & SCE_CTRL_SQUARE)) {
             int is_tv = g_selected_tab == 2;
             if (g_genre_count == 0 || g_genres_tv != is_tv) {
                 memset(g_genres, 0, sizeof(g_genres));
@@ -1109,7 +1086,7 @@ void sf_home_update(const SceCtrlData *pad)
             );
             return;
         }
-        if (g_selected_tab != 4 && (pressed & SCE_CTRL_L1) && g_catalog_page > 1) {
+        if (g_selected_tab != SF_FAVORITES_TAB && (pressed & SCE_CTRL_L2) && g_catalog_page > 1) {
             --g_catalog_page;
             g_selected_card = 0;
             sf_search_clear_results();
@@ -1121,8 +1098,8 @@ void sf_home_update(const SceCtrlData *pad)
             );
             return;
         }
-        if (g_selected_tab != 4 && g_search_count > 0 &&
-            (pressed & SCE_CTRL_R1) && g_catalog_page < 500) {
+        if (g_selected_tab != SF_FAVORITES_TAB && g_search_count > 0 &&
+            (pressed & SCE_CTRL_R2) && g_catalog_page < 500) {
             ++g_catalog_page;
             g_selected_card = 0;
             sf_search_clear_results();
@@ -1141,7 +1118,7 @@ void sf_home_update(const SceCtrlData *pad)
             g_selected_card + 1 < sf_current_list_count()) {
             g_selected_card++;
         }
-        if ((pressed & SCE_CTRL_TRIANGLE) && g_selected_tab != 4) {
+        if ((pressed & SCE_CTRL_TRIANGLE) && g_selected_tab != SF_FAVORITES_TAB) {
             g_catalog_page = 1;
             g_selected_card = 0;
             sf_search_clear_results();
@@ -1158,14 +1135,6 @@ void sf_home_update(const SceCtrlData *pad)
         return;
     }
 
-    if ((pressed & SCE_CTRL_LEFT) && g_selected_tab > 0) {
-        g_selected_tab--;
-        sf_on_tab_changed();
-    }
-    if ((pressed & SCE_CTRL_RIGHT) && g_selected_tab + 1 < SF_TAB_COUNT) {
-        g_selected_tab++;
-        sf_on_tab_changed();
-    }
     if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) {
         g_selected_card--;
     }
@@ -1499,7 +1468,7 @@ static void sf_draw_catalog_page(void)
 
     if (g_search_count == 0) {
         sf_text(34, 235, SF_COLOR_MUTED, 0.74f,
-            g_selected_tab == 4
+            g_selected_tab == SF_FAVORITES_TAB
                 ? sf_i18n_translate("No favorites yet. Add a title from its details page.")
                 : sf_i18n_translate("No results. Check the TMDb token or refresh the catalogue."));
     }
@@ -1666,7 +1635,7 @@ static void sf_draw_placeholder_page(void)
     const char *title = sf_i18n_translate("In development");
     const char *description = sf_i18n_translate("This section will be connected to the remote catalogue.");
 
-    if (g_selected_tab == 4) {
+    if (g_selected_tab == SF_FAVORITES_TAB) {
         title = sf_i18n_translate("Favorites");
         description = sf_i18n_translate("Local favorites persistence is not implemented yet.");
     }
@@ -1842,13 +1811,13 @@ void sf_home_draw(void)
     sf_text(862, 46, SF_COLOR_ACCENT, 0.72f, sf_i18n_language_code());
 
     for (unsigned int i = 0; i < SF_TAB_COUNT; ++i) {
-        float x = 14.0f + (float)i * 104.0f;
+        float x = 18.0f + (float)i * 132.0f;
         unsigned int color = (i == g_selected_tab)
             ? SF_COLOR_ACCENT : SF_COLOR_MUTED;
 
-        sf_text(x, 105, color, 0.58f, sf_i18n_translate(g_tab_text[i]));
+        sf_text(x, 105, color, 0.70f, sf_i18n_translate(g_tab_text[i]));
         if (i == g_selected_tab) {
-            vita2d_draw_rectangle(x, 116, 82, 3, SF_COLOR_ACCENT);
+            vita2d_draw_rectangle(x, 116, 112, 4, SF_COLOR_ACCENT);
         }
     }
 
@@ -1886,12 +1855,10 @@ void sf_home_draw(void)
         sf_draw_provider_directory();
     } else if (g_selected_tab == SF_IPTV_TAB) {
         sf_draw_iptv_presets();
-    } else if (g_selected_tab == SF_SEARCH_TAB) {
-        sf_draw_search();
     } else if (g_selected_tab == 0) {
         sf_draw_home_placeholder();
     } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
-               g_selected_tab == 4) {
+               g_selected_tab == SF_FAVORITES_TAB) {
         if (g_detail_mode) {
             if (g_tv_nav_mode == 1) {
                 sf_draw_season_page();
@@ -1907,35 +1874,38 @@ void sf_home_draw(void)
         sf_draw_placeholder_page();
     }
 
-    if (g_selected_tab == SF_SEARCH_TAB) {
-        sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
-            sf_i18n_get(SF_TXT_SEARCH_HINT));
+    if (g_search_active) {
+        sf_text(34, 524, SF_COLOR_MUTED, 0.62f,
+            sf_i18n_translate("START CLOSE SEARCH  TRIANGLE SEARCH  L2 MOVIES/TV"));
     } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
-                g_selected_tab == 4) && g_detail_mode && g_tv_nav_mode == 1) {
+                g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode && g_tv_nav_mode == 1) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             sf_i18n_get(SF_TXT_SEASON_HINT));
     } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
-                g_selected_tab == 4) && g_detail_mode && g_tv_nav_mode == 2) {
+                g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode && g_tv_nav_mode == 2) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             sf_i18n_get(SF_TXT_EPISODE_HINT));
     } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
-                g_selected_tab == 4) && g_detail_mode &&
+                g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode &&
                g_detail_item.type == SF_MEDIA_TV_SHOW) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             sf_i18n_get(SF_TXT_DETAIL_TV_HINT));
     } else if ((g_selected_tab == 1 || g_selected_tab == 2 ||
-                g_selected_tab == 4) && g_detail_mode) {
+                g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             sf_i18n_get(SF_TXT_DETAIL_MOVIE_HINT));
     } else if (g_selected_tab == 1 || g_selected_tab == 2 ||
-               g_selected_tab == 4) {
+               g_selected_tab == SF_FAVORITES_TAB) {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             sf_i18n_get(SF_TXT_CATALOG_HINT));
     } else {
         sf_text(34, 524, SF_COLOR_MUTED, 0.55f,
             sf_i18n_get(SF_TXT_NAV_HINT));
     }
-    sf_text(790, 524, SF_COLOR_MUTED, 0.50f, sf_i18n_get(SF_TXT_LANGUAGE_HINT));
+    if (!g_search_active) {
+        sf_text(34, 524, SF_COLOR_MUTED, 0.62f,
+            sf_i18n_translate("L1/R1 SWITCH SECTIONS  START SEARCH  SELECT LANGUAGE"));
+    }
 }
 
 void sf_home_shutdown(void)
