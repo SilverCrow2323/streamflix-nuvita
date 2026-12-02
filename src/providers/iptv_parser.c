@@ -30,6 +30,17 @@ static int sf_http_stream_url(const char *url)
     return 1;
 }
 
+static const char *sf_find_bytes(const char *haystack, size_t haystack_len,
+                                    const char *needle, size_t needle_len)
+{
+    size_t i;
+    if (needle_len == 0 || haystack_len < needle_len) return NULL;
+    for (i = 0; i <= haystack_len - needle_len; ++i) {
+        if (memcmp(haystack + i, needle, needle_len) == 0) return haystack + i;
+    }
+    return NULL;
+}
+
 static void sf_attr(const char *line, size_t len, const char *key,
                     char *out, size_t cap)
 {
@@ -95,17 +106,17 @@ int sf_iptv_parse_m3u(const char *data, size_t size,
             sf_attr(data + start, len, "http-referrer", pending.referrer, sizeof(pending.referrer));
             have_info = pending.name[0] != '\0';
         } else if (len > 14 && memcmp(data + start, "#EXTVLCOPT:", 11) == 0 && have_info) {
-            if (memmem(data + start, len, "http-user-agent=", 16) != NULL) {
-                const char *v = memmem(data + start, len, "http-user-agent=", 16) + 16;
+            if (sf_find_bytes(data + start, len, "http-user-agent=", 16) != NULL) {
+                const char *v = sf_find_bytes(data + start, len, "http-user-agent=", 16) + 16;
                 sf_copy(pending.user_agent, sizeof(pending.user_agent), v,
                     strcspn(v, "\r\n"));
-            } else if (memmem(data + start, len, "http-referrer=", 14) != NULL) {
-                const char *v = memmem(data + start, len, "http-referrer=", 14) + 14;
+            } else if (sf_find_bytes(data + start, len, "http-referrer=", 14) != NULL) {
+                const char *v = sf_find_bytes(data + start, len, "http-referrer=", 14) + 14;
                 sf_copy(pending.referrer, sizeof(pending.referrer), v,
                     strcspn(v, "\r\n"));
             }
-        } else if (have_info && (len > 7 && memcmp(data + start, "https://", 8) == 0 ||
-                                 len > 7 && memcmp(data + start, "http://", 7) == 0)) {
+        } else if (have_info && ((len >= 8 && memcmp(data + start, "https://", 8) == 0) ||
+                                 (len >= 7 && memcmp(data + start, "http://", 7) == 0))) {
             char url[SF_IPTV_CHANNEL_URL_MAX];
             sf_copy(url, sizeof(url), data + start, len);
             if (sf_http_stream_url(url)) {
