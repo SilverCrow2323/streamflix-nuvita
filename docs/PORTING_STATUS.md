@@ -60,6 +60,8 @@ Last updated: 2026-12-02
 
 - [x] Define a provider-independent playback backend contract.
 - [x] Audit candidate player repositories and record license/security constraints.
+- [x] Vendor isolated MIT HLS, MPEG-TS demux and VOD parser modules with upstream notices.
+- [x] Add host regression cases for HLS master/media parsing and MP4/TS container probing (execution pending latest CI).
 - [ ] Isolate the MIT VitaIPTV HLS/TS/VOD modules behind the NuVita playback contract.
 - [ ] Replace or harden its unverified TLS transport before any HTTPS playback.
 - [ ] Confirm HLS playlist, variant, segment, byte-range and redirect behavior.
@@ -85,7 +87,7 @@ Last updated: 2026-12-02
 - No physical PS Vita installation, launch, HTTPS request or playback test has been performed.
 - TMDb search is connected to the UI, but live API behavior still requires a physical-console test.
 - Pluto TV Italia remains research-only; no live provider is active.
-- No video player or stream resolver is implemented yet. Genre list retrieval, filtered discovery APIs and SQUARE-driven genre cycling are implemented. People/cast/crew navigation remains open. Movie/TV discovery now supports controller-driven page navigation; the current UI does not yet expose TMDb's total-page count. Poster caching is limited to four replaceable slots.
+- No video player or stream resolver is implemented yet. Portable HLS/TS/VOD parser modules are vendored and host-test cases are added, but they are not linked into the Vita executable. Genre list retrieval, filtered discovery APIs and SQUARE-driven genre cycling are implemented. People/cast/crew navigation remains open. Movie/TV discovery now supports controller-driven page navigation; the current UI does not yet expose TMDb's total-page count. Poster caching is limited to four replaceable slots.
 
 
 ## 2026-12-02 — HTTPS transport preflight
