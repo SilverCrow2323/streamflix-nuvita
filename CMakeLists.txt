@@ -20,6 +20,7 @@ if(SF_BUILD_TESTS)
         src/catalog/catalog.c
         src/providers/provider_registry.c
         src/providers/iptv_presets.c
+    src/providers/iptv_parser.c
         src/providers/iptv_parser.c
         src/providers/extractor_registry.c
         src/providers/tmdb_parser.c
