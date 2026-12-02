@@ -127,7 +127,10 @@ if(SF_ENABLE_FFMPEG_HLS)
     if(NOT EXISTS "${SF_FFMPEG_ROOT}/include/libavformat/avformat.h")
         message(FATAL_ERROR "Missing FFmpeg-vita headers in ${SF_FFMPEG_ROOT}/include")
     endif()
-    target_sources(${PROJECT_NAME}.elf PRIVATE src/net/ffmpeg_http.c)
+    target_sources(${PROJECT_NAME}.elf PRIVATE
+        src/net/ffmpeg_http.c
+        src/playback/ffmpeg_probe.c
+    )
     target_include_directories(${PROJECT_NAME}.elf PRIVATE "${SF_FFMPEG_ROOT}/include")
     target_compile_definitions(${PROJECT_NAME}.elf PRIVATE SF_ENABLE_FFMPEG_HLS=1)
     target_link_libraries(${PROJECT_NAME}.elf PRIVATE
