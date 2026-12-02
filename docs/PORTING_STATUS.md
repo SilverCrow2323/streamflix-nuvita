@@ -93,6 +93,9 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 ## Milestone 5 — IPTV presets and Reborn source inventory
 
 - [x] Inventory every configured Streamflix Reborn provider instance (71 configurations) and extractor instance (111 configurations, including nested variants).
+- [x] Register all 71 provider configurations in the native directory, preserving language variants and movie/TV capability metadata.
+- [x] Register all 111 upstream extractor configurations in a separate native inventory, including nested extractor variants.
+- [x] Add controller-driven Provider and Extractor directory screens with explicit PLANNED/RESEARCH states; none is falsely marked operational.
 - [x] Add a complete compatibility matrix separating provider catalogues from server extractors.
 - [x] Add a native IPTV preset registry backed by public iptv-org playlist indexes.
 - [x] Add worldwide, country, Italy, category, language and region preset groups.
