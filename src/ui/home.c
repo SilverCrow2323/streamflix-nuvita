@@ -33,7 +33,7 @@ static const SfTextId g_tab_text[] = {
     SF_TXT_SEARCH, SF_TXT_FAVORITES, SF_TXT_PROVIDERS
 };
 
-#define SF_TAB_COUNT (sizeof(g_tabs) / sizeof(g_tabs[0]))
+#define SF_TAB_COUNT (sizeof(g_tab_text) / sizeof(g_tab_text[0]))
 #define SF_SEARCH_TAB 3
 #define SF_PROVIDER_TAB 5
 #define SF_SEARCH_QUERY_MAX 64
@@ -89,7 +89,7 @@ static int g_search_running;
 static vita2d_texture *g_poster_textures[3];
 static vita2d_texture *g_detail_texture;
 
-static char g_search_message[112] = sf_i18n_get(SF_TXT_SEARCH_PROMPT);
+static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
 
 static void sf_catalog_load_discover(int is_tv);
 static void sf_free_list_posters(void);
