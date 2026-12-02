@@ -41,8 +41,7 @@ export PATH="$VITASDK/bin:$PATH"
     --disable-doc \
     --disable-debug \
     --disable-autodetect \
-    --disable-network \
-    --disable-everything \
+      --disable-everything \
     --enable-avcodec \
     --enable-avformat \
     --enable-avutil \
