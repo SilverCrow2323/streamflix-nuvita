@@ -1,0 +1,55 @@
+# NuVita Network Playback Engineering Decision
+
+Date: 2026-12-02
+
+## Current hard limit
+
+The current production playback path is `SceAvPlayer` fed with a local filesystem path. It is not a network URL/HLS player. A provider returning an `.m3u8` or remote MP4 URL therefore cannot be passed directly to the existing player and described as working.
+
+## Source and license review
+
+The bundled `third_party/vitaiptv` snapshot is MIT-licensed and already supplies:
+- HLS master/media playlist parsing, variant and audio-rendition selection;
+- MPEG-TS demuxing into H.264 access units and AAC frames;
+- MP4/Matroska/TS VOD index readers.
+
+Its original network transport was deliberately not imported because its TLS implementation disables certificate verification. NuVita must use authenticated HTTPS and bounded response handling.
+
+Two useful Vita projects were reviewed as engineering references:
+- ViTube demonstrates HLS, hardware video decoding and live/on-demand playback on Vita, but its repository and hardware-decoder dependency are GPL-3.0. Copying or linking that implementation would impose a project-wide copyleft decision. It is not being imported.
+- VitaMediaDeck also provides a mature network playback implementation, but the reviewed repository is GPL-3.0. Its source is not being copied into this project.
+- FFmpeg-vita is primarily LGPL-2.1-or-later when built without optional GPL components. Its Vita fork adds `h264_vita`, `aac_vita` and `mp3_vita` hardware decoder integrations. The reviewed revision is pinned below.
+
+## Selected implementation direction
+
+Build a NuVita-owned network playback backend around:
+1. FFmpeg-vita's LGPL-only codec/demux libraries, with GPL and nonfree components disabled.
+2. NuVita's authenticated SceHttp transport, exposed to FFmpeg through bounded custom I/O callbacks. Do not rely on an unreviewed HTTP/TLS stack.
+3. FFmpeg HLS demuxing for master/media playlists, variants, segment sequencing, timestamps and live playlist refresh.
+4. Vita hardware H.264/AAC decoder paths exposed by FFmpeg-vita, with direct frame presentation to Vita2D.
+5. Existing provider/extractor contracts returning normalized stream descriptors; DRM-protected streams and browser-challenge bypasses remain unsupported.
+
+Pinned FFmpeg-vita source revision:
+`fish47/FFmpeg-vita@3736b0c78da9553b2098dbb0ade0a2e0ddd1753f`
+
+Relevant public API documentation:
+- VitaSDK SceVideodec: https://docs.vitasdk.org/group__SceVideoDecUser.html
+- VitaSDK SceAudiodec: https://docs.vitasdk.org/group__SceAudiodecUser.html
+- FFmpeg-vita hardware decoder notes: https://github.com/fish47/FFmpeg-vita/blob/vita/README-vita.md
+
+## Acceptance gates
+
+- [ ] Build the pinned FFmpeg-vita libraries with LGPL-only configuration and archive the complete build configuration.
+- [ ] Add host tests for custom-IO URL validation, range handling, redirect policy and bounded reads.
+- [ ] Add a deterministic HLS VOD fixture test covering master selection, media segments, timestamps and end-of-list.
+- [ ] Decode a known H.264/AAC sample using the Vita hardware decoder on a physical console.
+- [ ] Play a public, non-DRM HLS test stream over verified HTTPS with audio/video synchronization.
+- [ ] Test live playlist refresh, network interruption, cancellation and memory bounds.
+- [ ] Only then enable provider server playback and change provider status from EXPERIMENTAL to AVAILABLE.
+
+## Explicit non-goals
+
+- No disabling TLS verification.
+- No DRM decryption, Widevine/PlayReady/FairPlay bypass, CAPTCHA bypass or browser challenge evasion.
+- No claiming that a playlist parser or stream URL is equivalent to successful playback.
+- No GPL-3.0 player code imported without an explicit project licensing decision.
