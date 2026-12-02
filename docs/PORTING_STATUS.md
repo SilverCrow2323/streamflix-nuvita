@@ -108,3 +108,10 @@ The upstream audit and native interfaces are committed. The host regression harn
 - [x] Exercise actual newline, carriage-return, tab and DEL bytes in search queries; escaped backslash spellings do not test the control-byte rejection branch.
 - [x] Keep the assertions in the host catalogue harness so they run with the existing C regression job.
 - [ ] Verify the same behavior through the on-device search UI; host C tests do not establish controller or rendering behavior.
+
+
+## 2026-12-02 — printable ASCII query boundary
+
+- [x] Reject every search-query byte outside printable ASCII, avoiding partial UTF-8 byte matching in an explicitly ASCII case-insensitive API.
+- [x] Add host regressions for a valid multibyte UTF-8 query and an invalid high-byte sequence.
+- [ ] Keep provider transport, VPK packaging and physical PS Vita validation open; this is a native host input contract only.
