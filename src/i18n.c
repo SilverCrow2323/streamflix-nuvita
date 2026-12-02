@@ -184,7 +184,11 @@ static const SfTranslationPair g_translations[] = {
     {"Type a title...", "Scrivi un titolo..."},
     {"TV SERIES  /  L1 CHANGE MODE", "SERIE TV  /  L1 CAMBIA MODALITA"},
     {"MOVIES  /  L1 CHANGE MODE", "FILM  /  L1 CAMBIA MODALITA"},
-    {"Unable to open local video (0x%08X).", "Impossibile aprire il video locale (0x%08X)."}
+    {"Unable to open local video (0x%08X).", "Impossibile aprire il video locale (0x%08X)."},
+    {"Press TRIANGLE to search TMDb.", "Premi TRIANGOLO per cercare su TMDb."},
+    {"MOVIES / POPULAR", "FILM / POPOLARI"},
+    {"TV SERIES / POPULAR", "SERIE TV / POPOLARI"},
+    {"GENRE: %s", "GENERE: %s"}
 };
 
 const char *sf_i18n_translate(const char *text)
