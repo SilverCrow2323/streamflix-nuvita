@@ -2,6 +2,7 @@
 #define STREAMFLIX_IPTV_H
 
 #include <stddef.h>
+#include "streamflix/provider.h"
 
 #define SF_IPTV_CHANNEL_NAME_MAX 128
 #define SF_IPTV_CHANNEL_URL_MAX 512
@@ -25,7 +26,7 @@ int sf_iptv_parse_m3u(
 );
 
 /* Downloads a public preset over verified HTTPS, then parses its M3U entries. */
-int sf_iptv_load_preset(
+SfProviderResult sf_iptv_load_preset(
     const char *preset_id,
     SfIptvChannel *channels, size_t capacity, size_t *written
 );
