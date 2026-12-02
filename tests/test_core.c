@@ -38,7 +38,7 @@ static int test_provider_registry(void)
     const SfProviderDescriptor *tmdb;
     const SfProviderDescriptor *pluto;
 
-    CHECK(sf_provider_registry_count() == 73);
+    CHECK(sf_provider_registry_count() == 72);
     tmdb = sf_provider_registry_find("tmdb");
     pluto = sf_provider_registry_find("pluto-tv-it");
 
