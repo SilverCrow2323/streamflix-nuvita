@@ -189,6 +189,11 @@ static const SfTranslationPair g_translations[] = {
     {"MOVIES / POPULAR", "FILM / POPOLARI"},
     {"TV SERIES / POPULAR", "SERIE TV / POPOLARI"},
     {"GENRE: %s", "GENERE: %s"}
+    {"IPTV", "IPTV"},
+    {"IPTV PRESET DIRECTORY", "DIRECTORY PRESET IPTV"},
+    {"Public GitHub playlist indexes. Select a preset to inspect it.", "Indici di playlist pubbliche GitHub. Seleziona un preset per consultarne i dettagli."},
+    {"SELECTED PLAYLIST", "PLAYLIST SELEZIONATA"},
+    {"D-PAD UP/DOWN  SELECT PRESET  /  REMOTE IMPORT IN DEVELOPMENT", "CROCETTA SU/GIU  SELEZIONA PRESET  /  IMPORTAZIONE REMOTA IN SVILUPPO"},
 };
 
 const char *sf_i18n_translate(const char *text)
