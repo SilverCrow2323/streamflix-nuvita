@@ -147,6 +147,10 @@ SfProviderResult sf_http_get(
     *response_size = 0;
     *http_status = 0;
 
+    if (!sf_http_url_is_allowed(url)) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+
     provider_result = sf_http_init();
     if (provider_result != SF_PROVIDER_OK) {
         return provider_result;
