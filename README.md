@@ -1,5 +1,7 @@
 # Streamflix NuVita
 
+[English](README.md) · [Italiano](README.it.md)
+
 **A native PlayStation Vita adaptation of Streamflix Reborn.**
 
 Streamflix NuVita is a from-scratch PS Vita application intended to reproduce the browsing and playback experience of Streamflix Reborn as closely as the Vita hardware and available software stack allow.
