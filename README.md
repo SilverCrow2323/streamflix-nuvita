@@ -21,6 +21,8 @@ Streamflix NuVita is a from-scratch PS Vita application intended to reproduce th
 
 The imported Streamflix Reborn project is retained in streamflix-reborn-android/ as a reference snapshot. It is not compiled into the Vita application.
 
+Project contract: [PROJECT.md](PROJECT.md) · [ROADMAP.md](ROADMAP.md)
+
 See:
 
 - Upstream source audit: docs/UPSTREAM_AUDIT.md
