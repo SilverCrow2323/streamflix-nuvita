@@ -1235,7 +1235,7 @@ static void sf_start_ffmpeg_channel(const SfIptvChannel *channel)
     result = sf_ffmpeg_player_open(channel->url, headers, count);
     if (result < 0) {
         snprintf(g_search_message, sizeof(g_search_message),
-            "Unable to start network player (%d)", result);
+            sf_i18n_translate("Unable to start network player (%d)"), result);
     }
 }
 #endif
@@ -1861,18 +1861,18 @@ void sf_home_draw(void)
         sf_ffmpeg_player_draw();
         sf_ffmpeg_player_get_status(&network_status);
         if (network_status.state == SF_FFMPEG_PLAYER_OPENING) {
-            sf_text(34, 38, SF_COLOR_TEXT, 0.72f, "CONNECTING TO STREAM...");
+            sf_text(34, 38, SF_COLOR_TEXT, 0.72f, sf_i18n_translate("CONNECTING TO STREAM..."));
         } else if (network_status.state == SF_FFMPEG_PLAYER_PLAYING) {
-            sf_text(34, 38, SF_COLOR_TEXT, 0.72f, "PLAYING");
+            sf_text(34, 38, SF_COLOR_TEXT, 0.72f, sf_i18n_translate("PLAYING"));
         } else if (network_status.state == SF_FFMPEG_PLAYER_PAUSED) {
-            sf_text(34, 38, SF_COLOR_TEXT, 0.72f, "PAUSED");
+            sf_text(34, 38, SF_COLOR_TEXT, 0.72f, sf_i18n_translate("PAUSED"));
         } else if (network_status.state == SF_FFMPEG_PLAYER_ENDED) {
-            sf_text(34, 38, SF_COLOR_WARNING, 0.72f, "STREAM ENDED");
+            sf_text(34, 38, SF_COLOR_WARNING, 0.72f, sf_i18n_translate("STREAM ENDED"));
         } else if (network_status.state == SF_FFMPEG_PLAYER_ERROR) {
-            snprintf(status_line, sizeof(status_line), "STREAM ERROR: %d", network_status.error_code);
+            snprintf(status_line, sizeof(status_line), sf_i18n_translate("STREAM ERROR: %d"), network_status.error_code);
             sf_text(34, 38, SF_COLOR_WARNING, 0.72f, status_line);
         }
-        sf_text(34, 524, SF_COLOR_TEXT, 0.58f, "X PAUSE / RESUME     O STOP");
+        sf_text(34, 524, SF_COLOR_TEXT, 0.58f, sf_i18n_translate("X PAUSE / RESUME  O STOP"));
         return;
     }
 #endif
