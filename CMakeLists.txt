@@ -100,6 +100,7 @@ add_executable(${PROJECT_NAME}.elf
     src/i18n.c
     src/i18n_vita.c
     src/playback/vita_player.c
+    src/pad.c
 )
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE include)
