@@ -4,6 +4,7 @@
 #include "streamflix/catalog.h"
 #include "streamflix/provider_registry.h"
 #include "streamflix/iptv_presets.h"
+#include "streamflix/iptv.h"
 #include "streamflix/extractor_registry.h"
 #include "streamflix/tmdb.h"
 #include "streamflix/http.h"
@@ -84,6 +85,42 @@ static int test_iptv_presets(void)
     CHECK(sf_iptv_presets_find("missing") == NULL);
     CHECK(sf_iptv_presets_find(NULL) == NULL);
     CHECK(sf_iptv_presets_find("") == NULL);
+    return 0;
+}
+
+static int test_iptv_m3u_parser(void)
+{
+    static const char playlist[] =
+        "#EXTM3U\n"
+        "#EXTINF:-1 tvg-id=\"rai-1\" tvg-logo=\"https://img.example/rai.png\" group-title=\"General\",Rai 1\n"
+        "https://stream.example/rai1.m3u8\n"
+        "#EXTINF:-1 group-title=\"News\",News Channel\n"
+        "#EXTVLCOPT:http-user-agent=NuVita-Test-Agent\n"
+        "http://stream.example/news.m3u8\n"
+        "#EXTINF:-1,Blocked invalid\n"
+        "javascript:alert(1)\n"
+        "#EXTINF:-1,Missing URL\n";
+    SfIptvChannel channels[2];
+    size_t written = 0;
+
+    CHECK(sf_iptv_parse_m3u(playlist, sizeof(playlist) - 1,
+        channels, 2, &written) == 0);
+    CHECK(written == 2);
+    CHECK(strcmp(channels[0].name, "Rai 1") == 0);
+    CHECK(strcmp(channels[0].group, "General") == 0);
+    CHECK(strcmp(channels[0].logo, "https://img.example/rai.png") == 0);
+    CHECK(strcmp(channels[0].url, "https://stream.example/rai1.m3u8") == 0);
+    CHECK(strcmp(channels[1].name, "News Channel") == 0);
+    CHECK(strcmp(channels[1].user_agent, "NuVita-Test-Agent") == 0);
+    CHECK(strcmp(channels[1].url, "http://stream.example/news.m3u8") == 0);
+
+    written = 0;
+    CHECK(sf_iptv_parse_m3u(playlist, sizeof(playlist) - 1,
+        channels, 1, &written) == -2);
+    CHECK(written == 1);
+    written = 99;
+    CHECK(sf_iptv_parse_m3u(NULL, 0, channels, 2, &written) == -1);
+    CHECK(written == 0);
     return 0;
 }
 
@@ -468,6 +505,7 @@ int main(void)
         test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
         test_iptv_presets() != 0 ||
+        test_iptv_m3u_parser() != 0 ||
         test_extractor_registry() != 0 ||
         test_tmdb_movie_parser() != 0 ||
         test_tmdb_search_capacity_ignores_invalid_rows() != 0 ||
