@@ -701,7 +701,7 @@ void sf_home_update(const SceCtrlData *pad)
                     g_player_active = 1;
                 } else {
                     snprintf(g_search_message, sizeof(g_search_message),
-                        "Unable to open local video (0x%08X).", (unsigned int)result);
+                        sf_i18n_translate("Unable to open local video (0x%08X)."), (unsigned int)result);
                 }
             }
         }
@@ -979,9 +979,9 @@ static void sf_draw_provider_directory(void)
 {
     size_t count = sf_provider_registry_count();
 
-    sf_text(34, 160, SF_COLOR_TEXT, 1.05f, "DIRECTORY PROVIDER");
+    sf_text(34, 160, SF_COLOR_TEXT, 1.05f, sf_i18n_translate("PROVIDER DIRECTORY"));
     sf_text(34, 184, SF_COLOR_MUTED, 0.68f,
-        "Fonti individuate nel porting. Le voci PLANNED non sono ancora operative.");
+        sf_i18n_translate("Sources identified in the port. Planned entries are not operational yet."));
 
     for (size_t i = 0; i < count; ++i) {
         const SfProviderDescriptor *provider = sf_provider_registry_get(i);
@@ -1020,14 +1020,14 @@ static void sf_draw_provider_directory(void)
 
     vita2d_draw_rectangle(34, 458, 892, 1, SF_COLOR_PANEL_2);
     sf_text(34, 492, SF_COLOR_MUTED, 0.62f,
-        "Lo stato cambia solo dopo implementazione e verifica reale del provider.");
+        sf_i18n_translate("Provider status changes only after implementation and real verification."));
 }
 
 static void sf_draw_home_placeholder(void)
 {
-    sf_text(34, 160, SF_COLOR_TEXT, 1.05f, "CONTINUA A GUARDARE");
+    sf_text(34, 160, SF_COLOR_TEXT, 1.05f, sf_i18n_translate("Continue watching"));
     sf_text(34, 184, SF_COLOR_MUTED, 0.68f,
-        "La tua raccolta apparira qui quando un provider sara configurato.");
+        sf_i18n_translate("Your library will appear here when a provider is configured."));
 
     for (unsigned int i = 0; i < 3; ++i) {
         float x = 34.0f + (float)i * 294.0f;
@@ -1042,14 +1042,14 @@ static void sf_draw_home_placeholder(void)
         if (item != NULL) {
             sf_text(x + 16, 252, SF_COLOR_TEXT, 0.76f, item->title);
             sf_text(x + 16, 286, SF_COLOR_MUTED, 0.62f,
-                "IN ATTESA DI CONFIGURAZIONE");
+                sf_i18n_translate("Waiting for configuration"));
         }
     }
 
     vita2d_draw_rectangle(34, 350, 892, 1, SF_COLOR_PANEL_2);
-    sf_text(34, 390, SF_COLOR_TEXT, 0.95f, "PRONTI PER IL PORTING");
+    sf_text(34, 390, SF_COLOR_TEXT, 0.95f, sf_i18n_translate("Ready for porting"));
     sf_text(34, 420, SF_COLOR_MUTED, 0.72f,
-        "Catalogo TMDb collegato: Film, Serie, ricerca e preferiti. Riproduzione in sviluppo.");
+        sf_i18n_translate("TMDb catalogue connected: Movies, Series, search and favorites. Playback is in development."));
 }
 
 static void sf_draw_catalog_page(void)
@@ -1058,12 +1058,12 @@ static void sf_draw_catalog_page(void)
     char genre_line[96];
     size_t start = g_selected_card >= 6 ? g_selected_card - 5 : 0;
     const char *title = g_selected_tab == 1 ? "FILM / POPOLARI" :
-        (g_selected_tab == 2 ? "SERIE TV / POPOLARI" : "PREFERITI");
+        (g_selected_tab == 2 ? "SERIE TV / POPOLARI" : sf_i18n_translate("Favorites"));
 
     sf_text(34, 155, SF_COLOR_TEXT, 1.02f, title);
     sf_text(34, 181, SF_COLOR_WARNING, 0.62f, g_search_message);
     if (g_selected_tab == 1 || g_selected_tab == 2) {
-        const char *genre_name = "TUTTI";
+        const char *genre_name = sf_i18n_translate("All");
         if (g_selected_genre > 0 && g_selected_genre <= g_genre_count) {
             genre_name = g_genres[g_selected_genre - 1].name;
         }
@@ -1074,8 +1074,8 @@ static void sf_draw_catalog_page(void)
     if (g_search_count == 0) {
         sf_text(34, 235, SF_COLOR_MUTED, 0.74f,
             g_selected_tab == 4
-                ? "Nessun preferito. Aggiungi un titolo dalla sua scheda."
-                : "Nessun risultato. Controlla il token TMDb o aggiorna il catalogo.");
+                ? sf_i18n_translate("No favorites yet. Add a title from its details page.")
+                : sf_i18n_translate("No results. Check the TMDb token or refresh the catalogue."));
     }
 
     for (size_t row = 0; row < 6 && start + row < g_search_count; ++row) {
@@ -1118,7 +1118,7 @@ static void sf_draw_wrapped_text(
     const char *cursor = source;
 
     if (cursor == NULL || cursor[0] == '\0') {
-        sf_text(x, y, color, size, "Nessuna trama disponibile.");
+        sf_text(x, y, color, size, sf_i18n_translate("No synopsis available."));
         return;
     }
 
@@ -1157,7 +1157,7 @@ static void sf_draw_season_page(void)
 {
     char line[160];
     size_t start = g_selected_season >= 10 ? g_selected_season - 9 : 0;
-    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, "STAGIONI");
+    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, sf_i18n_translate("Seasons"));
     sf_text(34, 181, SF_COLOR_WARNING, 0.62f, g_search_message);
 
     for (size_t row = 0; row < 10 && start + row < g_season_count; ++row) {
@@ -1180,7 +1180,7 @@ static void sf_draw_episode_page(void)
 {
     char line[160];
     size_t start = g_selected_episode >= 10 ? g_selected_episode - 9 : 0;
-    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, "EPISODI");
+    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, sf_i18n_translate("Episodes"));
     sf_text(34, 181, SF_COLOR_WARNING, 0.62f, g_search_message);
 
     for (size_t row = 0; row < 10 && start + row < g_episode_count; ++row) {
@@ -1206,7 +1206,7 @@ static void sf_draw_detail_page(void)
 
     sf_text(34, 155, SF_COLOR_TEXT, 1.02f, item->title);
     snprintf(line, sizeof(line), sf_i18n_translate("%s  /  %u  /  %s %u min  /  %u.%u/10"),
-        item->type == SF_MEDIA_TV_SHOW ? "SERIE TV" : "FILM",
+        item->type == SF_MEDIA_TV_SHOW ? sf_i18n_translate("TV series") : sf_i18n_translate("Movie"),
         (unsigned int)item->year,
         item->type == SF_MEDIA_TV_SHOW ? "EP" : sf_i18n_translate("RUNTIME"),
         (unsigned int)item->duration_minutes,
@@ -1215,7 +1215,7 @@ static void sf_draw_detail_page(void)
     sf_text(34, 190, SF_COLOR_WARNING, 0.68f, line);
 
     vita2d_draw_rectangle(34, 218, 892, 190, SF_COLOR_PANEL);
-    sf_text(56, 254, SF_COLOR_TEXT, 0.70f, "TRAMA");
+    sf_text(56, 254, SF_COLOR_TEXT, 0.70f, sf_i18n_translate("Overview"));
     sf_draw_wrapped_text(
         56, 288, SF_COLOR_MUTED, 0.64f, item->overview, 76, 5
     );
@@ -1224,46 +1224,46 @@ static void sf_draw_detail_page(void)
     }
     sf_text(56, 425, SF_COLOR_WARNING, 0.62f,
         sf_favorites_contains(item)
-            ? "QUADRATO  RIMUOVI DAI PREFERITI"
-            : "QUADRATO  AGGIUNGI AI PREFERITI");
+            ? sf_i18n_translate("SQUARE  REMOVE FROM FAVORITES")
+            : sf_i18n_translate("SQUARE  ADD TO FAVORITES"));
     if (item->type == SF_MEDIA_TV_SHOW) {
         sf_text(56, 450, SF_COLOR_TEXT, 0.60f,
-            "X  APRI STAGIONI ED EPISODI");
+            sf_i18n_translate("X  OPEN SEASONS AND EPISODES"));
     }
     sf_text(56, 475, SF_COLOR_MUTED, 0.55f, g_search_message);
     sf_text(34, 500, SF_COLOR_MUTED, 0.55f,
-        "La riproduzione non e ancora collegata. Premi O per tornare ai risultati.");
+        sf_i18n_translate("Playback is not connected yet. Press O to return to results."));
 }
 
 static void sf_draw_placeholder_page(void)
 {
-    const char *title = "IN SVILUPPO";
-    const char *description = "Questa sezione verra collegata al catalogo remoto.";
+    const char *title = sf_i18n_translate("In development");
+    const char *description = sf_i18n_translate("This section will be connected to the remote catalogue.");
 
     if (g_selected_tab == 4) {
-        title = "PREFERITI";
-        description = "La persistenza locale dei preferiti non e ancora implementata.";
+        title = sf_i18n_translate("Favorites");
+        description = sf_i18n_translate("Local favorites persistence is not implemented yet.");
     }
 
     sf_text(34, 160, SF_COLOR_TEXT, 1.05f, title);
     vita2d_draw_rectangle(34, 188, 892, 174, SF_COLOR_PANEL);
     sf_text(58, 240, SF_COLOR_MUTED, 0.78f, description);
     sf_text(58, 282, SF_COLOR_WARNING, 0.68f,
-        "Nessuna funzionalita viene mostrata come attiva prima della verifica.");
+        sf_i18n_translate("No feature is shown as active before verification."));
 }
 
 static void sf_draw_search(void)
 {
     char line[160];
 
-    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, "RICERCA TMDb");
+    sf_text(34, 155, SF_COLOR_TEXT, 1.02f, sf_i18n_translate("TMDb search"));
     sf_text(34, 181, SF_COLOR_MUTED, 0.62f,
-        g_search_tv ? "SERIE TV  /  L1 CAMBIA MODALITA" :
-                      "FILM  /  L1 CAMBIA MODALITA");
+        g_search_tv ? sf_i18n_translate("TV SERIES  /  L1 CHANGE MODE") :
+                      sf_i18n_translate("MOVIES  /  L1 CHANGE MODE"));
 
     vita2d_draw_rectangle(34, 195, 892, 38, SF_COLOR_PANEL);
     sf_text(48, 221, SF_COLOR_TEXT, 0.78f,
-        g_search_query[0] != '\0' ? g_search_query : "Scrivi un titolo...");
+        g_search_query[0] != '\0' ? g_search_query : sf_i18n_translate("Type a title..."));
 
     sf_text(34, 258, SF_COLOR_WARNING, 0.62f, g_search_message);
 
