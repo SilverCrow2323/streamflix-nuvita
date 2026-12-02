@@ -40,6 +40,8 @@ typedef enum {
 } SfTextId;
 
 void sf_i18n_init(SfLanguage language);
+SfLanguage sf_i18n_load(void);
+int sf_i18n_save(void);
 void sf_i18n_set_language(SfLanguage language);
 void sf_i18n_toggle(void);
 SfLanguage sf_i18n_language(void);
