@@ -182,5 +182,8 @@ const char *sf_i18n_language_code(void)
 
 const char *sf_i18n_get(SfTextId id)
 {
+    if (id < 0 || id >= SF_TXT_COUNT) {
+        return "";
+    }
     return g_language == SF_LANG_IT ? g_italian[id] : g_english[id];
 }
