@@ -51,7 +51,8 @@ Relevant public API documentation:
 - [x] Prevent Authorization/Cookie headers from being forwarded to cross-origin CDN resources; only non-credential headers may cross origins.
 - [ ] Add host tests for custom-IO URL validation, range handling, redirect policy and bounded reads.
 - [x] Add an HLS compatibility probe that uses custom HTTPS AVIO and accepts only H.264 video plus AAC audio within the Vita decode envelope.
-- [x] Implement an asynchronous HLS player using FFmpeg-vita H.264/AAC hardware decoders, SceAudioOut, Vita2D frame presentation and channel-selection controls. Compilation and physical-device validation are still pending.
+- [x] Implement an asynchronous HLS player using FFmpeg-vita H.264/AAC hardware decoders, SceAudioOut, Vita2D frame presentation and channel-selection controls. The FFmpeg-enabled VitaSDK compilation passed; physical-device validation remains pending.
+- [x] Compile and package the NuVita application with `SF_ENABLE_FFMPEG_HLS=ON` in CI run 46995702465.
 - [ ] Add a deterministic HLS VOD fixture test covering master selection, media segments, timestamps and end-of-list.
 - [ ] Decode a known H.264/AAC sample using the Vita hardware decoder on a physical console.
 - [ ] Play a public, non-DRM HLS test stream over verified HTTPS with audio/video synchronization.
