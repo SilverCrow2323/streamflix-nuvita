@@ -643,7 +643,11 @@ static void sf_on_tab_changed(void)
 {
     g_selected_card = 0;
     g_detail_mode = 0;
-    if (g_selected_tab == SF_PROVIDER_TAB) {
+    if (g_selected_tab == SF_IPTV_TAB) {
+        g_iptv_nav_mode = 0;
+        g_iptv_channel_count = 0;
+        g_iptv_preset_id[0] = 0;
+    } else if (g_selected_tab == SF_PROVIDER_TAB) {
         g_provider_nav_mode = 0;
         g_provider_language = 0;
         g_provider_selected = 0;
@@ -742,6 +746,33 @@ void sf_home_update(const SceCtrlData *pad)
 
     if (pressed & SCE_CTRL_SELECT) {
         sf_change_language();
+        return;
+    }
+
+    if (g_selected_tab == SF_IPTV_TAB) {
+        if (g_iptv_nav_mode == 1) {
+            if (pressed & SCE_CTRL_CIRCLE) {
+                g_iptv_nav_mode = 0;
+                g_selected_card = g_iptv_selected_preset;
+                return;
+            }
+            if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
+            if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < g_iptv_channel_count) ++g_selected_card;
+            return;
+        }
+        if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
+        if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < sf_iptv_presets_count()) ++g_selected_card;
+        if (pressed & SCE_CTRL_CROSS) {
+            const SfIptvPreset *preset = sf_iptv_presets_get(g_selected_card);
+            if (preset != NULL) {
+                snprintf(g_iptv_preset_id, sizeof(g_iptv_preset_id), "%s", preset->id);
+                g_iptv_selected_preset = g_selected_card;
+                g_iptv_channel_count = 0;
+                memset(g_iptv_channels, 0, sizeof(g_iptv_channels));
+                sf_start_tmdb_task(SF_TASK_IPTV_PRESET,
+                    sf_i18n_translate("Downloading and parsing public playlist..."));
+            }
+        }
         return;
     }
 
