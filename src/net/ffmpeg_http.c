@@ -1,4 +1,6 @@
 #include <errno.h>
+#include <stdio.h>
+#include <strings.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -7,6 +9,7 @@
 #include <libavutil/mem.h>
 
 #include "streamflix/ffmpeg_http.h"
+#include "streamflix/http.h"
 
 #define SF_FFMPEG_HTTP_BUFFER_SIZE (32u * 1024u)
 #define SF_FFMPEG_HTTP_RESOURCE_LIMIT (32u * 1024u * 1024u)
@@ -19,6 +22,7 @@ typedef struct {
 struct SfFfmpegHttpSession {
     SfHttpStreamHeader headers[SF_HTTP_STREAM_HEADER_MAX];
     size_t header_count;
+    char root_url[1024];
     AVIOContext *root_io;
     SfFfmpegHttpResource *root_resource;
 };
@@ -78,8 +82,22 @@ static int sf_ffmpeg_http_open_resource(
 
     resource = calloc(1, sizeof(*resource));
     if (resource == NULL) return AVERROR(ENOMEM);
-    result = sf_http_stream_open(url, session->headers, session->header_count,
-        SF_FFMPEG_HTTP_RESOURCE_LIMIT, &resource->stream, &resource->content_length);
+    {
+        SfHttpStreamHeader filtered[SF_HTTP_STREAM_HEADER_MAX];
+        size_t filtered_count = 0, i;
+        int same_origin = session->root_url[0] == '\0' ||
+            sf_http_url_same_origin(session->root_url, url);
+        for (i = 0; i < session->header_count; ++i) {
+            const char *name = session->headers[i].name;
+            int credential = strcasecmp(name, "Authorization") == 0 ||
+                             strcasecmp(name, "Cookie") == 0;
+            if (same_origin || !credential) {
+                filtered[filtered_count++] = session->headers[i];
+            }
+        }
+        result = sf_http_stream_open(url, filtered, filtered_count,
+            SF_FFMPEG_HTTP_RESOURCE_LIMIT, &resource->stream, &resource->content_length);
+    }
     if (result != SF_PROVIDER_OK) {
         free(resource);
         return result == SF_PROVIDER_ERR_CAPACITY ? AVERROR(EFBIG) :
@@ -145,6 +163,11 @@ int sf_ffmpeg_http_open(
     if (header_count != 0) {
         memcpy(session->headers, headers, header_count * sizeof(headers[0]));
         session->header_count = header_count;
+    }
+    if (snprintf(session->root_url, sizeof(session->root_url), "%s", url) >=
+        (int)sizeof(session->root_url)) {
+        free(session);
+        return AVERROR(EINVAL);
     }
 
     result = sf_ffmpeg_http_open_resource(session, url,
