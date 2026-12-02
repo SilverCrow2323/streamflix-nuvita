@@ -22,6 +22,7 @@ if(SF_BUILD_TESTS)
         src/providers/tmdb_parser.c
         src/net/url_policy.c
         src/playback/yuv.c
+        src/i18n.c
         third_party/vitaiptv/src/hls.c
         third_party/vitaiptv/src/tsdemux.c
         third_party/vitaiptv/src/vod.c
@@ -35,6 +36,11 @@ if(SF_BUILD_TESTS)
     target_compile_options(streamflix_core_tests PRIVATE -Wall -Wextra -Wpedantic)
 
     add_test(NAME streamflix_core_tests COMMAND streamflix_core_tests)
+
+    add_executable(streamflix_i18n_tests tests/test_i18n.c src/i18n.c)
+    target_include_directories(streamflix_i18n_tests PRIVATE include)
+    target_compile_options(streamflix_i18n_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME streamflix_i18n_tests COMMAND streamflix_i18n_tests)
     return()
 endif()
 
@@ -90,6 +96,7 @@ add_executable(${PROJECT_NAME}.elf
     src/net/http.c
     src/net/url_policy.c
     src/playback/yuv.c
+    src/i18n.c
 )
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE include)
