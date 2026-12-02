@@ -1,0 +1,40 @@
+#ifndef STREAMFLIX_FFMPEG_PLAYER_H
+#define STREAMFLIX_FFMPEG_PLAYER_H
+
+#include <stdint.h>
+#include "streamflix/http_stream.h"
+
+typedef enum {
+    SF_FFMPEG_PLAYER_IDLE = 0,
+    SF_FFMPEG_PLAYER_OPENING,
+    SF_FFMPEG_PLAYER_PLAYING,
+    SF_FFMPEG_PLAYER_PAUSED,
+    SF_FFMPEG_PLAYER_ENDED,
+    SF_FFMPEG_PLAYER_ERROR
+} SfFfmpegPlayerState;
+
+typedef struct {
+    SfFfmpegPlayerState state;
+    int error_code;
+    uint64_t position_ms;
+    uint64_t duration_ms;
+    unsigned int width;
+    unsigned int height;
+    unsigned char is_live;
+    unsigned char has_audio;
+} SfFfmpegPlayerStatus;
+
+/* Starts an HTTPS HLS session asynchronously. H.264 + AAC are required. */
+int sf_ffmpeg_player_open(
+    const char *url,
+    const SfHttpStreamHeader *headers,
+    size_t header_count
+);
+void sf_ffmpeg_player_update(void);
+void sf_ffmpeg_player_draw(void);
+void sf_ffmpeg_player_set_paused(int paused);
+void sf_ffmpeg_player_get_status(SfFfmpegPlayerStatus *status);
+int sf_ffmpeg_player_is_active(void);
+void sf_ffmpeg_player_stop(void);
+
+#endif
