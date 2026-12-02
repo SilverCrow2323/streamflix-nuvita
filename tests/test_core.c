@@ -36,7 +36,7 @@ static int test_provider_registry(void)
     const SfProviderDescriptor *tmdb;
     const SfProviderDescriptor *pluto;
 
-    CHECK(sf_provider_registry_count() == 2);
+    CHECK(sf_provider_registry_count() == 73);
     tmdb = sf_provider_registry_find("tmdb");
     pluto = sf_provider_registry_find("pluto-tv-it");
 
@@ -53,6 +53,9 @@ static int test_provider_registry(void)
     CHECK(pluto->status == SF_PROVIDER_PLANNED);
     CHECK((pluto->capabilities & SF_PROVIDER_CAP_LIVE) != 0);
 
+    CHECK(sf_provider_registry_find("streaming-community-it") != NULL);
+    CHECK(sf_provider_registry_find("vavoo-en") != NULL);
+    CHECK(sf_provider_registry_find("iptv-org") != NULL);
     CHECK(sf_provider_registry_find("not-a-provider") == NULL);
     CHECK(sf_provider_registry_find(NULL) == NULL);
     CHECK(sf_provider_registry_find("") == NULL);
