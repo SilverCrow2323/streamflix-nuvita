@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-02
 
+Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita's first player milestone is now explicitly local MP4/SceAvPlayer before network streaming.
+
 ## Milestone 0 — native application shell and packaging
 
 - [x] Establish project identity and repository documentation.
@@ -63,7 +65,8 @@ Last updated: 2026-12-02
 - [x] Define a provider-independent playback backend contract.
 - [x] Audit candidate player repositories and record license/security constraints.
 - [x] Vendor isolated MIT HLS, MPEG-TS demux and VOD parser modules with upstream notices.
-- [x] Add host regression cases for HLS master/media parsing and MP4/TS container probing (execution pending latest CI).
+- [x] Add host regression cases for HLS master/media parsing and MP4/TS container probing.
+- [x] Correct escaped-newline HLS fixtures and the genre parser's empty-string check after CI exposed both issues; a fresh passing Actions run is still pending.
 - [ ] Isolate the MIT VitaIPTV HLS/TS/VOD modules behind the NuVita playback contract.
 - [ ] Replace or harden its unverified TLS transport before any HTTPS playback.
 - [ ] Confirm HLS playlist, variant, segment, byte-range and redirect behavior.
@@ -83,10 +86,9 @@ Last updated: 2026-12-02
 
 ## Verification record
 
-- GitHub Actions host-side core tests pass, including the TMDb parser fixtures.
-- Genre parser regression tests were added in the latest catalogue milestone; no new Actions run has yet been confirmed for the newest commits, so this addition is not marked CI-verified.
-- VitaSDK cross-compilation and VPK generation pass in the recorded successful workflow.
-- No physical PS Vita installation, launch, HTTPS request or playback test has been performed.
+- Earlier GitHub Actions runs passed the original TMDb parser/core suite. A later HLS regression run exposed incorrectly escaped fixture newlines; the fixtures and a multi-character null-literal warning have now been corrected in source. The corrected head has not yet produced a new passing Actions run.
+- VitaSDK cross-compilation and VPK generation pass in the recorded successful workflow; the Outfit-font packaging change awaits a fresh build.
+- The user has confirmed installation, launch and normal operation of the previous VPK on a physical PS Vita. The new Outfit-font VPK still needs a fresh install/readability check.
 - TMDb search is connected to the UI, but live API behavior still requires a physical-console test.
 - Pluto TV Italia remains research-only; no live provider is active.
 - No video player or stream resolver is implemented yet. Portable HLS/TS/VOD parser modules are vendored and host-test cases are added, but they are not linked into the Vita executable. Genre list retrieval, filtered discovery APIs and SQUARE-driven genre cycling are implemented. People/cast/crew navigation remains open. Movie/TV discovery now supports controller-driven page navigation; the current UI does not yet expose TMDb's total-page count. Poster caching is limited to four replaceable slots.
