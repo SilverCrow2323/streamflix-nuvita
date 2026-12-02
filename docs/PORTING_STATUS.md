@@ -149,3 +149,18 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 - [ ] Connect only supported, authorized, non-DRM stream formats to a network-capable Vita player backend.
 
 The language-first screen is a navigation milestone, not a finished provider runtime. The current provider descriptors still have no native catalogue adapters; selecting one reports this state instead of showing invented content. A release must not be called feature-complete until the remaining adapter, extractor, network-player and physical-device gates above pass.
+
+
+## Milestone 7 — Remote IPTV preset catalogues (2026-12-02)
+
+- [x] Add a bounded M3U parser with channel name, stream URL, logo, group, User-Agent and referrer extraction.
+- [x] Reject non-HTTP(S) stream targets and malformed URL authorities.
+- [x] Add host-side parser tests for metadata, EXT-VLC options, invalid schemes and capacity limits.
+- [x] Add verified-HTTPS remote preset loading with a 2 MiB response bound.
+- [x] Load playlists on a worker thread and expose the parsed channel catalogue in the IPTV screen.
+- [x] Keep the selected channel URL visible for inspection.
+- [ ] Add robust pagination for playlists larger than the current 96-channel UI window.
+- [ ] Implement a network-capable playback backend; the existing SceAvPlayer integration is local-file only.
+- [ ] Validate playlist availability, stream rights and playback on physical Vita hardware.
+
+The IPTV preset workflow now downloads and parses actual public M3U channel listings rather than only showing preset URLs. Channel playback is deliberately not advertised yet: the current player accepts local paths, not network stream descriptors. Public playlist availability and rights vary by broadcaster and jurisdiction.
