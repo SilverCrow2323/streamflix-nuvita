@@ -59,7 +59,7 @@ static AVIOContext *sf_ffmpeg_http_make_io(SfFfmpegHttpResource *resource)
         av_free(buffer);
         return NULL;
     }
-    io->seekable = AVIO_SEEKABLE_NORMAL;
+    io->seekable = 0;
     return io;
 }
 
