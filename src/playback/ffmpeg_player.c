@@ -419,6 +419,7 @@ int sf_ffmpeg_player_open(const char *url,
         !sf_http_url_is_allowed(url)) return -1;
 
     sf_ffmpeg_player_stop();
+    sf_http_stream_reset_abort();
     g_ff_player.mutex = sceKernelCreateMutex("sf_ffmpeg_player", 0, 0, NULL);
     if (g_ff_player.mutex < 0) return g_ff_player.mutex;
     if (snprintf(g_ff_player.url, sizeof(g_ff_player.url), "%s", url) >=
