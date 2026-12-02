@@ -477,12 +477,19 @@ static void sf_search_poll(void)
     }
 
     if (completed_task == SF_TASK_IPTV_PRESET) {
-        if (g_search_result == SF_PROVIDER_OK) {
+        if (g_search_result == SF_PROVIDER_OK ||
+            (g_search_result == SF_PROVIDER_ERR_CAPACITY && g_iptv_channel_count > 0)) {
             g_iptv_nav_mode = 1;
             g_selected_card = 0;
-            snprintf(g_search_message, sizeof(g_search_message),
-                sf_i18n_translate("%u channels loaded from GitHub playlist."),
-                (unsigned int)g_iptv_channel_count);
+            if (g_search_result == SF_PROVIDER_ERR_CAPACITY) {
+                snprintf(g_search_message, sizeof(g_search_message),
+                    sf_i18n_translate("Showing first %u channels; more pages are not implemented."),
+                    (unsigned int)g_iptv_channel_count);
+            } else {
+                snprintf(g_search_message, sizeof(g_search_message),
+                    sf_i18n_translate("%u channels loaded from GitHub playlist."),
+                    (unsigned int)g_iptv_channel_count);
+            }
         } else {
             g_iptv_channel_count = 0;
             snprintf(g_search_message, sizeof(g_search_message), "%s",
