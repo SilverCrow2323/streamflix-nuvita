@@ -1,0 +1,87 @@
+# Streamflix NuVita
+
+**Adattamento nativo di Streamflix Reborn per PlayStation Vita.**
+
+Streamflix NuVita è un'applicazione PS Vita sviluppata da zero in C/VitaSDK, con interfaccia Vita2D e navigazione tramite controller.
+
+## Stato del progetto
+
+L'app include ricerca e cataloghi TMDb per film e serie, dettagli, stagioni/episodi, locandine, preferiti e paginazione. I filtri per genere sono accessibili con QUADRATO.
+
+L'interfaccia supporta **inglese e italiano**: premi SELECT per cambiare lingua. La scelta viene salvata in `ux0:data/streamflix-nuvita/language.cfg`.
+
+È integrata una libreria video locale che cerca file MP4 in:
+
+- `ux0:video/`
+- `ux0:data/streamflix-nuvita/videos/`
+
+La scansione include le sottocartelle. Il primo backend locale basato su SceAvPlayer e i controlli di riproduzione sono collegati all'interfaccia. La riproduzione deve ancora superare una nuova build VitaSDK e le prove su console reale: non è ancora dichiarata funzionante.
+
+Una versione VPK precedente è stata installata e avviata correttamente su una PS Vita fisica. Il font Outfit è incluso nel pacchetto, con fallback PGF.
+
+## Controlli del player
+
+| Tasto | Funzione |
+| --- | --- |
+| X | Pausa / riprendi |
+| Sinistra / destra | Avanti o indietro di 10 secondi |
+| Su / giù | Volume |
+| Cerchio | Ferma e torna alla libreria |
+| SELECT | Cambia lingua |
+
+## Configurazione TMDb
+
+Il client richiede il TMDb API Read Access Token in:
+
+```
+ux0:data/streamflix-nuvita/tmdb.token
+```
+
+Non inserire mai il token nel repository. La documentazione completa è in [docs/TMDB_SETUP.md](docs/TMDB_SETUP.md).
+
+La connessione nativa verifica certificato, hostname, validità e CA note; i redirect automatici sono disabilitati. Non viene usato HTTP non sicuro come fallback.
+
+## Build
+
+### Test host
+
+```bash
+sudo apt install build-essential cmake libjansson-dev
+cmake -S . -B build-tests -DSF_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build-tests --parallel
+ctest --test-dir build-tests --output-on-failure
+```
+
+### PS Vita
+
+```bash
+export VITASDK=/percorso/del/vitasdk
+export PATH="$VITASDK/bin:$PATH"
+bash tools/build-jansson-vita.sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
+cmake --build build --parallel
+```
+
+Il VPK viene generato in `build/streamflix_nuvita.vpk`.
+
+## Architettura e sicurezza
+
+- C e VitaSDK per l'applicazione nativa.
+- Vita2D per l'interfaccia e le texture.
+- SceHttp/SceSsl per le richieste HTTPS.
+- Jansson per il parsing JSON.
+- SceAvPlayer per il primo percorso di riproduzione locale.
+- TMDb fornisce metadati, non flussi video.
+- Pluto TV Italia è ancora in fase di ricerca e non è un provider operativo.
+
+NuVita non implementa aggiramento DRM o bypass dei controlli di accesso. I flussi protetti o non supportati devono essere segnalati come tali.
+
+## Documentazione
+
+- [Stato del porting](docs/PORTING_STATUS.md)
+- [Requisiti release](docs/RELEASE_READINESS.md)
+- [Ricerca playback](docs/PLAYBACK_RESEARCH.md)
+- [Audit Aniwatch Vita](docs/ANIWATCH_AUDIT.md)
+- [Setup TMDb](docs/TMDB_SETUP.md)
+- [Tipografia](docs/TYPOGRAPHY.md)
