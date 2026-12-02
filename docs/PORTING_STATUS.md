@@ -82,3 +82,10 @@ Last updated: 2026-12-02
 - TMDb search is connected to the UI, but live API behavior still requires a physical-console test.
 - Pluto TV Italia remains research-only; no live provider is active.
 - No video player or stream resolver is implemented yet. Genre/category browsing and pagination remain open. Poster caching is limited to four replaceable slots.
+
+
+## 2026-12-02 — HTTPS transport preflight
+
+- [x] Add a host-testable HTTPS URL policy and enforce it before any Vita networking request is created.
+- [x] Cover HTTP downgrade, missing host, user-info, whitespace, malformed DNS labels, invalid ports and valid IPv6 authority forms.
+- [ ] Verify actual SceHttp/SceSsl behavior, CA store and Wi-Fi requests on a physical PS Vita; host URL tests do not establish device TLS readiness.
