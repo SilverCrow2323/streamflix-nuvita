@@ -30,7 +30,7 @@ static int test_streamingcommunity_details(void)
  CHECK(strcmp(item.overview,"Trama")==0&&strcmp(item.poster_url,"https://cdn.streamingunity.fun/images/p.jpg")==0);
  CHECK(sf_sc_parse_seasons(details,sizeof(details)-1,"it","streamingunity.fun",seasons,2,&n)==SF_PROVIDER_OK&&n==2&&seasons[1].season_number==2);
  CHECK(sf_sc_parse_episodes(episodes,sizeof(episodes)-1,"it","streamingunity.fun",1,eps,2,&n)==SF_PROVIDER_OK&&n==2);
- CHECK(strcmp(eps[0].id,"700?episode_id=700")==0&&eps[0].episode_number==1&&strcmp(eps[0].overview,"Inizio")==0);
+ CHECK(strcmp(eps[0].id,"700")==0&&eps[0].episode_number==1&&strcmp(eps[0].overview,"Inizio")==0);
  return 0;
 }
 
