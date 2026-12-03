@@ -21,6 +21,9 @@ typedef struct {
 int sf_xmltv_parse(const char *xml, size_t size,
     SfXmltvProgramme *programmes, size_t capacity, size_t *written);
 
+int64_t sf_xmltv_datetime_to_epoch(int year, unsigned month, unsigned day,
+    unsigned hour, unsigned minute, unsigned second);
+
 /* Returns the current and next programme for an exact XMLTV channel id. */
 int sf_xmltv_find_current_next(const SfXmltvProgramme *programmes,
     size_t count, const char *channel_id, int64_t now_epoch,
