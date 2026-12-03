@@ -1,0 +1,543 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "streamflix/catalog.h"
+#include "streamflix/provider_registry.h"
+#include "streamflix/iptv_presets.h"
+#include "streamflix/iptv.h"
+#include "streamflix/extractor_registry.h"
+#include "streamflix/tmdb.h"
+#include "streamflix/http.h"
+#include "playback/yuv.h"
+#include "hls.h"
+#include "vod.h"
+
+#define CHECK(condition) do { \
+    if (!(condition)) { \
+        fprintf(stderr, "CHECK failed at %s:%d: %s\n", __FILE__, __LINE__, #condition); \
+        return 1; \
+    } \
+} while (0)
+
+static int test_catalogue(void)
+{
+    size_t count = sf_catalog_count();
+    const SfMediaItem *first;
+
+    CHECK(count == 3);
+    first = sf_catalog_get(0);
+    CHECK(first != NULL);
+    CHECK(strcmp(first->id, "pending-001") == 0);
+    CHECK(first->type == SF_MEDIA_UNKNOWN);
+    CHECK(sf_catalog_get(count) == NULL);
+    return 0;
+}
+
+static int test_provider_registry(void)
+{
+    const SfProviderDescriptor *tmdb;
+    const SfProviderDescriptor *pluto;
+
+    CHECK(sf_provider_registry_count() == 72);
+    tmdb = sf_provider_registry_find("tmdb");
+    pluto = sf_provider_registry_find("pluto-tv-it");
+
+    CHECK(tmdb != NULL);
+    CHECK(strcmp(tmdb->name, "TMDb") == 0);
+    CHECK(tmdb->kind == SF_PROVIDER_METADATA);
+    CHECK(tmdb->status == SF_PROVIDER_PLANNED);
+    CHECK((tmdb->capabilities & SF_PROVIDER_CAP_SEARCH) != 0);
+    CHECK((tmdb->capabilities & SF_PROVIDER_CAP_STREAMS) == 0);
+
+    CHECK(pluto != NULL);
+    CHECK(strcmp(pluto->language, "it") == 0);
+    CHECK(pluto->kind == SF_PROVIDER_LIVE_TV);
+    CHECK(pluto->status == SF_PROVIDER_EXPERIMENTAL);
+    CHECK((pluto->capabilities & SF_PROVIDER_CAP_LIVE) != 0);
+
+    CHECK(sf_provider_registry_find("streaming-community-it") != NULL);
+    CHECK(strcmp(sf_provider_registry_find("fanpelis")->language, "es") == 0);
+    CHECK(strcmp(sf_provider_registry_find("serien-stream")->language, "de") == 0);
+    CHECK(strcmp(sf_provider_registry_find("wiflix")->language, "fr") == 0);
+    CHECK(strcmp(sf_provider_registry_find("iptv-org")->language, "en") == 0);
+    CHECK(sf_provider_registry_find("vavoo-en") != NULL);
+    CHECK(sf_provider_registry_find("iptv-org") != NULL);
+    CHECK(sf_provider_registry_find("not-a-provider") == NULL);
+    CHECK(sf_provider_registry_find(NULL) == NULL);
+    CHECK(sf_provider_registry_find("") == NULL);
+    CHECK(sf_provider_registry_get(sf_provider_registry_count()) == NULL);
+    return 0;
+}
+
+static int test_iptv_presets(void)
+{
+    const SfIptvPreset *italy;
+    const SfIptvPreset *sports;
+
+    CHECK(sf_iptv_presets_count() >= 15);
+    CHECK(sf_iptv_presets_get(0) != NULL);
+    CHECK(sf_iptv_presets_get(sf_iptv_presets_count()) == NULL);
+    italy = sf_iptv_presets_find("italy");
+    sports = sf_iptv_presets_find("sports");
+    CHECK(italy != NULL);
+    CHECK(italy->group == SF_IPTV_GROUP_COUNTRY);
+    CHECK(strcmp(italy->playlist_url,
+        "https://iptv-org.github.io/iptv/countries/it.m3u") == 0);
+    CHECK(sports != NULL);
+    CHECK(sports->group == SF_IPTV_GROUP_CATEGORY);
+    CHECK(strncmp(sports->playlist_url, "https://", 8) == 0);
+    CHECK(sf_iptv_presets_find("italy-inthemix") != NULL);
+    CHECK(strcmp(sf_iptv_presets_find("italy-inthemix")->playlist_url,
+        "https://inthemix.altervista.org/tv.m3u") == 0);
+    CHECK(sf_iptv_presets_find("pluto-tv-it") != NULL);
+    CHECK(strcmp(sf_iptv_presets_find("pluto-tv-it")->playlist_url,
+        "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_it.m3u") == 0);
+    CHECK(sf_iptv_presets_find("missing") == NULL);
+    CHECK(sf_iptv_presets_find(NULL) == NULL);
+    CHECK(sf_iptv_presets_find("") == NULL);
+    return 0;
+}
+
+static int test_iptv_m3u_parser(void)
+{
+    static const char playlist[] =
+        "#EXTM3U url-tvg=\"https://epg.example/guide.xml\"\n"
+        "#EXTINF:-1 tvg-id=\"rai-1\" tvg-name=\"Rai Uno\" tvg-language=\"ita\" tvg-country=\"IT\" tvg-logo=\"https://img.example/rai.png\" group-title=\"General\",Rai 1\n"
+        "https://stream.example/rai1.m3u8\n"
+        "#EXTINF:-1 group-title=\"News\",News Channel\n"
+        "#EXTVLCOPT:http-user-agent=NuVita-Test-Agent\n"
+        "http://stream.example/news.m3u8\n"
+        "#EXTINF:-1,Blocked invalid\n"
+        "javascript:alert(1)\n"
+        "#EXTINF:-1,Missing URL\n";
+    SfIptvChannel channels[2];
+    size_t written = 0;
+
+    CHECK(sf_iptv_parse_m3u(playlist, sizeof(playlist) - 1,
+        channels, 2, &written) == 0);
+    CHECK(written == 2);
+    CHECK(strcmp(channels[0].name, "Rai 1") == 0);
+    CHECK(strcmp(channels[0].tvg_id, "rai-1") == 0);
+    CHECK(strcmp(channels[0].tvg_name, "Rai Uno") == 0);
+    CHECK(strcmp(channels[0].tvg_language, "ita") == 0);
+    CHECK(strcmp(channels[0].tvg_country, "IT") == 0);
+    CHECK(strcmp(channels[0].epg_url, "https://epg.example/guide.xml") == 0);
+    CHECK(channels[0].source_index == 0);
+    CHECK(strcmp(channels[0].group, "General") == 0);
+    CHECK(strcmp(channels[0].logo, "https://img.example/rai.png") == 0);
+    CHECK(strcmp(channels[0].url, "https://stream.example/rai1.m3u8") == 0);
+    CHECK(strcmp(channels[1].name, "News Channel") == 0);
+    CHECK(strcmp(channels[1].epg_url, "https://epg.example/guide.xml") == 0);
+    CHECK(channels[1].source_index == 1);
+    CHECK(strcmp(channels[1].user_agent, "NuVita-Test-Agent") == 0);
+    CHECK(strcmp(channels[1].url, "http://stream.example/news.m3u8") == 0);
+
+    written = 0;
+    CHECK(sf_iptv_parse_m3u(playlist, sizeof(playlist) - 1,
+        channels, 1, &written) == -2);
+    CHECK(written == 1);
+    written = 99;
+    CHECK(sf_iptv_parse_m3u(NULL, 0, channels, 2, &written) == -1);
+    CHECK(written == 0);
+    return 0;
+}
+
+static int test_extractor_registry(void)
+{
+    const SfExtractorDescriptor *first;
+    const SfExtractorDescriptor *filemoon;
+    const SfExtractorDescriptor *nested;
+
+    CHECK(sf_extractor_registry_count() == 111);
+    first = sf_extractor_registry_get(0);
+    CHECK(first != NULL);
+    CHECK(first->status == SF_EXTRACTOR_RESEARCH);
+    filemoon = sf_extractor_registry_find("filemoon");
+    CHECK(filemoon != NULL);
+    CHECK(strcmp(filemoon->upstream_class, "FilemoonExtractor()") == 0);
+    nested = sf_extractor_registry_find("rabbitstream-extractor-megacloud");
+    CHECK(nested != NULL);
+    CHECK(sf_extractor_registry_get(sf_extractor_registry_count()) == NULL);
+    CHECK(sf_extractor_registry_find(NULL) == NULL);
+    CHECK(sf_extractor_registry_find("") == NULL);
+    CHECK(sf_extractor_registry_find("not-an-extractor") == NULL);
+    return 0;
+}
+
+static int test_tmdb_movie_parser(void)
+{
+    static const char response[] =
+        "{\"page\":1,\"results\":["
+        "{\"id\":550,\"title\":\"Fight Club\","
+        "\"overview\":\"A test synopsis\",\"poster_path\":\"/p.jpg\","
+        "\"release_date\":\"1999-10-15\",\"vote_average\":8.4},"
+        "{\"id\":11,\"title\":\"Spirited Away\","
+        "\"overview\":\"\",\"poster_path\":null,"
+        "\"release_date\":\"2001-07-20\",\"vote_average\":8.6}"
+        "],\"total_pages\":1}";
+    SfMediaItem items[2];
+    size_t written = 0;
+    SfProviderResult result;
+
+    result = sf_tmdb_parse_movie_search(
+        response, sizeof(response) - 1, items, 2, &written
+    );
+
+    CHECK(result == SF_PROVIDER_OK);
+    CHECK(written == 2);
+    CHECK(strcmp(items[0].id, "550") == 0);
+    CHECK(strcmp(items[0].provider_id, "tmdb") == 0);
+    CHECK(strcmp(items[0].title, "Fight Club") == 0);
+    CHECK(strcmp(items[0].poster_url,
+        "https://image.tmdb.org/t/p/w185/p.jpg") == 0);
+    CHECK(items[0].year == 1999);
+    CHECK(items[0].rating_tenths == 84);
+    CHECK(items[0].type == SF_MEDIA_MOVIE);
+
+    CHECK(strcmp(items[1].id, "11") == 0);
+    CHECK(strcmp(items[1].title, "Spirited Away") == 0);
+    CHECK(items[1].poster_url[0] == '\0');
+    CHECK(items[1].year == 2001);
+    CHECK(items[1].rating_tenths == 86);
+
+    written = 0;
+    result = sf_tmdb_parse_movie_search(
+        response, sizeof(response) - 1, items, 1, &written
+    );
+    CHECK(result == SF_PROVIDER_ERR_CAPACITY);
+    CHECK(written == 1);
+
+    static const char tv_response[] =
+        "{\"page\":1,\"results\":["
+        "{\"id\":1399,\"name\":\"Game of Thrones\","
+        "\"overview\":\"A TV synopsis\",\"poster_path\":\"/tv.jpg\","
+        "\"first_air_date\":\"2011-04-17\",\"vote_average\":8.3}"
+        "],\"total_pages\":1}";
+    SfMediaItem tv_item;
+    written = 0;
+    result = sf_tmdb_parse_tv_search(
+        tv_response, sizeof(tv_response) - 1, &tv_item, 1, &written
+    );
+    CHECK(result == SF_PROVIDER_OK);
+    CHECK(written == 1);
+    CHECK(strcmp(tv_item.id, "1399") == 0);
+    CHECK(strcmp(tv_item.title, "Game of Thrones") == 0);
+    CHECK(tv_item.type == SF_MEDIA_TV_SHOW);
+    CHECK(tv_item.year == 2011);
+    CHECK(tv_item.rating_tenths == 83);
+
+    written = 0;
+    result = sf_tmdb_parse_movie_search("{bad json", 9, items, 2, &written);
+    CHECK(result == SF_PROVIDER_ERR_PARSE);
+    CHECK(written == 0);
+
+    return 0;
+}
+
+
+static int test_tmdb_search_capacity_ignores_invalid_rows(void)
+{
+    static const char response[] =
+        "{\"results\":["
+        "{\"id\":550,\"title\":\"Fight Club\"},"
+        "{\"id\":0,\"title\":\"Invalid zero ID\"}]}";
+    SfMediaItem item;
+    size_t written = 0;
+
+    CHECK(sf_tmdb_parse_movie_search(
+        response, sizeof(response) - 1, &item, 1, &written
+    ) == SF_PROVIDER_OK);
+    CHECK(written == 1);
+    CHECK(strcmp(item.id, "550") == 0);
+    return 0;
+}
+
+
+static int test_tmdb_genre_parser(void)
+{
+    static const char genres_json[] =
+        "{\"genres\":["
+        "{\"id\":28,\"name\":\"Azione\"},"
+        "{\"id\":12,\"name\":\"Avventura\"},"
+        "{\"id\":0,\"name\":\"Invalid\"},"
+        "{\"id\":35,\"name\":\"Commedia\"}]}";
+    SfGenre genres[3];
+    size_t written = 0;
+
+    CHECK(sf_tmdb_parse_genres(
+        genres_json, sizeof(genres_json) - 1, genres, 3, &written
+    ) == SF_PROVIDER_OK);
+    CHECK(written == 3);
+    CHECK(genres[0].id == 28);
+    CHECK(strcmp(genres[0].name, "Azione") == 0);
+    CHECK(genres[1].id == 12);
+    CHECK(strcmp(genres[1].name, "Avventura") == 0);
+    CHECK(genres[2].id == 35);
+
+    written = 0;
+    CHECK(sf_tmdb_parse_genres(
+        genres_json, sizeof(genres_json) - 1, genres, 2, &written
+    ) == SF_PROVIDER_ERR_CAPACITY);
+    CHECK(written == 2);
+
+    written = 0;
+    CHECK(sf_tmdb_parse_genres("{bad", 4, genres, 3, &written) ==
+        SF_PROVIDER_ERR_PARSE);
+    CHECK(written == 0);
+    return 0;
+}
+
+static int test_tmdb_detail_parser(void)
+{
+    static const char movie_json[] =
+        "{\"id\":550,\"title\":\"Fight Club\","
+        "\"overview\":\"Movie detail overview\","
+        "\"poster_path\":\"/poster.jpg\","
+        "\"backdrop_path\":\"/backdrop.jpg\","
+        "\"release_date\":\"1999-10-15\","
+        "\"runtime\":139,\"vote_average\":8.4}";
+    static const char tv_json[] =
+        "{\"id\":1399,\"name\":\"Game of Thrones\","
+        "\"overview\":\"TV detail overview\","
+        "\"poster_path\":\"/tv-poster.jpg\","
+        "\"backdrop_path\":null,"
+        "\"first_air_date\":\"2011-04-17\","
+        "\"episode_run_time\":[60,58],\"vote_average\":8.3}";
+    SfMediaItem item;
+
+    CHECK(sf_tmdb_parse_movie_details(
+        movie_json, sizeof(movie_json) - 1, &item
+    ) == SF_PROVIDER_OK);
+    CHECK(strcmp(item.id, "550") == 0);
+    CHECK(strcmp(item.title, "Fight Club") == 0);
+    CHECK(item.type == SF_MEDIA_MOVIE);
+    CHECK(item.duration_minutes == 139);
+    CHECK(item.year == 1999);
+    CHECK(item.rating_tenths == 84);
+    CHECK(strcmp(item.backdrop_url,
+        "https://image.tmdb.org/t/p/w780/backdrop.jpg") == 0);
+
+    CHECK(sf_tmdb_parse_tv_details(
+        tv_json, sizeof(tv_json) - 1, &item
+    ) == SF_PROVIDER_OK);
+    CHECK(strcmp(item.id, "1399") == 0);
+    CHECK(strcmp(item.title, "Game of Thrones") == 0);
+    CHECK(item.type == SF_MEDIA_TV_SHOW);
+    CHECK(item.duration_minutes == 60);
+    CHECK(item.year == 2011);
+    CHECK(item.rating_tenths == 83);
+    CHECK(item.backdrop_url[0] == '\0');
+
+    CHECK(sf_tmdb_parse_movie_details("{bad", 4, &item) ==
+        SF_PROVIDER_ERR_PARSE);
+    return 0;
+}
+
+
+static int test_tmdb_seasons_episodes_parser(void)
+{
+    static const char seasons_json[] =
+        "{\"seasons\":["
+        "{\"season_number\":1,\"name\":\"Season 1\","
+        "\"overview\":\"First season\",\"poster_path\":\"/s1.jpg\","
+        "\"episode_count\":10,\"air_date\":\"2011-04-17\"},"
+        "{\"season_number\":0,\"name\":\"Specials\","
+        "\"overview\":\"Special episodes\",\"poster_path\":null,"
+        "\"episode_count\":2,\"air_date\":null}]}";
+    static const char episodes_json[] =
+        "{\"episodes\":["
+        "{\"id\":63056,\"season_number\":1,\"episode_number\":1,"
+        "\"name\":\"Winter Is Coming\",\"overview\":\"Pilot\","
+        "\"runtime\":62}]}";
+    SfSeason seasons[2];
+    SfEpisode episodes[2];
+    size_t written = 0;
+
+    CHECK(sf_tmdb_parse_tv_seasons(
+        seasons_json, sizeof(seasons_json) - 1, seasons, 2, &written
+    ) == SF_PROVIDER_OK);
+    CHECK(written == 2);
+    CHECK(seasons[0].season_number == 1);
+    CHECK(strcmp(seasons[0].name, "Season 1") == 0);
+    CHECK(seasons[0].episode_count == 10);
+    CHECK(seasons[0].year == 2011);
+    CHECK(strstr(seasons[0].poster_url, "w185") != NULL);
+    CHECK(seasons[1].season_number == 0);
+
+    written = 0;
+    CHECK(sf_tmdb_parse_season_episodes(
+        episodes_json, sizeof(episodes_json) - 1, episodes, 2, &written
+    ) == SF_PROVIDER_OK);
+    CHECK(written == 1);
+    CHECK(strcmp(episodes[0].id, "63056") == 0);
+    CHECK(strcmp(episodes[0].name, "Winter Is Coming") == 0);
+    CHECK(episodes[0].season_number == 1);
+    CHECK(episodes[0].episode_number == 1);
+    CHECK(episodes[0].runtime_minutes == 62);
+
+    return 0;
+}
+
+static int test_vitaiptv_hls_parser(void)
+{
+    static const char master[] =
+        "#EXTM3U\n"
+        "#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360,CODECS=\"avc1.42E01E,mp4a.40.2\"\n"
+        "low/index.m3u8\n"
+        "#EXT-X-STREAM-INF:BANDWIDTH=1800000,RESOLUTION=1280x720,CODECS=\"avc1.64001F,mp4a.40.2\"\n"
+        "high/index.m3u8\n";
+    static const char media[] =
+        "#EXTM3U\n"
+        "#EXT-X-TARGETDURATION:6\n"
+        "#EXT-X-MEDIA-SEQUENCE:42\n"
+        "#EXTINF:5.5,\n"
+        "seg-42.ts\n"
+        "#EXT-X-DISCONTINUITY\n"
+        "#EXTINF:6.0,\n"
+        "seg-43.ts\n"
+        "#EXT-X-ENDLIST\n";
+    static const char unsupported_media[] =
+        "#EXTM3U\n"
+        "#EXT-X-TARGETDURATION:4\n"
+        "#EXT-X-KEY:METHOD=AES-128,URI=\"key.bin\"\n"
+        "#EXT-X-MAP:URI=\"init.mp4\"\n"
+        "#EXTINF:4.0,\n"
+        "seg-1.m4s\n"
+        "#EXT-X-ENDLIST\n";
+    HlsVariant variants[4];
+    HlsMedia parsed;
+    int count;
+
+    CHECK(hls_is_playlist(master, sizeof(master) - 1));
+    CHECK(hls_is_master(master));
+    count = hls_parse_master(master, "https://cdn.example.test/live/master.m3u8",
+        variants, 4);
+    CHECK(count == 2);
+    CHECK(variants[0].width == 640 && variants[0].height == 360);
+    CHECK(variants[1].width == 1280 && variants[1].height == 720);
+    CHECK(strcmp(variants[0].uri,
+        "https://cdn.example.test/live/low/index.m3u8") == 0);
+    CHECK(hls_pick_variant(variants, count, 720) == 1);
+
+    memset(&parsed, 0, sizeof(parsed));
+    CHECK(hls_parse_media(media, &parsed) == 0);
+    CHECK(parsed.target_ms == 6000);
+    CHECK(parsed.first_seq == 42);
+    CHECK(parsed.nseg == 2);
+    CHECK(parsed.seg[0].duration_ms == 5500);
+    CHECK(parsed.seg[0].seq == 42);
+    CHECK(parsed.seg[1].seq == 43);
+    CHECK(parsed.seg[1].discontinuity == 1);
+    CHECK(parsed.endlist == 1);
+    hls_media_free(&parsed);
+
+    memset(&parsed, 0, sizeof(parsed));
+    CHECK(hls_parse_media(unsupported_media, &parsed) == 0);
+    CHECK(parsed.encrypted == 1);
+    CHECK(parsed.fmp4 == 1);
+    hls_media_free(&parsed);
+    return 0;
+}
+
+static int test_vitaiptv_vod_container_probe(void)
+{
+    uint8_t mp4[12] = { 0 };
+    uint8_t ts[377] = { 0 };
+
+    memcpy(mp4 + 4, "ftyp", 4);
+    CHECK(vod_container(mp4, sizeof(mp4)) == VOD_MP4);
+
+    ts[0] = 0x47;
+    ts[188] = 0x47;
+    ts[376] = 0x47;
+    CHECK(vod_container(ts, sizeof(ts)) == VOD_TS);
+    CHECK(strcmp(vod_container_name(VOD_MP4), "MP4") == 0);
+    return 0;
+}
+
+
+static int test_yuv420sp_to_rgba8888(void)
+{
+    /* Chroma values are swapped between NV12 and NV21 representations. */
+    static const uint8_t nv12[] = {
+        81, 81,
+        81, 81,
+        90, 200
+    };
+    static const uint8_t nv21[] = {
+        81, 81,
+        81, 81,
+        200, 90
+    };
+    uint8_t rgba12[16];
+    uint8_t rgba21[16];
+
+    memset(rgba12, 0, sizeof(rgba12));
+    memset(rgba21, 0, sizeof(rgba21));
+    CHECK(sf_yuv420sp_to_rgba8888(
+        nv12, 2, 2, 2, 2, SF_YUV420SP_NV12, rgba12, 8
+    ) == 0);
+    CHECK(sf_yuv420sp_to_rgba8888(
+        nv21, 2, 2, 2, 2, SF_YUV420SP_NV21, rgba21, 8
+    ) == 0);
+    CHECK(memcmp(rgba12, rgba21, sizeof(rgba12)) == 0);
+    CHECK(rgba12[3] == 255 && rgba12[7] == 255 &&
+        rgba12[11] == 255 && rgba12[15] == 255);
+
+    CHECK(sf_yuv420sp_to_rgba8888(
+        nv12, 2, 2, 1, 2, SF_YUV420SP_NV12, rgba12, 8
+    ) == -1);
+    CHECK(sf_yuv420sp_to_rgba8888(
+        nv12, 2, 2, 2, 2, SF_YUV420SP_NV12, rgba12, 7
+    ) == -1);
+    CHECK(sf_yuv420sp_to_rgba8888(
+        nv12, 2, 2, 2, 2, (SfYuv420SpOrder)9, rgba12, 8
+    ) == -1);
+    return 0;
+}
+
+static int test_https_url_policy(void)
+{
+    CHECK(sf_http_url_is_allowed("https://api.themoviedb.org/3/search/movie"));
+    CHECK(sf_http_url_is_allowed("https://example.test:8443/path"));
+    CHECK(sf_http_url_is_allowed("https://[2001:db8::1]:443/path"));
+    CHECK(sf_http_url_same_origin("https://example.test/a", "https://EXAMPLE.test/b"));
+    CHECK(sf_http_url_same_origin("https://example.test/a", "https://example.test:443/b"));
+    CHECK(!sf_http_url_same_origin("https://example.test/a", "https://cdn.example.test/b"));
+    CHECK(!sf_http_url_same_origin("https://example.test:8443/a", "https://example.test/b"));
+    CHECK(!sf_http_url_same_origin("https://example.test/a", "http://example.test/b"));
+    CHECK(!sf_http_url_is_allowed(NULL));
+    CHECK(!sf_http_url_is_allowed(""));
+    CHECK(!sf_http_url_is_allowed("http://example.test/path"));
+    CHECK(!sf_http_url_is_allowed("https:///missing-host"));
+    CHECK(!sf_http_url_is_allowed("https://user@example.test/path"));
+    CHECK(!sf_http_url_is_allowed("https://bad host/path"));
+    CHECK(!sf_http_url_is_allowed("https://example.test:0/path"));
+    CHECK(!sf_http_url_is_allowed("https://example.test:65536/path"));
+    CHECK(!sf_http_url_is_allowed("https://-bad.example/path"));
+    CHECK(!sf_http_url_is_allowed("https://bad..example/path"));
+    return 0;
+}
+
+int main(void)
+{
+    if (test_yuv420sp_to_rgba8888() != 0 ||
+        test_vitaiptv_hls_parser() != 0 ||
+        test_vitaiptv_vod_container_probe() != 0 ||
+        test_https_url_policy() != 0 ||
+        test_catalogue() != 0 ||
+        test_provider_registry() != 0 ||
+        test_iptv_presets() != 0 ||
+        test_iptv_m3u_parser() != 0 ||
+        test_extractor_registry() != 0 ||
+        test_tmdb_movie_parser() != 0 ||
+        test_tmdb_search_capacity_ignores_invalid_rows() != 0 ||
+        test_tmdb_genre_parser() != 0 ||
+        test_tmdb_detail_parser() != 0 ||
+        test_tmdb_seasons_episodes_parser() != 0) {
+        return 1;
+    }
+
+    puts("Streamflix NuVita core tests: OK");
+    return 0;
+}

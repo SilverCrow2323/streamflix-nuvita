@@ -1,0 +1,29 @@
+#ifndef STREAMFLIX_EXTRACTOR_REGISTRY_H
+#define STREAMFLIX_EXTRACTOR_REGISTRY_H
+
+#include <stddef.h>
+
+#define SF_EXTRACTOR_ID_MAX 48
+#define SF_EXTRACTOR_NAME_MAX 64
+#define SF_EXTRACTOR_SOURCE_MAX 64
+
+typedef enum {
+    SF_EXTRACTOR_RESEARCH = 0,
+    SF_EXTRACTOR_PORTABLE,
+    SF_EXTRACTOR_UNSUPPORTED,
+    SF_EXTRACTOR_AVAILABLE
+} SfExtractorStatus;
+
+typedef struct {
+    char id[SF_EXTRACTOR_ID_MAX];
+    char name[SF_EXTRACTOR_NAME_MAX];
+    char upstream_class[SF_EXTRACTOR_SOURCE_MAX];
+    SfExtractorStatus status;
+} SfExtractorDescriptor;
+
+/* Full upstream registry inventory; no resolver is marked available by default. */
+size_t sf_extractor_registry_count(void);
+const SfExtractorDescriptor *sf_extractor_registry_get(size_t index);
+const SfExtractorDescriptor *sf_extractor_registry_find(const char *id);
+
+#endif

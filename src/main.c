@@ -8,7 +8,7 @@ int main(void)
     vita2d_init();
     app_init();
 
-    while (1) {
+    while (!app_should_exit()) {
         app_update();
 
         vita2d_start_drawing();

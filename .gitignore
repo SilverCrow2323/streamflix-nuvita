@@ -1,0 +1,27 @@
+# CMake and generated build output
+/build/
+/build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/CTestTestfile.cmake
+/Testing/
+
+# Vita build products
+*.elf
+*.velf
+*.self
+*.vpk
+*.suprx
+*.skprx
+*.o
+*.a
+
+# Local credentials and machine-specific Android configuration
+*.token
+local.properties
+
+# Editor and OS noise
+.DS_Store
+*.swp
+*~
