@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.1 — 2026-12-03 — player completion candidate
+
+### Player
+- Added network HLS VOD resume persistence with periodic saves and completion cleanup; live streams do not save resume points.
+- Added selectable AAC audio renditions for the FFmpeg HLS backend.
+- Added selectable WebVTT, MOV_TEXT and SubRip text subtitle streams with on-screen rendering and an OFF state.
+- Added Square/ Triangle track controls and on-screen track status.
+- Enabled LGPL FFmpeg text subtitle decoders in the pinned Vita build.
+- Retained local SceAvPlayer playback, sidecar SRT/WebVTT subtitles, volume, seek and local resume.
+- Documented the public SceAvPlayer limitation: its exposed API does not provide manual audio-track selection.
+
+### Validation
+- VitaSDK CI is required for both standard and FFmpeg-enabled VPK builds on this branch.
+- Physical PS Vita testing is still required for H.264/AAC decoder behavior, audio/video synchronization, subtitle timing, track switching, Wi-Fi interruptions and repeated playback/exit cycles.
+- No DRM, encrypted HLS, bitmap subtitles (PGS/VobSub), or unsupported codecs are claimed.
+
+
 ## 0.2.0 — 2026-12-02 — development build
 
 ### Added
