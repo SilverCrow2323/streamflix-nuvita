@@ -29,6 +29,13 @@ static const SfIptvPreset g_presets[] = {
         SF_IPTV_GROUP_COUNTRY
     },
     {
+        "italy-inthemix",
+        "Italia - InTheMix",
+        "Playlist italiana fornita dall'utente; disponibilità e diritti dipendono dalle singole emittenti.",
+        "https://inthemix.altervista.org/tv.m3u",
+        SF_IPTV_GROUP_COUNTRY
+    },
+    {
         "pluto-tv-it",
         "Pluto TV Italia",
         "Regional Pluto TV playlist referenced by the bundled Reborn provider; maintained by a third party.",
