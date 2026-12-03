@@ -194,14 +194,16 @@ static void sf_iptv_sort_channels(void)
 
 static const char *sf_iptv_sort_label(void)
 {
-    if (g_iptv_grouped) return "GROUPED";
+    if (g_iptv_grouped)
+        return g_iptv_sort_mode == 1 ? "GROUPED / A-Z" : "GROUPED / PLAYLIST ORDER";
     return g_iptv_sort_mode == 1 ? "A-Z" :
         (g_iptv_sort_mode == 2 ? "GROUP / A-Z" : "PLAYLIST ORDER");
 }
 
 static void sf_iptv_cycle_sort(void)
 {
-    g_iptv_sort_mode = (g_iptv_sort_mode + 1U) % 3U;
+    unsigned int modes = g_iptv_grouped ? 2U : 3U;
+    g_iptv_sort_mode = (g_iptv_sort_mode + 1U) % modes;
     sf_iptv_sort_channels();
 }
 
