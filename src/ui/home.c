@@ -1968,7 +1968,7 @@ static void sf_home_draw_legacy(void)
         else
             snprintf(status_line, sizeof(status_line), "PLAYBACK FINISHED");
         sf_lua_ui_draw(g_selected_tab, g_selected_card, status_line, 0,
-            "", NULL, 0, g_player_title, 1, NULL, 0, NULL, NULL);
+            "", NULL, 0, g_player_title, 1, NULL, 0, NULL, NULL, NULL);
         return;
     }
 
@@ -2215,8 +2215,13 @@ void sf_home_draw(void)
         sf_ffmpeg_player_get_status(&status);
         if (status.state == SF_FFMPEG_PLAYER_OPENING)
             snprintf(status_line, sizeof(status_line), "CONNECTING TO STREAM...");
-        else if (status.state == SF_FFMPEG_PLAYER_PLAYING)
-            snprintf(status_line, sizeof(status_line), "PLAYING");
+        else if (status.state == SF_FFMPEG_PLAYER_PLAYING) {
+            if (status.audio_track_count > 1)
+                snprintf(status_line, sizeof(status_line), "PLAYING  AUDIO %u/%u",
+                    status.selected_audio_track + 1U, status.audio_track_count);
+            else
+                snprintf(status_line, sizeof(status_line), "PLAYING");
+        }
         else if (status.state == SF_FFMPEG_PLAYER_PAUSED)
             snprintf(status_line, sizeof(status_line), "PAUSED");
         else if (status.state == SF_FFMPEG_PLAYER_ERROR)
@@ -2226,7 +2231,7 @@ void sf_home_draw(void)
         else
             snprintf(status_line, sizeof(status_line), "STREAM ENDED");
         sf_lua_ui_draw(g_selected_tab, g_selected_card, status_line, 0,
-            "", NULL, 0, g_network_player_title, 1, NULL, 0, NULL, NULL);
+            "", NULL, 0, g_network_player_title, 1, NULL, 0, NULL, NULL, status.subtitle_text);
         return;
     }
 #endif
@@ -2254,7 +2259,7 @@ void sf_home_draw(void)
         }
         sf_lua_ui_draw(g_selected_tab, display_selected, g_search_message,
             g_search_active, g_search_query, item_ptrs, count, "", 0,
-            ui_media, g_detail_mode, ui_provider, ui_channel);
+            ui_media, g_detail_mode, ui_provider, ui_channel, NULL);
     } else {
         vita2d_draw_rectangle(0, 0, SF_SCREEN_W, SF_SCREEN_H, RGBA8(8, 11, 18, 255));
         sf_text(34, 260, SF_COLOR_WARNING, 0.90f,
