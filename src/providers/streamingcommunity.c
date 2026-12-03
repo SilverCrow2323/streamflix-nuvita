@@ -233,6 +233,7 @@ static int sc_copy_js_value(const char *begin, const char *end,
         }
         if (!found) return 0;
         q = found + key_len;
+        if (q < end && (*q == '\'' || *q == '"')) ++q;
         while (q < end && (*q == ' ' || *q == '\t' || *q == '\r' || *q == '\n')) ++q;
         if (q < end && *q == ':') {
             ++q;
