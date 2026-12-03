@@ -85,6 +85,13 @@ static const SfIptvPreset g_presets[] = {
         SF_IPTV_GROUP_LANGUAGE
     },
     {
+        "inthemix-italy",
+        "InTheMix Italia",
+        "Italian public M3U playlist supplied for Streamflix NuVita.",
+        "https://inthemix.altervista.org/tv.m3u",
+        SF_IPTV_GROUP_COUNTRY
+    },
+    {
         "italy",
         "Italy",
         "Channels listed for Italy; availability and rights vary by broadcaster.",
