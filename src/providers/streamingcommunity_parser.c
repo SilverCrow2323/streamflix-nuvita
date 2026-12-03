@@ -5,6 +5,33 @@
 #include <jansson.h>
 #include "streamflix/streamingcommunity.h"
 
+
+static int sc_archive_domain_ok(const char *domain)
+{
+    const unsigned char *p = (const unsigned char *)domain;
+    if (!p || !*p) return 0;
+    for (; *p; ++p) if (!(isalnum(*p) || *p == '.' || *p == '-')) return 0;
+    return 1;
+}
+
+SfProviderResult sf_sc_build_archive_url(const char *domain, const char *language,
+    unsigned int page, const char *type, char *url, size_t url_capacity)
+{
+    unsigned int offset;
+    int n;
+    if (!sc_archive_domain_ok(domain) || !language ||
+        (strcmp(language, "it") != 0 && strcmp(language, "en") != 0) ||
+        !type || (strcmp(type, "movie") != 0 && strcmp(type, "tv") != 0) ||
+        !url || url_capacity == 0) return SF_PROVIDER_ERR_PARSE;
+    if (page == 0) page = 1;
+    if (page > 500) page = 500;
+    offset = (page - 1) * 60;
+    n = snprintf(url, url_capacity, "https://%s/%s/api/archive?offset=%u&type=%s",
+        domain, language, offset, type);
+    if (n < 0 || (size_t)n >= url_capacity) return SF_PROVIDER_ERR_CAPACITY;
+    return SF_PROVIDER_OK;
+}
+
 static void sc_copy(char *d,size_t n,const char *s){if(!n)return;if(!s){d[0]=0;return;}snprintf(d,n,"%s",s);}
 static unsigned short sc_year(const char *s){unsigned y=0;size_t i;if(!s||strlen(s)<4)return 0;for(i=0;i<4;i++){if(!isdigit((unsigned char)s[i]))return 0;y=y*10u+(unsigned)(s[i]-'0');}return y>=1888&&y<=2200?(unsigned short)y:0;}
 static int sc_domain_ok(const char *s){const unsigned char *p=(const unsigned char*)s;if(!p||!*p)return 0;for(;*p;p++)if(!(isalnum(*p)||*p=='.'||*p=='-'))return 0;return 1;}
