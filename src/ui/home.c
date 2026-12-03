@@ -433,7 +433,6 @@ static int sf_search_worker(SceSize args, void *argp)
         sf_tmdb_clear_poster_slot(2);
     }
 
-    sf_lua_ui_invalidate_posters();
     g_search_complete = 1;
     return sceKernelExitDeleteThread(0);
 }
@@ -446,6 +445,8 @@ static void sf_search_poll(void)
         return;
     }
 
+    /* Texture objects are released on the render thread, never the network worker. */
+    sf_lua_ui_invalidate_posters();
     completed_task = g_search_task;
     g_search_running = 0;
     g_search_thread = -1;
