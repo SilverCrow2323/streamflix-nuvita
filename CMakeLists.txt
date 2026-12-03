@@ -148,6 +148,7 @@ add_executable(${PROJECT_NAME}.elf
     src/providers/dailymotion.c
     src/providers/tmdb_parser.c
     src/providers/streamingcommunity_parser.c
+    src/providers/streamingcommunity_inertia.c
     src/providers/tmdb.c
     src/providers/streamingcommunity.c
     src/net/http.c
