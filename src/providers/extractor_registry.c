@@ -3,6 +3,7 @@
 #include "streamflix/extractor_registry.h"
 
 static const SfExtractorDescriptor g_extractors[] = {
+    { "direct-hls", "Direct HTTPS HLS", "NativeDirectHlsExtractor", SF_EXTRACTOR_AVAILABLE },
     { "firestream", "Firestream", "FirestreamExtractor()", SF_EXTRACTOR_RESEARCH },
     { "jk-player", "JK Player", "JKPlayerExtractor()", SF_EXTRACTOR_RESEARCH },
     { "rabbitstream", "Rabbitstream", "RabbitstreamExtractor()", SF_EXTRACTOR_RESEARCH },
