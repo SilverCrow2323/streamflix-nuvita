@@ -2393,7 +2393,7 @@ void sf_home_draw(void)
             if (g_selected_card < g_iptv_channel_count)
                 ui_channel = &g_iptv_channels[g_selected_card];
         }
-        sf_lua_ui_draw(g_selected_tab, display_selected, g_search_message,
+        sf_lua_ui_draw(g_selected_tab, display_selected, g_keyboard_index, g_search_message,
             g_search_active, g_search_query, item_ptrs, count, "", 0,
             ui_media, g_detail_mode, ui_provider, ui_channel, NULL);
     } else {
