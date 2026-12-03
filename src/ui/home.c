@@ -1992,6 +1992,14 @@ void sf_home_draw(void)
 
 void sf_home_shutdown(void)
 {
+    if (g_player_active) {
+        SfVitaPlayerStatus status;
+        sf_vita_player_get_status(&status);
+        sf_player_resume_save(g_player_path, status.position_ms, status.duration_ms);
+        sf_vita_player_stop();
+        sf_player_subtitles_unload();
+        g_player_active = 0;
+    }
 #ifdef SF_ENABLE_FFMPEG_HLS
     sf_ffmpeg_player_stop();
 #endif
