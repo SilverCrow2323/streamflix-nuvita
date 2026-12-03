@@ -9,7 +9,7 @@ M3U files; NuVita does not bundle channel streams or redistribute video.
 - **Worldwide** — complete public index.
 - **Country** — country index and Italy.
 - **Category** — news, documentary, movies, series, sports, kids, music, culture and education.
-- **Language** — language index, Italian and English.
+- **Language** — language index, Italian, Spanish and English.
 - **Region** — Europe and worldwide.
 
 The URLs are maintained upstream and playlist contents can change without a NuVita
@@ -18,7 +18,7 @@ published by iptv-org. See [PLAYLISTS.md](https://github.com/iptv-org/iptv/blob/
 
 ## Planned Vita workflow
 
-1. Open **IPTV** from the main navigation.
+1. Open **PROVIDERS** and choose IPTV Org / IPTV Spain for the native provider flow, or open **IPTV** from the main navigation for the full preset directory.
 2. Browse presets by group or search the preset/channel catalogue.
 3. Preview playlist metadata and channel count before importing.
 4. Import selected playlists into a bounded local cache; allow refresh and removal.
@@ -27,8 +27,7 @@ published by iptv-org. See [PLAYLISTS.md](https://github.com/iptv-org/iptv/blob/
 7. Open a channel only when the stream is reachable and compatible with the native
    playback backend; show unsupported codecs/protocols explicitly.
 
-The current preset registry is a data catalogue, not a claim that remote M3U
-loading, EPG, HLS playback or every listed channel is already operational.
+IPTV Org Italy, IPTV Spain and the category/language aliases also appear in the provider browser. They share the bounded M3U loader and expose direct HTTPS HLS channels to the native player when the channel URL and codecs are supported. This does not guarantee every channel is reachable or licensed in every territory.
 
 ## Rights, safety and reliability
 
