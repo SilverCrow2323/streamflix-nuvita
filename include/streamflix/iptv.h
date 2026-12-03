@@ -27,6 +27,8 @@ typedef struct {
     char tvg_language[SF_IPTV_CHANNEL_TVG_LANGUAGE_MAX];
     char tvg_country[SF_IPTV_CHANNEL_TVG_COUNTRY_MAX];
     char epg_url[SF_IPTV_CHANNEL_EPG_URL_MAX];
+    char current_programme[SF_XMLTV_TITLE_MAX];
+    char next_programme[SF_XMLTV_TITLE_MAX];
     unsigned int source_index;
     char user_agent[128];
     char referrer[SF_IPTV_CHANNEL_URL_MAX];
