@@ -23,9 +23,8 @@ static int sf_has_hls_suffix(const char *url)
     dot = end;
     while (dot > slash && dot[-1] != '.') --dot;
     if (dot <= slash || dot[-1] != '.') return 0;
-    ++dot;
     length = (size_t)(end - dot);
-    return length == 5u && strncasecmp(dot, "m3u8", 4u) == 0;
+    return length == 4u && strncasecmp(dot, "m3u8", 4u) == 0;
 }
 
 SfProviderResult sf_extractor_resolve_direct_hls(const char *url, SfStream *stream)
