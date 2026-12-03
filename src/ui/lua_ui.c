@@ -49,8 +49,9 @@ static int sf_lua_text(lua_State *L)
     unsigned int size = (unsigned int)luaL_checkinteger(L, 3);
     unsigned int color = (unsigned int)luaL_checkinteger(L, 4);
     const char *value = luaL_checkstring(L, 5);
-    if (size < 15u) size = 15u;
-    if (size > 48u) size = 48u;
+    if (size < 16u) size = 16u;
+    size = (size * 115u + 99u) / 100u;
+    if (size > 52u) size = 52u;
     /*
      * The Vita font renderer rasterizes the bundled variable Outfit face
      * very lightly at small UI sizes. A four-pass 1 px overprint gives the
