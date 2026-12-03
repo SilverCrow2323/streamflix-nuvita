@@ -1854,7 +1854,21 @@ void sf_home_draw(void)
             snprintf(status_line, sizeof(status_line), sf_i18n_translate("STREAM ERROR: %d"), network_status.error_code);
             sf_text(34, 38, SF_COLOR_WARNING, 0.72f, status_line);
         }
-        sf_text(34, 524, SF_COLOR_TEXT, 0.58f, sf_i18n_translate("X PAUSE / RESUME  O STOP"));
+        if (g_network_player_title[0] != '\0') {
+            sf_text(34, 486, SF_COLOR_TEXT, 0.70f, g_network_player_title);
+        }
+        if (network_status.is_live) {
+            sf_text(840, 486, SF_COLOR_ACCENT, 0.62f,
+                sf_i18n_translate("LIVE"));
+        } else if (network_status.duration_ms > 0U) {
+            char position[32], duration[32];
+            sf_format_player_time(network_status.position_ms, position, sizeof(position));
+            sf_format_player_time(network_status.duration_ms, duration, sizeof(duration));
+            sf_text(34, 508, SF_COLOR_MUTED, 0.56f, position);
+            sf_text(880, 508, SF_COLOR_MUTED, 0.56f, duration);
+        }
+        sf_text(34, 532, SF_COLOR_TEXT, 0.58f,
+            sf_i18n_translate("X PAUSE / RESUME  O STOP"));
         return;
     }
 #endif
