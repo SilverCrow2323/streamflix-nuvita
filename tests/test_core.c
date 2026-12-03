@@ -38,7 +38,7 @@ static int test_provider_registry(void)
     const SfProviderDescriptor *tmdb;
     const SfProviderDescriptor *pluto;
 
-    CHECK(sf_provider_registry_count() == 72);
+    CHECK(sf_provider_registry_count() == 79);
     tmdb = sf_provider_registry_find("tmdb");
     pluto = sf_provider_registry_find("pluto-tv-it");
 
@@ -62,6 +62,9 @@ static int test_provider_registry(void)
     CHECK(strcmp(sf_provider_registry_find("iptv-org")->language, "en") == 0);
     CHECK(sf_provider_registry_find("vavoo-en") != NULL);
     CHECK(sf_provider_registry_find("iptv-org") != NULL);
+    CHECK(sf_provider_registry_find("iptv-org-news")->status == SF_PROVIDER_AVAILABLE);
+    CHECK(sf_provider_registry_find("iptv-org-sports")->capabilities == SF_PROVIDER_CAP_LIVE);
+    CHECK(sf_provider_registry_find("iptv-org-english") != NULL);
     CHECK(sf_provider_registry_find("iptv-org")->status == SF_PROVIDER_AVAILABLE);
     CHECK(sf_provider_registry_find("iptv-org")->capabilities == SF_PROVIDER_CAP_LIVE);
     CHECK(sf_provider_registry_find("not-a-provider") == NULL);
@@ -93,6 +96,13 @@ static int test_iptv_presets(void)
     CHECK(sports != NULL);
     CHECK(sports->group == SF_IPTV_GROUP_CATEGORY);
     CHECK(strncmp(sports->playlist_url, "https://", 8) == 0);
+    CHECK(sf_iptv_presets_find("iptv-org-news") != NULL);
+    CHECK(sf_iptv_presets_find("iptv-org-sports") != NULL);
+    CHECK(sf_iptv_presets_find("iptv-org-documentary") != NULL);
+    CHECK(sf_iptv_presets_find("iptv-org-movies") != NULL);
+    CHECK(sf_iptv_presets_find("iptv-org-kids") != NULL);
+    CHECK(sf_iptv_presets_find("iptv-org-music") != NULL);
+    CHECK(sf_iptv_presets_find("iptv-org-english") != NULL);
     CHECK(sf_iptv_presets_find("pluto-tv-it") != NULL);
     CHECK(strcmp(sf_iptv_presets_find("pluto-tv-it")->playlist_url,
         "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_it.m3u") == 0);
