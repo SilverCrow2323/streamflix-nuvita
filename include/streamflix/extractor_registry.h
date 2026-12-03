@@ -3,6 +3,9 @@
 
 #include <stddef.h>
 
+#include "streamflix/media.h"
+#include "streamflix/provider.h"
+
 #define SF_EXTRACTOR_ID_MAX 48
 #define SF_EXTRACTOR_NAME_MAX 64
 #define SF_EXTRACTOR_SOURCE_MAX 64
@@ -21,9 +24,12 @@ typedef struct {
     SfExtractorStatus status;
 } SfExtractorDescriptor;
 
-/* Full upstream registry inventory; no resolver is marked available by default. */
+/* Full upstream inventory plus native Vita resolvers. */
 size_t sf_extractor_registry_count(void);
 const SfExtractorDescriptor *sf_extractor_registry_get(size_t index);
 const SfExtractorDescriptor *sf_extractor_registry_find(const char *id);
+
+/* Resolve an already-direct HTTPS HLS media URL; no page scraping or JS execution. */
+SfProviderResult sf_extractor_resolve_direct_hls(const char *url, SfStream *stream);
 
 #endif
