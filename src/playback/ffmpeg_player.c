@@ -469,6 +469,36 @@ int sf_ffmpeg_player_open(const char *url,
     return 0;
 }
 
+int sf_ffmpeg_player_open_stream(const SfStream *stream)
+{
+    SfHttpStreamHeader headers[SF_HTTP_STREAM_HEADER_MAX];
+    size_t i;
+
+    if (stream == NULL || stream->url[0] == '\0' ||
+        memchr(stream->url, '\0', sizeof(stream->url)) == NULL ||
+        stream->protocol != SF_STREAM_HLS ||
+        stream->header_count > SF_HTTP_STREAM_HEADER_MAX) {
+        return AVERROR(EINVAL);
+    }
+
+    memset(headers, 0, sizeof(headers));
+    for (i = 0; i < stream->header_count; ++i) {
+        if (memchr(stream->headers[i].name, '\0',
+                sizeof(stream->headers[i].name)) == NULL ||
+            memchr(stream->headers[i].value, '\0',
+                sizeof(stream->headers[i].value)) == NULL ||
+            stream->headers[i].name[0] == '\0' ||
+            snprintf(headers[i].name, sizeof(headers[i].name), "%s",
+                stream->headers[i].name) >= (int)sizeof(headers[i].name) ||
+            snprintf(headers[i].value, sizeof(headers[i].value), "%s",
+                stream->headers[i].value) >= (int)sizeof(headers[i].value)) {
+            return AVERROR(EINVAL);
+        }
+    }
+
+    return sf_ffmpeg_player_open(stream->url, headers, stream->header_count);
+}
+
 void sf_ffmpeg_player_update(void)
 {
     unsigned int width, height, y;
