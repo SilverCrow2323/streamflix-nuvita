@@ -495,6 +495,7 @@ static int sf_ff_player_worker(SceSize args, void *argp)
             if (seek_result >= 0) {
                 avcodec_flush_buffers(video_ctx);
                 if (audio_ctx != NULL) avcodec_flush_buffers(audio_ctx);
+                if (subtitle_ctx != NULL) avcodec_flush_buffers(subtitle_ctx);
                 if (g_ff_player.mutex >= 0)
                     sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
                 g_ff_player.position_ms = requested_seek_ms;
