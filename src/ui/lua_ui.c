@@ -26,6 +26,7 @@
 static lua_State *g_lua;
 static vita2d_font *g_font;
 static vita2d_pgf *g_fallback;
+static vita2d_texture *g_posters[4];
 static int g_ready;
 
 static int sf_lua_rect(lua_State *L)
@@ -54,6 +55,35 @@ static int sf_lua_text(lua_State *L)
     else if (g_fallback != NULL)
         vita2d_pgf_draw_text(g_fallback, x, y, color, (float)size / 30.0f, value);
     return 0;
+}
+
+static int sf_lua_poster(lua_State *L)
+{
+    int slot = (int)luaL_checkinteger(L, 1);
+    float x = (float)luaL_checknumber(L, 2);
+    float y = (float)luaL_checknumber(L, 3);
+    float w = (float)luaL_checknumber(L, 4);
+    float h = (float)luaL_checknumber(L, 5);
+    char path[128];
+    if (slot < 0 || slot >= 4 || w <= 0.0f || h <= 0.0f ||
+        x < 0.0f || y < 0.0f || x + w > SF_LUA_UI_W || y + h > SF_LUA_UI_H) {
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+    if (g_posters[slot] == NULL) {
+        snprintf(path, sizeof(path),
+            "ux0:data/streamflix-nuvita/cache/posters/poster_%d.jpg", slot);
+        g_posters[slot] = vita2d_load_JPEG_file(path);
+    }
+    if (g_posters[slot] == NULL) {
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+    vita2d_draw_texture_scale(g_posters[slot], x, y,
+        w / (float)vita2d_texture_get_width(g_posters[slot]),
+        h / (float)vita2d_texture_get_height(g_posters[slot]));
+    lua_pushboolean(L, 1);
+    return 1;
 }
 
 static void sf_lua_set_function(lua_State *L, const char *name, lua_CFunction fn)
@@ -99,6 +129,7 @@ int sf_lua_ui_init(void)
     lua_newtable(L);
     sf_lua_set_function(L, "rect", sf_lua_rect);
     sf_lua_set_function(L, "text", sf_lua_text);
+    sf_lua_set_function(L, "poster", sf_lua_poster);
     lua_newtable(L);
     sf_lua_set_color(L, "background", SF_UI_BG);
     sf_lua_set_color(L, "surface", SF_UI_SURFACE);
@@ -185,6 +216,12 @@ void sf_lua_ui_shutdown(void)
         g_lua = NULL;
     }
     g_ready = 0;
+    for (int i = 0; i < 4; ++i) {
+        if (g_posters[i] != NULL) {
+            vita2d_free_texture(g_posters[i]);
+            g_posters[i] = NULL;
+        }
+    }
     if (g_font != NULL) {
         vita2d_free_font(g_font);
         g_font = NULL;
