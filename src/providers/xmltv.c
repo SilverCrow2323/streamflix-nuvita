@@ -4,14 +4,6 @@
 #include <stdio.h>
 #include <string.h>
 
-static void xml_copy(char *out, size_t cap, const char *src, size_t len)
-{
-    size_t n = len < cap - 1 ? len : cap - 1;
-    if (cap == 0) return;
-    memcpy(out, src, n);
-    out[n] = '\0';
-}
-
 static int64_t xml_days_from_civil(int y, unsigned m, unsigned d)
 {
     int era;
@@ -30,7 +22,7 @@ static int xml_parse_time(const char *s, int64_t *epoch)
     char sign = '+';
     int fields;
     const char *tz;
-    if (!s || !epoch) return -1;
+    if (!s || !epoch || strlen(s) < 14) return -1;
     fields = sscanf(s, "%4d%2d%2d%2d%2d%2d", &y, &mo, &d, &h, &mi, &se);
     if (fields != 6 || mo < 1 || mo > 12 || d < 1 || d > 31 ||
         h > 23 || mi > 59 || se > 60) return -1;
