@@ -33,6 +33,15 @@ A successful cross-build is necessary but not sufficient. Every item below must 
 
 Aniwatch Vita is the local MP4 / SceAvPlayer lifecycle reference; its audited public release does not provide online episode streaming. VitaIPTV is the HLS/TS technical reference, but its current `src/curlio.c` configures mbedTLS with `MBEDTLS_SSL_VERIFY_NONE`. Its transport must not be reused unchanged. The current upstream README also excludes encrypted HLS and fMP4 HLS. See [PLAYBACK_RESEARCH.md](PLAYBACK_RESEARCH.md).
 
+## Lua presentation migration
+
+- [x] Load a bundled Lua 5.4 presentation module from the VPK with restricted standard libraries.
+- [x] Pass selected normalized media fields and selected provider descriptor fields through the native snapshot bridge.
+- [x] Add a native logo texture bridge and Lua startup splash with text fallback.
+- [x] Reuse the existing bounded poster JPEG cache from Lua presentation.
+- [ ] Complete all screen parity, action dispatch, provider/language/category flows and identity-keyed scrolling artwork cache.
+- [ ] Profile UI frame time and memory on physical Vita OLED; validate Italian/English clipping and focus states.
+
 ## Packaging and presentation
 
 The user has confirmed that an earlier VPK runs correctly on their physical PS Vita. The 0.2.0 development VPK has now passed the exact-revision CI build; its new player, font readability and playback behavior still require on-device checks.
