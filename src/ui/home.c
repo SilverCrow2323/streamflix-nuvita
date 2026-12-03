@@ -1761,6 +1761,24 @@ static void sf_draw_local_library(void)
         sf_i18n_translate("SCAN AGAIN"));
 }
 
+static void sf_draw_player_video_only(void)
+{
+    SfVitaPlayerStatus status;
+    vita2d_texture *texture;
+    sf_vita_player_get_status(&status);
+    texture = sf_vita_player_get_texture();
+    vita2d_draw_rectangle(0, 0, SF_SCREEN_W, SF_SCREEN_H, RGBA8(0, 0, 0, 255));
+    if (texture != NULL && status.width > 0 && status.height > 0) {
+        float scale_x = 960.0f / (float)status.width;
+        float scale_y = 472.0f / (float)status.height;
+        float scale = scale_x < scale_y ? scale_x : scale_y;
+        float draw_w = (float)status.width * scale;
+        float draw_h = (float)status.height * scale;
+        vita2d_draw_texture_scale(texture, (960.0f - draw_w) * 0.5f,
+            (472.0f - draw_h) * 0.5f, scale, scale);
+    }
+}
+
 static void sf_draw_player(void)
 {
     SfVitaPlayerStatus status;
@@ -1833,7 +1851,24 @@ static void sf_home_draw_legacy(void)
     }
 
     if (g_player_active) {
-        sf_draw_player();
+        SfVitaPlayerStatus status;
+        char status_line[96];
+        sf_draw_player_video_only();
+        sf_vita_player_get_status(&status);
+        if (status.state == SF_VITA_PLAYER_OPENING)
+            snprintf(status_line, sizeof(status_line), "OPENING VIDEO...");
+        else if (status.state == SF_VITA_PLAYER_PLAYING)
+            snprintf(status_line, sizeof(status_line), "PLAYING  %llu / %llu SEC",
+                (unsigned long long)(status.position_ms / 1000U),
+                (unsigned long long)(status.duration_ms / 1000U));
+        else if (status.state == SF_VITA_PLAYER_PAUSED)
+            snprintf(status_line, sizeof(status_line), "PAUSED");
+        else if (status.state == SF_VITA_PLAYER_ERROR)
+            snprintf(status_line, sizeof(status_line), "PLAYBACK ERROR");
+        else
+            snprintf(status_line, sizeof(status_line), "PLAYBACK FINISHED");
+        sf_lua_ui_draw(g_selected_tab, g_selected_card, status_line, 0,
+            "", NULL, 0, g_player_title, 1, NULL, 0, NULL, NULL);
         return;
     }
 
@@ -2069,7 +2104,7 @@ void sf_home_draw(void)
         else
             snprintf(status_line, sizeof(status_line), "STREAM ENDED");
         sf_lua_ui_draw(g_selected_tab, g_selected_card, status_line, 0,
-            "", NULL, 0, g_network_player_title, 1, NULL, 0, NULL);
+            "", NULL, 0, g_network_player_title, 1, NULL, 0, NULL, NULL);
         return;
     }
 #endif
@@ -2089,11 +2124,19 @@ void sf_home_draw(void)
         if (g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode == 2) {
             ui_provider = sf_provider_registry_get(g_provider_selected);
         }
+        const SfIptvChannel *ui_channel = NULL;
+        if ((g_selected_tab == SF_IPTV_TAB && g_iptv_nav_mode != 0) ||
+            (g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode == 3)) {
+            if (g_selected_card < g_iptv_channel_count)
+                ui_channel = &g_iptv_channels[g_selected_card];
+        }
         sf_lua_ui_draw(g_selected_tab, display_selected, g_search_message,
             g_search_active, g_search_query, item_ptrs, count, "", 0,
-            ui_media, g_detail_mode, ui_provider);
+            ui_media, g_detail_mode, ui_provider, ui_channel);
     } else {
-        sf_home_draw_legacy();
+        vita2d_draw_rectangle(0, 0, SF_SCREEN_W, SF_SCREEN_H, RGBA8(8, 11, 18, 255));
+        sf_text(34, 260, SF_COLOR_WARNING, 0.90f,
+            "Lua interface unavailable - restart Streamflix NuVita");
     }
 }
 
