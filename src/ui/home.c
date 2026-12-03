@@ -1985,12 +1985,12 @@ void sf_home_draw(void)
             snprintf(subtitle, sizeof(subtitle), "%s", network_status.subtitle_text);
             vita2d_draw_rectangle(64, 382, 832, 66, RGBA8(0, 0, 0, 210));
             {
-                char *line = strtok(subtitle, "\\n");
+                char *line = strtok(subtitle, "\n");
                 while (line != NULL) {
                     sf_text(480 - (float)strlen(line) * 4.0f, subtitle_y,
                         SF_COLOR_TEXT, 0.78f, line);
                     subtitle_y += 24.0f;
-                    line = strtok(NULL, "\\n");
+                    line = strtok(NULL, "\n");
                 }
             }
         }
