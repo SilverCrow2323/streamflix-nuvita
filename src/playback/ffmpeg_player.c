@@ -22,6 +22,8 @@
 #include "streamflix/ffmpeg_http.h"
 #include "streamflix/ffmpeg_player.h"
 #include "streamflix/http.h"
+#include "streamflix/player_resume.h"
+#include "streamflix/player_subtitles.h"
 
 #define SF_FF_PLAYER_MAX_WIDTH 960
 #define SF_FF_PLAYER_MAX_HEIGHT 544
@@ -56,6 +58,9 @@ typedef struct {
     SfHttpStreamHeader headers[SF_HTTP_STREAM_HEADER_MAX];
     size_t header_count;
 } SfFfmpegPlayer;
+
+static char g_resume_media_key[SF_MEDIA_ID_MAX];
+static uint64_t g_resume_last_saved_ms;
 
 static SfFfmpegPlayer g_ff_player = {
     .thread = -1,
@@ -330,6 +335,21 @@ static int sf_ff_player_worker(SceSize args, void *argp)
     if (g_ff_player.mutex >= 0)
         sceKernelUnlockMutex(g_ff_player.mutex, 1);
 
+    if (g_resume_media_key[0] != '\0' && !g_ff_player.is_live) {
+        uint64_t resume_ms = 0;
+        if (sf_player_resume_load(g_resume_media_key, &resume_ms) > 0 &&
+            resume_ms < g_ff_player.duration_ms && resume_ms > 3000U) {
+            if (av_seek_frame(format, -1,
+                av_rescale_q((int64_t)resume_ms, (AVRational){1, 1000}, AV_TIME_BASE_Q),
+                AVSEEK_FLAG_BACKWARD) >= 0) {
+                avcodec_flush_buffers(video_ctx);
+                if (audio_ctx != NULL) avcodec_flush_buffers(audio_ctx);
+                g_ff_player.position_ms = resume_ms;
+            }
+        }
+        g_resume_last_saved_ms = g_ff_player.position_ms;
+    }
+
     packet = av_packet_alloc();
     frame = av_frame_alloc();
     if (packet == NULL || frame == NULL) {
@@ -519,6 +539,29 @@ int sf_ffmpeg_player_open_stream(const SfStream *stream)
     return sf_ffmpeg_player_open(stream->url, headers, stream->header_count);
 }
 
+int sf_ffmpeg_player_open_media(const SfMediaItem *media, const SfStream *stream)
+{
+    if (media == NULL || media->id[0] == '\0' ||
+        memchr(media->id, '\0', sizeof(media->id)) == NULL ||
+        media->type == SF_MEDIA_LIVE_CHANNEL) return AVERROR(EINVAL);
+    sf_ffmpeg_player_stop();
+    snprintf(g_resume_media_key, sizeof(g_resume_media_key), "%s:%s",
+        media->provider_id, media->id);
+    sf_player_subtitles_unload();
+    g_resume_last_saved_ms = 0;
+    return sf_ffmpeg_player_open_stream(stream);
+}
+
+int sf_ffmpeg_player_load_external_subtitles(const char *subtitle_path)
+{
+    return sf_player_subtitles_load(subtitle_path);
+}
+
+void sf_ffmpeg_player_clear_external_subtitles(void)
+{
+    sf_player_subtitles_unload();
+}
+
 void sf_ffmpeg_player_update(void)
 {
     unsigned int width, height, y;
@@ -574,6 +617,13 @@ void sf_ffmpeg_player_update(void)
         g_ff_player.frame_ready = 0;
     }
     sceKernelUnlockMutex(g_ff_player.mutex, 1);
+    if (g_resume_media_key[0] != '\0' && !g_ff_player.is_live &&
+        g_ff_player.duration_ms > 0 &&
+        g_ff_player.position_ms >= g_resume_last_saved_ms + 10000U) {
+        if (sf_player_resume_save(g_resume_media_key, g_ff_player.position_ms,
+            g_ff_player.duration_ms) == 0)
+            g_resume_last_saved_ms = g_ff_player.position_ms;
+    }
 }
 
 void sf_ffmpeg_player_draw(void)
@@ -620,6 +670,11 @@ void sf_ffmpeg_player_get_status(SfFfmpegPlayerStatus *status)
     snprintf(status->error_stage, sizeof(status->error_stage), "%s",
         g_ff_player.error_stage);
     if (g_ff_player.mutex >= 0) sceKernelUnlockMutex(g_ff_player.mutex, 1);
+    sf_player_subtitles_current(status->position_ms, status->subtitle_text,
+        sizeof(status->subtitle_text));
+    return;
+    /* lock already released above */
+    if (g_ff_player.mutex >= 0) sceKernelUnlockMutex(g_ff_player.mutex, 1);
 }
 
 int sf_ffmpeg_player_is_active(void)
@@ -633,6 +688,12 @@ int sf_ffmpeg_player_is_active(void)
 
 void sf_ffmpeg_player_stop(void)
 {
+    if (g_resume_media_key[0] != '\0' &&
+        g_ff_player.state != SF_FFMPEG_PLAYER_IDLE &&
+        !g_ff_player.is_live && g_ff_player.duration_ms > 0) {
+        sf_player_resume_save(g_resume_media_key, g_ff_player.position_ms,
+            g_ff_player.duration_ms);
+    }
     if (g_ff_player.mutex >= 0) {
         sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
         g_ff_player.running = 0;
