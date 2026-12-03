@@ -29,7 +29,7 @@ SfProviderResult sf_sc_build_archive_url(
     const char *type, char *url, size_t url_capacity
 ){
  unsigned int offset;int n;
- if(!sc_valid_domain(domain)||!sc_valid_language(language)||!type||(!strcmp(type,"movie")==0 && !strcmp(type,"tv")==0) || !url || url_capacity==0)
+ if(!sc_valid_domain(domain)||!sc_valid_language(language)||!type||(strcmp(type,"movie")!=0 && strcmp(type,"tv")!=0) || !url || url_capacity==0)
      return SF_PROVIDER_ERR_PARSE;
  if(page==0)page=1;if(page>500)page=500;offset=(page-1)*60;
  n=snprintf(url,url_capacity,"https://%s/api/archive?lang=%s&offset=%u&type=%s",domain,language,offset,type);
