@@ -257,6 +257,66 @@ static int test_iptv_m3u_parser(void)
     return 0;
 }
 
+static int test_iptv_m3u_paging(void)
+{
+    static const char playlist[] =
+        "#EXTM3U\n"
+        "#EXTINF:-1,Ch0\nhttps://s.example/0.m3u8\n"
+        "#EXTINF:-1,Bad\njavascript:alert(1)\n"
+        "#EXTINF:-1,Ch1\nhttps://s.example/1.m3u8\n"
+        "#EXTINF:-1,Ch2\nhttps://s.example/2.m3u8\n"
+        "#EXTINF:-1,Ch3\nhttps://s.example/3.m3u8\n"
+        "#EXTINF:-1,Ch4\nhttps://s.example/4.m3u8\n";
+    SfIptvChannel page[2];
+    size_t written = 99;
+    int more = -1;
+
+    /* Page 1: invalid rows never count toward the page or the offset. */
+    CHECK(sf_iptv_parse_m3u_page(playlist, sizeof(playlist) - 1, 0,
+        page, 2, &written, &more) == 0);
+    CHECK(written == 2 && more == 1);
+    CHECK(strcmp(page[0].name, "Ch0") == 0 && page[0].source_index == 0);
+    CHECK(strcmp(page[1].name, "Ch1") == 0 && page[1].source_index == 1);
+
+    /* Page 2 starts at the third valid channel and keeps absolute indexes. */
+    CHECK(sf_iptv_parse_m3u_page(playlist, sizeof(playlist) - 1, 2,
+        page, 2, &written, &more) == 0);
+    CHECK(written == 2 && more == 1);
+    CHECK(strcmp(page[0].name, "Ch2") == 0 && page[0].source_index == 2);
+    CHECK(strcmp(page[1].name, "Ch3") == 0 && page[1].source_index == 3);
+
+    /* Last page is partial and reports no further channels. */
+    CHECK(sf_iptv_parse_m3u_page(playlist, sizeof(playlist) - 1, 4,
+        page, 2, &written, &more) == 0);
+    CHECK(written == 1 && more == 0);
+    CHECK(strcmp(page[0].name, "Ch4") == 0 && page[0].source_index == 4);
+
+    /* Exactly full final page: no phantom next page. */
+    CHECK(sf_iptv_parse_m3u_page(playlist, sizeof(playlist) - 1, 3,
+        page, 2, &written, &more) == 0);
+    CHECK(written == 2 && more == 0);
+
+    /* Offset past the end yields an empty page, not an error. */
+    CHECK(sf_iptv_parse_m3u_page(playlist, sizeof(playlist) - 1, 5,
+        page, 2, &written, &more) == 0);
+    CHECK(written == 0 && more == 0);
+    CHECK(sf_iptv_parse_m3u_page(playlist, sizeof(playlist) - 1, 500,
+        page, 2, &written, &more) == 0);
+    CHECK(written == 0 && more == 0);
+
+    /* has_more is optional and arguments are still validated. */
+    CHECK(sf_iptv_parse_m3u_page(playlist, sizeof(playlist) - 1, 0,
+        page, 2, &written, NULL) == 0);
+    CHECK(written == 2);
+    CHECK(sf_iptv_parse_m3u_page(NULL, 0, 0, page, 2, &written, &more) == -1);
+    CHECK(written == 0 && more == 0);
+
+    /* The legacy first-page API keeps its -2 overflow contract. */
+    CHECK(sf_iptv_parse_m3u(playlist, sizeof(playlist) - 1, page, 2, &written) == -2);
+    CHECK(written == 2);
+    return 0;
+}
+
 static int test_extractor_registry(void)
 {
     const SfExtractorDescriptor *first;
@@ -792,6 +852,7 @@ int main(void)
         test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
         test_iptv_presets() != 0 ||
+        test_iptv_m3u_paging() != 0 ||
         test_iptv_m3u_parser() != 0 ||
         test_xmltv_parser() != 0 ||
         test_extractor_registry() != 0 ||

@@ -81,14 +81,16 @@ static void sf_epg_attr(const char *line, size_t len, char *out, size_t cap)
     }
 }
 
-int sf_iptv_parse_m3u(const char *data, size_t size,
-                      SfIptvChannel *channels, size_t capacity, size_t *written)
+int sf_iptv_parse_m3u_page(const char *data, size_t size, size_t skip,
+                           SfIptvChannel *channels, size_t capacity,
+                           size_t *written, int *has_more)
 {
-    size_t pos = 0, count = 0;
+    size_t pos = 0, count = 0, seen = 0;
     SfIptvChannel pending;
     char global_epg_url[SF_IPTV_CHANNEL_EPG_URL_MAX] = {0};
     int have_info = 0;
 
+    if (has_more != NULL) *has_more = 0;
     if (written == NULL) return -1;
     *written = 0;
     if (data == NULL || size == 0 || (channels == NULL && capacity != 0)) return -1;
@@ -143,13 +145,21 @@ int sf_iptv_parse_m3u(const char *data, size_t size,
             char url[SF_IPTV_CHANNEL_URL_MAX];
             sf_copy(url, sizeof(url), data + start, len);
             if (sf_http_stream_url(url)) {
-                if (count >= capacity) {
-                    *written = count;
-                    return -2;
+                if (seen < skip) {
+                    /* Valid channel that belongs to an earlier page. */
+                    ++seen;
+                } else {
+                    if (count >= capacity) {
+                        /* A further valid channel exists beyond this page. */
+                        if (has_more != NULL) *has_more = 1;
+                        *written = count;
+                        return 0;
+                    }
+                    snprintf(pending.url, sizeof(pending.url), "%s", url);
+                    pending.source_index = (unsigned int)seen;
+                    channels[count++] = pending;
+                    ++seen;
                 }
-                snprintf(pending.url, sizeof(pending.url), "%s", url);
-                pending.source_index = (unsigned int)count;
-                channels[count++] = pending;
             }
             have_info = 0;
         }
@@ -157,4 +167,14 @@ int sf_iptv_parse_m3u(const char *data, size_t size,
 
     *written = count;
     return 0;
+}
+
+int sf_iptv_parse_m3u(const char *data, size_t size,
+                      SfIptvChannel *channels, size_t capacity, size_t *written)
+{
+    int more = 0;
+    int parsed = sf_iptv_parse_m3u_page(data, size, 0, channels, capacity,
+        written, &more);
+    if (parsed == 0 && more) return -2;
+    return parsed;
 }

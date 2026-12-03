@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Paged IPTV and Provider live-channel catalogues: 256 channels per page, LEFT/RIGHT to change page; later pages reuse the downloaded playlist snapshot.
+- `sf_iptv_parse_m3u_page()` and `sf_iptv_load_preset_page()` with host regression tests.
+
+### Changed
+- Removed the "more pages are not implemented" message; Italian/English page status strings added.
+
 ## 0.2.0 — 2026-12-02 — development build
 
 ### Added
