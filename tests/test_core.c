@@ -7,6 +7,7 @@
 #include "streamflix/iptv.h"
 #include "streamflix/extractor_registry.h"
 #include "streamflix/tmdb.h"
+#include "streamflix/streamingcommunity.h"
 #include "streamflix/http.h"
 #include "playback/yuv.h"
 #include "hls.h"
@@ -18,6 +19,24 @@
         return 1; \
     } \
 } while (0)
+
+static int test_streamingcommunity_parser(void)
+{
+ static const char search_json[]="{\"data\":[{\"id\":42,\"slug\":\"titolo-test\",\"name\":\"Titolo Test\",\"type\":\"movie\",\"last_air_date\":\"2024-02-01\",\"score\":\"8.4\",\"images\":[{\"type\":\"poster\",\"filename\":\"poster-42.jpg\"}]},{\"id\":43,\"slug\":\"serie-test\",\"name\":\"Serie Test\",\"type\":\"tv\",\"last_air_date\":\"2021-10-12\",\"score\":\"7.1\",\"images\":[]}]}";
+ static const char archive_json[]="{\"titles\":[{\"id\":7,\"slug\":\"archivio\",\"name\":\"Archivio\",\"type\":\"movie\",\"last_air_date\":\"2020-01-01\",\"images\":[]}]}";
+ SfMediaItem items[2];size_t n=0;
+ CHECK(sf_sc_parse_search(search_json,sizeof(search_json)-1,"it","streamingunity.fun",items,2,&n)==SF_PROVIDER_OK);
+ CHECK(n==2&&strcmp(items[0].id,"42-titolo-test")==0);
+ CHECK(strcmp(items[0].provider_id,"streaming-community-it")==0);
+ CHECK(items[0].type==SF_MEDIA_MOVIE&&items[0].year==2024&&items[0].rating_tenths==84);
+ CHECK(strcmp(items[0].poster_url,"https://cdn.streamingunity.fun/images/poster-42.jpg")==0);
+ CHECK(items[1].type==SF_MEDIA_TV_SHOW&&items[1].year==2021);
+ n=0;CHECK(sf_sc_parse_archive(archive_json,sizeof(archive_json)-1,"en","streamingunity.fun",items,2,&n)==SF_PROVIDER_OK);
+ CHECK(n==1&&strcmp(items[0].provider_id,"streaming-community-en")==0);
+ n=0;CHECK(sf_sc_parse_search(search_json,sizeof(search_json)-1,"it","bad/domain",items,2,&n)==SF_PROVIDER_ERR_PARSE&&n==0);
+ n=0;CHECK(sf_sc_parse_search(search_json,sizeof(search_json)-1,"it","streamingunity.fun",items,1,&n)==SF_PROVIDER_ERR_CAPACITY&&n==1);
+ return 0;
+}
 
 static int test_catalogue(void)
 {
@@ -593,6 +612,7 @@ int main(void)
         test_vitaiptv_hls_parser() != 0 ||
         test_vitaiptv_vod_container_probe() != 0 ||
         test_https_url_policy() != 0 ||
+        test_streamingcommunity_parser() != 0 ||
         test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
         test_iptv_presets() != 0 ||
