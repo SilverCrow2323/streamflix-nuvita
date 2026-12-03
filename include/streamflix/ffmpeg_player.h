@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "streamflix/http_stream.h"
+#include "streamflix/media.h"
 
 typedef enum {
     SF_FFMPEG_PLAYER_IDLE = 0,
@@ -30,6 +31,10 @@ int sf_ffmpeg_player_open(
     const SfHttpStreamHeader *headers,
     size_t header_count
 );
+
+/* Opens a normalized provider/IPTV stream. This backend currently accepts
+ * verified-HTTPS HLS only; unsupported protocols fail explicitly. */
+int sf_ffmpeg_player_open_stream(const SfStream *stream);
 void sf_ffmpeg_player_update(void);
 void sf_ffmpeg_player_draw(void);
 void sf_ffmpeg_player_set_paused(int paused);
