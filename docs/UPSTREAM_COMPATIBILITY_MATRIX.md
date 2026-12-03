@@ -262,9 +262,7 @@ audited Reborn playlist mappings and are marked EXPERIMENTAL, not AVAILABLE.
 - Pluto TV regional configurations (IT/US/ES/FR/DE/MX/AR) load their mapped M3U
   catalogues through the native bounded parser and remain EXPERIMENTAL because
   stream playback is not integrated.
-- The IPTV tab downloads public iptv-org presets over verified HTTPS, parses
-  channel metadata and shows the first 256 entries. EPG and playback are not
-  implemented.
+- The IPTV tab and provider browser download public iptv-org presets over verified HTTPS, parse channel metadata and show the first 256 entries. IPTV Org Italy, IPTV Spain, English, News, Sports, Documentary, Movies, Kids and Music have native preset adapters. Direct HTTPS HLS playback is wired to the FFmpeg-vita path; EPG, non-HLS protocols and physical-device verification remain open.
 - An optional pinned LGPL FFmpeg-vita build, verified HTTPS sequential reader,
   origin-filtered custom AVIO and HLS codec probe are under CI validation. These
   are playback foundations, not a finished player.
