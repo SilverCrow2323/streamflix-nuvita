@@ -2,7 +2,7 @@ name: FFmpeg-vita hardware backend
 
 on:
   push:
-    branches: [import-originals]
+    branches: [import-originals, feature/player-final-tracks-resume]
     paths:
       - "tools/build-ffmpeg-vita.sh"
       - "tools/patch-ffmpeg-vita.py"
@@ -54,6 +54,9 @@ jobs:
           grep -q '^#define CONFIG_AAC_VITA_DECODER 1' build/deps/ffmpeg-vita/config_components.h
           grep -q '^#define CONFIG_HLS_DEMUXER 1' build/deps/ffmpeg-vita/config_components.h
           grep -q '^#define CONFIG_MPEGTS_DEMUXER 1' build/deps/ffmpeg-vita/config_components.h
+          grep -q '^#define CONFIG_WEBVTT_DECODER 1' build/deps/ffmpeg-vita/config_components.h
+          grep -q '^#define CONFIG_MOVTEXT_DECODER 1' build/deps/ffmpeg-vita/config_components.h
+          grep -q '^#define CONFIG_SRT_DECODER 1' build/deps/ffmpeg-vita/config_components.h
           test -f build/ffmpeg-vita/lib/libavformat.a
           test -f build/ffmpeg-vita/lib/libavcodec.a
           test -f build/ffmpeg-vita/lib/libavutil.a
