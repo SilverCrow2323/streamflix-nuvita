@@ -154,7 +154,7 @@ int sf_xmltv_parse(const char *xml, size_t size,
         {
             const char *tag_end = memchr(open, '>', (size_t)(close - open));
             SfXmltvProgramme p;
-            char start[40], stop[40];
+            char start[40] = {0}, stop[40] = {0};
             if (!tag_end) return -1;
             memset(&p, 0, sizeof(p));
             xml_attr(open + 10, (size_t)(tag_end - (open + 10)), "channel",
