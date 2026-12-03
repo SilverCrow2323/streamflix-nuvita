@@ -52,8 +52,8 @@ local function draw_boot()
     end
     rect(sweep, 150, 2, 240, C.accent)
 
-    text(188, 246, 48, C.muted, "STREAMFLiX")
-    text(184, 242, 48, C.white, "STREAMFLiX")
+    text(188, 246, 48, C.muted, "STREAMFLi")
+    text(184, 242, 48, C.white, "STREAMFLi")
     text(664, 245, 50, C.accent, "X")
     text(588, 318, 24, C.muted, "NU")
     text(636, 358, 56, C.white, "VITA")
