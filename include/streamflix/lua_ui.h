@@ -2,6 +2,8 @@
 #define STREAMFLIX_LUA_UI_H
 
 #include <stddef.h>
+#include "streamflix/media.h"
+#include "streamflix/provider.h"
 
 int sf_lua_ui_init(void);
 int sf_lua_ui_ready(void);
@@ -15,7 +17,10 @@ void sf_lua_ui_draw(
     const char *const *items,
     size_t item_count,
     const char *player_title,
-    int player_active
+    int player_active,
+    const SfMediaItem *media,
+    int detail_mode,
+    const SfProviderDescriptor *provider
 );
 void sf_lua_ui_shutdown(void);
 
