@@ -7,4 +7,7 @@ SfProviderResult sf_sc_get_movies(const char *domain, const char *language, unsi
 SfProviderResult sf_sc_get_tv_shows(const char *domain, const char *language, unsigned int page, SfMediaItem *items, size_t capacity, size_t *written);
 SfProviderResult sf_sc_parse_search(const char *, size_t, const char *, const char *, SfMediaItem *, size_t, size_t *);
 SfProviderResult sf_sc_parse_archive(const char *, size_t, const char *, const char *, SfMediaItem *, size_t, size_t *);
+SfProviderResult sf_sc_parse_details(const char *, size_t, const char *, const char *, SfMediaItem *);
+SfProviderResult sf_sc_parse_seasons(const char *, size_t, const char *, const char *, SfSeason *, size_t, size_t *);
+SfProviderResult sf_sc_parse_episodes(const char *, size_t, const char *, const char *, unsigned int, SfEpisode *, size_t, size_t *);
 #endif
