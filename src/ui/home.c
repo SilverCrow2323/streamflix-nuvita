@@ -213,7 +213,6 @@ static void sf_content_language_save(void)
         sceIoWrite(file, buffer, (unsigned int)length);
         sceIoClose(file);
         g_language_setup_active = 0;
-        snprintf(g_search_message, sizeof(g_search_message), "Content languages saved.");
     }
 }
 
@@ -239,7 +238,7 @@ static const SfIptvPreset *sf_iptv_visible_preset_get(size_t visible)
 {
     size_t i;
     for (i = 0; i < sf_iptv_presets_count(); ++i) {
-        const SfIptvPreset *preset = sf_iptv_visible_preset_get(i);
+        const SfIptvPreset *preset = sf_iptv_presets_get(i);
         const char *language = preset ? sf_iptv_preset_language(preset->id) : NULL;
         if (language && sf_content_language_enabled(language)) {
             if (visible-- == 0) return preset;
@@ -1039,6 +1038,7 @@ void sf_home_update(const SceCtrlData *pad)
                 snprintf(g_search_message, sizeof(g_search_message), "Select at least one content language.");
             } else {
                 sf_content_language_save();
+                snprintf(g_search_message, sizeof(g_search_message), "Content languages saved.");
                 g_provider_language = sf_content_language_visible_index(0);
             }
         }
