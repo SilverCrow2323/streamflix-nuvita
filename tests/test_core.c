@@ -685,6 +685,26 @@ static int test_direct_hls_extractor(void)
     return 0;
 }
 
+
+static int test_streamingcommunity_inertia_page(void)
+{
+    static const char html[] =
+        "<html><div id=\"app\" data-page=\"{&quot;version&quot;:&quot;v1.2.3&quot;,&quot;props&quot;:{&quot;title&quot;:{&quot;name&quot;:&quot;L&#039;isola&quot;}}}\"></div></html>";
+    char json[512], version[SF_SC_INERTIA_VERSION_MAX];
+    size_t written = 0;
+    SfMediaItem item;
+    CHECK(sf_sc_parse_inertia_page(html, sizeof(html) - 1, json, sizeof(json),
+        &written, version, sizeof(version)) == SF_PROVIDER_OK);
+    CHECK(written > 0);
+    CHECK(strcmp(version, "v1.2.3") == 0);
+    CHECK(strstr(json, "\"name\":\"L'isola\"") != NULL);
+    CHECK(sf_sc_parse_inertia_page("<html></html>", 13, json, sizeof(json),
+        &written, version, sizeof(version)) == SF_PROVIDER_ERR_PARSE);
+    CHECK(sf_sc_parse_details(json, written, "it", "streamingunity.fun", &item)
+        == SF_PROVIDER_ERR_PARSE);
+    return 0;
+}
+
 int main(void)
 {
     if (test_yuv420sp_to_rgba8888() != 0 ||
@@ -693,6 +713,7 @@ int main(void)
         test_https_url_policy() != 0 ||
         test_streamingcommunity_archive_url() != 0 ||
         test_streamingcommunity_details() != 0 ||
+        test_streamingcommunity_inertia_page() != 0 ||
         test_streamingcommunity_parser() != 0 ||
         test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
