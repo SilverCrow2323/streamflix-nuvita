@@ -2,9 +2,9 @@ name: Host core regression tests
 
 on:
   push:
-    branches: [lua-ui-rebuild]
+    branches: [main, lua-ui-rebuild]
   pull_request:
-    branches: [lua-ui-rebuild]
+    branches: [main, lua-ui-rebuild]
   workflow_dispatch:
 
 jobs:
