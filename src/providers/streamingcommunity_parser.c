@@ -39,3 +39,35 @@ static SfProviderResult sc_parse(const char *data,size_t size,const char *key,co
 }
 SfProviderResult sf_sc_parse_search(const char*d,size_t n,const char*l,const char*h,SfMediaItem*o,size_t c,size_t*w){return sc_parse(d,n,"data",l,h,o,c,w);}
 SfProviderResult sf_sc_parse_archive(const char*d,size_t n,const char*l,const char*h,SfMediaItem*o,size_t c,size_t*w){return sc_parse(d,n,"titles",l,h,o,c,w);}
+
+static const char *sc_string(json_t *obj,const char *key){json_t*v=json_object_get(obj,key);return json_is_string(v)?json_string_value(v):NULL;}
+static json_t *sc_images(json_t *obj){json_t*v=json_object_get(obj,"images");return json_is_array(v)?v:NULL;}
+static const char *sc_image(json_t *obj,const char *kind){json_t*a=sc_images(obj);size_t i;if(!a)return NULL;for(i=0;i<json_array_size(a);i++){json_t*e=json_array_get(a,i);const char*t=sc_string(e,"type");if(t&&!strcmp(t,kind))return sc_string(e,"filename");}return NULL;}
+static void sc_image_url(char *out,size_t cap,const char *domain,const char *file){if(!cap)return;out[0]=0;if(file&&*file&&!strstr(file,"..")&&!strchr(file,'\\'))snprintf(out,cap,"https://cdn.%s/images/%s",domain,file);}
+static json_t *sc_title_root(const char*d,size_t n,json_error_t*err){json_t*r=json_loadb(d,n,JSON_REJECT_DUPLICATES,err);json_t*props;if(!json_is_object(r)){if(r)json_decref(r);return NULL;}props=json_object_get(r,"props");if(!json_is_object(props)){json_decref(r);return NULL;}return r;}
+SfProviderResult sf_sc_parse_details(const char*d,size_t n,const char*l,const char*domain,SfMediaItem*out){
+ json_error_t err;json_t*r=sc_title_root(d,n,&err),*props,*title,*v;const char*id,*slug,*name,*type,*date,*score;char full[SF_MEDIA_ID_MAX];if(!r||!out||!sc_domain_ok(domain)){if(r)json_decref(r);return SF_PROVIDER_ERR_PARSE;}
+ props=json_object_get(r,"props");title=json_object_get(props,"title");if(!json_is_object(title)){json_decref(r);return SF_PROVIDER_ERR_PARSE;}
+ id=sc_string(title,"id");slug=sc_string(title,"slug");name=sc_string(title,"name");type=sc_string(title,"type");date=sc_string(title,"last_air_date");score=sc_string(title,"score");
+ if(!id||!slug||!name||snprintf(full,sizeof(full),"%s-%s",id,slug)<0){json_decref(r);return SF_PROVIDER_ERR_PARSE;}
+ memset(out,0,sizeof(*out));sc_copy(out->id,sizeof(out->id),full);sc_copy(out->provider_id,sizeof(out->provider_id),l&&!strcmp(l,"en")?"streaming-community-en":"streaming-community-it");sc_copy(out->title,sizeof(out->title),name);sc_copy(out->overview,sizeof(out->overview),sc_string(title,"plot"));
+ out->type=type&&!strcmp(type,"movie")?SF_MEDIA_MOVIE:SF_MEDIA_TV_SHOW;out->year=sc_year(date);
+ v=json_object_get(title,"runtime");if(json_is_integer(v)&&json_integer_value(v)>0&&json_integer_value(v)<=65535)out->duration_minutes=(unsigned short)json_integer_value(v);
+ if(score){char*end=NULL;double rating=strtod(score,&end);if(end!=score&&rating>=0&&rating<=10)out->rating_tenths=(unsigned char)(rating*10.0+0.5);}
+ sc_image_url(out->poster_url,sizeof(out->poster_url),domain,sc_image(title,"poster"));sc_image_url(out->backdrop_url,sizeof(out->backdrop_url),domain,sc_image(title,"background"));
+ json_decref(r);return SF_PROVIDER_OK;
+}
+SfProviderResult sf_sc_parse_seasons(const char*d,size_t n,const char*l,const char*domain,SfSeason*out,size_t cap,size_t*written){
+ json_error_t err;json_t*r=sc_title_root(d,n,&err),*props,*title,*arr;size_t i,count=0;if(!written)return SF_PROVIDER_ERR_PARSE;*written=0;
+ if(!r||!out||!sc_domain_ok(domain)){if(r)json_decref(r);return SF_PROVIDER_ERR_PARSE;}props=json_object_get(r,"props");title=json_object_get(props,"title");arr=json_object_get(title,"seasons");
+ if(!json_is_array(arr)){json_decref(r);return SF_PROVIDER_ERR_PARSE;}
+ for(i=0;i<json_array_size(arr);i++){json_t*e=json_array_get(arr,i),*v;const char*num=sc_string(e,"number"),*name=sc_string(e,"name");char*end=NULL;long sn;if(!num)continue;sn=strtol(num,&end,10);if(end==num||sn<0||sn>65535)continue;if(count>=cap){*written=count;json_decref(r);return SF_PROVIDER_ERR_CAPACITY;}memset(&out[count],0,sizeof(out[count]));out[count].season_number=(int)sn;sc_copy(out[count].name,sizeof(out[count].name),name?name:"");v=json_object_get(e,"episode_count");if(json_is_integer(v)&&json_integer_value(v)>0&&json_integer_value(v)<=65535)out[count].episode_count=(unsigned short)json_integer_value(v);count++;}
+ *written=count;json_decref(r);return SF_PROVIDER_OK;
+}
+SfProviderResult sf_sc_parse_episodes(const char*d,size_t n,const char*l,const char*domain,unsigned int season,SfEpisode*out,size_t cap,size_t*written){
+ json_error_t err;json_t*r=json_loadb(d,n,JSON_REJECT_DUPLICATES,&err),*props,*loaded,*arr;size_t i,count=0;if(!written)return SF_PROVIDER_ERR_PARSE;*written=0;
+ if(!json_is_object(r)||!out||!sc_domain_ok(domain)){if(r)json_decref(r);return SF_PROVIDER_ERR_PARSE;}props=json_object_get(r,"props");loaded=json_is_object(props)?json_object_get(props,"loadedSeason"):NULL;arr=json_is_object(loaded)?json_object_get(loaded,"episodes"):NULL;
+ if(!json_is_array(arr)){json_decref(r);return SF_PROVIDER_ERR_PARSE;}
+ for(i=0;i<json_array_size(arr);i++){json_t*e=json_array_get(arr,i);const char*id=sc_string(e,"id"),*num=sc_string(e,"number"),*name=sc_string(e,"name"),*plot=sc_string(e,"plot");char*end=NULL;long ep;if(!id||!num)continue;ep=strtol(num,&end,10);if(end==num||ep<0||ep>65535)continue;if(count>=cap){*written=count;json_decref(r);return SF_PROVIDER_ERR_CAPACITY;}memset(&out[count],0,sizeof(out[count]));snprintf(out[count].id,sizeof(out[count].id),"%s?episode_id=%s",id,id);out[count].season_number=(unsigned short)season;out[count].episode_number=(unsigned short)ep;sc_copy(out[count].name,sizeof(out[count].name),name?name:"");sc_copy(out[count].overview,sizeof(out[count].overview),plot);count++;}
+ *written=count;json_decref(r);return SF_PROVIDER_OK;
+}
