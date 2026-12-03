@@ -8,6 +8,37 @@
 static void sc_copy(char *d,size_t n,const char *s){if(!n)return;if(!s){d[0]=0;return;}snprintf(d,n,"%s",s);}
 static unsigned short sc_year(const char *s){unsigned y=0;size_t i;if(!s||strlen(s)<4)return 0;for(i=0;i<4;i++){if(!isdigit((unsigned char)s[i]))return 0;y=y*10u+(unsigned)(s[i]-'0');}return y>=1888&&y<=2200?(unsigned short)y:0;}
 static int sc_domain_ok(const char *s){const unsigned char *p=(const unsigned char*)s;if(!p||!*p)return 0;for(;*p;p++)if(!(isalnum(*p)||*p=='.'||*p=='-'))return 0;return 1;}
+static int sc_language_ok(const char *language)
+{
+    return language != NULL &&
+        (strcmp(language, "it") == 0 || strcmp(language, "en") == 0);
+}
+
+SfProviderResult sf_sc_build_archive_url(
+    const char *domain, const char *language, unsigned int page,
+    const char *type, char *url, size_t url_capacity
+)
+{
+    unsigned int offset;
+    int written;
+
+    if (!sc_domain_ok(domain) || !sc_language_ok(language) ||
+        type == NULL || (strcmp(type, "movie") != 0 && strcmp(type, "tv") != 0) ||
+        url == NULL || url_capacity == 0) {
+        return SF_PROVIDER_ERR_PARSE;
+    }
+    if (page == 0) page = 1;
+    if (page > 500) page = 500;
+    offset = (page - 1) * 60;
+    written = snprintf(url, url_capacity,
+        "https://%s/api/archive?lang=%s&offset=%u&type=%s",
+        domain, language, offset, type);
+    if (written < 0 || (size_t)written >= url_capacity) {
+        return SF_PROVIDER_ERR_CAPACITY;
+    }
+    return SF_PROVIDER_OK;
+}
+
 static SfProviderResult sc_parse(const char *data,size_t size,const char *key,const char *lang,const char *domain,SfMediaItem *items,size_t cap,size_t *written){
  json_error_t err;json_t *root,*arr;size_t i,count=0;
  if(!written)return SF_PROVIDER_ERR_PARSE;*written=0;
