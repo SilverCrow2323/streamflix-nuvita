@@ -107,7 +107,7 @@ local function draw_footer(searching)
 end
 
 local function draw_player(state)
-    rect(0, 0, 960, 544, C.background)
+    -- Video is rendered by the native playback backend; Lua owns the overlay.
     rect(0, 0, 960, 64, C.surface)
     rect(0, 0, 5, 64, C.accent)
     text(28, 41, 24, C.white, "STREAMFLIX")
@@ -190,11 +190,18 @@ local function draw_catalog(state, items, selected, title)
 
     rect(692, 126, 236, 350, C.surface)
     local media = state.media
+    local channel = state.channel
     poster(state.detail_mode and 3 or (selected < 3 and selected or 0), 706, 142, 112, 154)
-    text(832, 160, 14, C.accent, state.detail_mode and "DETAILS" or "SELECTED")
-    text(832, 190, 15, C.white, media and media.title or (items[selected + 1] or "Choose an item"))
+    text(832, 160, 14, C.accent, channel and "LIVE CHANNEL" or (state.detail_mode and "DETAILS" or "SELECTED"))
+    text(832, 190, 15, C.white, channel and channel.name or (media and media.title or (items[selected + 1] or "Choose an item")))
     line(706, 312, 208)
-    if media then
+    if channel then
+        text(706, 340, 15, C.white, "GROUP  /  " .. ((channel.group ~= "") and channel.group or "Unsorted"))
+        text(706, 366, 14, C.muted, "TVG ID  " .. ((channel.tvg_id ~= "") and channel.tvg_id or "Not supplied"))
+        text(706, 392, 14, C.muted, "LANGUAGE  " .. ((channel.language ~= "") and channel.language or "--") .. "   COUNTRY  " .. ((channel.country ~= "") and channel.country or "--"))
+        text(706, 423, 13, channel.epg_url ~= "" and C.accent or C.muted, channel.epg_url ~= "" and "EPG SOURCE AVAILABLE" or "NO EPG SOURCE IN PLAYLIST")
+        text(706, 444, 12, C.muted, (channel.tvg_name ~= "" and channel.tvg_name or channel.name):sub(1, 32))
+    elseif media then
         local kind = media.type == 2 and "TV SERIES" or "MOVIE"
         text(706, 340, 15, C.white, kind .. "  /  " .. tostring(media.year or ""))
         text(706, 366, 14, C.muted, "RATING  " .. string.format("%.1f", (media.rating or 0) / 10) .. "/10")
