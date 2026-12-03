@@ -81,8 +81,8 @@ SfProviderResult sf_sc_parse_inertia_page(const char *html, size_t html_size,
     char *json, size_t json_capacity, size_t *json_size,
     char *version, size_t version_capacity)
 {
-    const char *app, *attr;
-    size_t app_len = 0, attr_len = 0;
+    const char *app, *attr, *tag_end;
+    size_t app_len = 0, attr_len = 0, tag_size;
     json_error_t error;
     json_t *root, *v;
     if (json_size) *json_size = 0;
@@ -95,8 +95,11 @@ SfProviderResult sf_sc_parse_inertia_page(const char *html, size_t html_size,
             memcmp(html + app_len, "id='app'", 8) == 0) { app = html + app_len; break; }
         ++app_len;
     }
-    if (!app || !sc_attr_value(app, html_size - (size_t)(app - html),
-                               "data-page", &attr, &attr_len))
+    if (!app) return SF_PROVIDER_ERR_PARSE;
+    tag_end = memchr(app, '>', html_size - (size_t)(app - html));
+    if (!tag_end) return SF_PROVIDER_ERR_PARSE;
+    tag_size = (size_t)(tag_end - app);
+    if (!sc_attr_value(app, tag_size, "data-page", &attr, &attr_len))
         return SF_PROVIDER_ERR_PARSE;
     if (!sc_entity_decode(attr, attr_len, json, json_capacity)) return SF_PROVIDER_ERR_CAPACITY;
     *json_size = strlen(json);
