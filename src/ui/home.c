@@ -74,7 +74,8 @@ typedef enum {
     SF_TASK_SC_SEARCH,
     SF_TASK_SC_DETAILS,
     SF_TASK_SC_SEASONS,
-    SF_TASK_SC_EPISODES
+    SF_TASK_SC_EPISODES,
+    SF_TASK_SC_PLAY
 } SfTmdbTask;
 
 static const char g_search_keys[4][10] = {
@@ -123,6 +124,8 @@ static unsigned int g_provider_nav_mode;
 static unsigned int g_provider_language;
 static unsigned int g_provider_selected;
 static char g_sc_domain[128] = "streamingunity.fun";
+static char g_sc_episode_id[SF_MEDIA_ID_MAX];
+static SfStream g_sc_stream;
 #define SF_IPTV_CHANNEL_VIEW_MAX SF_IPTV_CHANNELS_MAX
 static SfIptvChannel g_iptv_channels[SF_IPTV_CHANNEL_VIEW_MAX];
 static SfXmltvProgramme g_iptv_epg_programmes[SF_XMLTV_MAX_PROGRAMMES];
@@ -484,6 +487,11 @@ static int sf_search_worker(SceSize args, void *argp)
                 g_episodes, SF_TV_EPISODES_MAX, &g_episode_count);
         else g_search_result = SF_PROVIDER_ERR_PARSE;
         break;
+    case SF_TASK_SC_PLAY:
+        g_search_result = sf_sc_get_stream(g_sc_domain,
+            g_provider_languages[g_provider_language], g_detail_item.id,
+            g_sc_episode_id[0] ? g_sc_episode_id : NULL, &g_sc_stream);
+        break;
     case SF_TASK_PROVIDER_M3U:
         g_search_result = sf_iptv_load_preset(
             g_iptv_preset_id, g_iptv_channels,
@@ -592,6 +600,24 @@ static void sf_search_poll(void)
             snprintf(g_search_message, sizeof(g_search_message), "%s",
                 sf_search_error_text(g_search_result));
         }
+        return;
+    }
+
+    if (completed_task == SF_TASK_SC_PLAY) {
+        if (g_search_result == SF_PROVIDER_OK) {
+#ifdef SF_ENABLE_FFMPEG_HLS
+            int open_result = sf_ffmpeg_player_open_media(&g_detail_item, &g_sc_stream);
+            if (open_result == 0) {
+                if (g_sc_episode_id[0] && g_selected_episode < g_episode_count)
+                    snprintf(g_network_player_title, sizeof(g_network_player_title),
+                        "%s - %s", g_detail_item.title, g_episodes[g_selected_episode].name);
+                else snprintf(g_network_player_title, sizeof(g_network_player_title), "%s", g_detail_item.title);
+                snprintf(g_search_message, sizeof(g_search_message), "Opening StreamingCommunity stream...");
+            } else snprintf(g_search_message, sizeof(g_search_message), "Player rejected stream (%d).", open_result);
+#else
+            snprintf(g_search_message, sizeof(g_search_message), "HLS player is not enabled in this build.");
+#endif
+        } else snprintf(g_search_message, sizeof(g_search_message), "%s", sf_search_error_text(g_search_result));
         return;
     }
 
@@ -781,6 +807,14 @@ static void sf_tv_load_seasons(void)
         g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode == 4
             ? SF_TASK_SC_SEASONS : SF_TASK_TV_SEASONS,
         sf_i18n_translate("Loading TV seasons..."));
+}
+
+static void sf_sc_start_play(const char *episode_id)
+{
+    g_sc_episode_id[0] = 0;
+    if (episode_id != NULL)
+        snprintf(g_sc_episode_id, sizeof(g_sc_episode_id), "%s", episode_id);
+    sf_start_tmdb_task(SF_TASK_SC_PLAY, "Resolving StreamingCommunity video source...");
 }
 
 static void sf_tv_load_episodes(void)
@@ -1062,10 +1096,16 @@ void sf_home_update(const SceCtrlData *pad)
                     if (pressed & SCE_CTRL_CIRCLE) { g_tv_nav_mode = 1; return; }
                     if ((pressed & SCE_CTRL_UP) && g_selected_episode > 0) --g_selected_episode;
                     if ((pressed & SCE_CTRL_DOWN) && g_selected_episode + 1 < g_episode_count) ++g_selected_episode;
+                    if ((pressed & SCE_CTRL_CROSS) && g_selected_episode < g_episode_count)
+                        sf_sc_start_play(g_episodes[g_selected_episode].id);
                     return;
                 }
                 if (pressed & SCE_CTRL_CIRCLE) { g_detail_mode = 0; return; }
-                if ((pressed & SCE_CTRL_CROSS) && g_detail_item.type == SF_MEDIA_TV_SHOW) { sf_tv_load_seasons(); return; }
+                if (pressed & SCE_CTRL_CROSS) {
+                    if (g_detail_item.type == SF_MEDIA_TV_SHOW) sf_tv_load_seasons();
+                    else sf_sc_start_play(NULL);
+                    return;
+                }
                 return;
             }
             if (pressed & SCE_CTRL_CIRCLE) { g_provider_nav_mode = 2; sf_search_clear_results(); return; }
