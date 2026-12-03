@@ -119,6 +119,7 @@ static unsigned int g_provider_language;
 static unsigned int g_provider_selected;
 #define SF_IPTV_CHANNEL_VIEW_MAX SF_IPTV_CHANNELS_MAX
 static SfIptvChannel g_iptv_channels[SF_IPTV_CHANNEL_VIEW_MAX];
+static SfXmltvProgramme g_iptv_epg_programmes[SF_XMLTV_MAX_PROGRAMMES];
 static size_t g_iptv_channel_count;
 static unsigned int g_iptv_nav_mode;
 static unsigned int g_iptv_sort_mode;
@@ -344,7 +345,6 @@ static const char *sf_search_error_text(SfProviderResult result)
 
 static void sf_iptv_attach_epg(void)
 {
-    SfXmltvProgramme programmes[SF_XMLTV_MAX_PROGRAMMES];
     size_t count = 0, i;
     char epg_url[SF_IPTV_CHANNEL_EPG_URL_MAX] = {0};
     SceDateTime now;
@@ -356,7 +356,7 @@ static void sf_iptv_attach_epg(void)
         }
     }
     if (epg_url[0] == '\0' ||
-        sf_iptv_load_epg(epg_url, programmes, SF_XMLTV_MAX_PROGRAMMES, &count)
+        sf_iptv_load_epg(epg_url, g_iptv_epg_programmes, SF_XMLTV_MAX_PROGRAMMES, &count)
             != SF_PROVIDER_OK || count == 0) return;
     if (sceRtcGetCurrentClock(&now, 0) < 0) return;
     now_epoch = sf_xmltv_datetime_to_epoch(now.year, now.month, now.day,
@@ -368,7 +368,7 @@ static void sf_iptv_attach_epg(void)
             ? g_iptv_channels[i].tvg_id : g_iptv_channels[i].tvg_name;
         int found;
         if (id[0] == '\0') continue;
-        found = sf_xmltv_find_current_next(programmes, count, id,
+        found = sf_xmltv_find_current_next(g_iptv_epg_programmes, count, id,
             now_epoch, &current, &next);
         if (found & 1)
             snprintf(g_iptv_channels[i].current_programme,
