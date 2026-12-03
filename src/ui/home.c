@@ -2064,7 +2064,9 @@ void sf_home_draw(void)
         else if (status.state == SF_FFMPEG_PLAYER_PAUSED)
             snprintf(status_line, sizeof(status_line), "PAUSED");
         else if (status.state == SF_FFMPEG_PLAYER_ERROR)
-            snprintf(status_line, sizeof(status_line), "STREAM ERROR: %d", status.error_code);
+            snprintf(status_line, sizeof(status_line), "STREAM ERROR %d @ %.28s",
+                status.error_code, status.error_stage[0] != 0
+                    ? status.error_stage : "unknown stage");
         else
             snprintf(status_line, sizeof(status_line), "STREAM ENDED");
         sf_lua_ui_draw(g_selected_tab, g_selected_card, status_line, 0,
