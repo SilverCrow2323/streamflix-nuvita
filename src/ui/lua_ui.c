@@ -175,6 +175,12 @@ int sf_lua_ui_init(void)
     sf_lua_set_color(L, "muted", SF_UI_MUTED);
     sf_lua_set_color(L, "line", SF_UI_LINE);
     sf_lua_set_color(L, "warning", SF_UI_WARNING);
+    sf_lua_set_color(L, "flag_red", RGBA8(220, 38, 54, 255));
+    sf_lua_set_color(L, "flag_green", RGBA8(0, 146, 70, 255));
+    sf_lua_set_color(L, "flag_blue", RGBA8(0, 51, 153, 255));
+    sf_lua_set_color(L, "flag_yellow", RGBA8(255, 205, 0, 255));
+    sf_lua_set_color(L, "flag_black", RGBA8(20, 20, 20, 255));
+    sf_lua_set_color(L, "flag_white", RGBA8(255, 255, 255, 255));
     lua_setfield(L, -2, "colors");
     lua_setglobal(L, "sf");
 
@@ -208,6 +214,9 @@ void sf_lua_ui_draw(
     unsigned int tab,
     unsigned int selected,
     unsigned int keyboard_index,
+    int language_setup,
+    unsigned int language_mask,
+    unsigned int language_selected,
     const char *status,
     int searching,
     const char *query,
@@ -232,6 +241,9 @@ void sf_lua_ui_draw(
     lua_pushinteger(L, tab); lua_setfield(L, -2, "tab");
     lua_pushinteger(L, selected); lua_setfield(L, -2, "selected");
     lua_pushinteger(L, keyboard_index); lua_setfield(L, -2, "keyboard_index");
+    lua_pushboolean(L, language_setup); lua_setfield(L, -2, "language_setup");
+    lua_pushinteger(L, language_mask); lua_setfield(L, -2, "language_mask");
+    lua_pushinteger(L, language_selected); lua_setfield(L, -2, "language_selected");
     lua_pushboolean(L, searching); lua_setfield(L, -2, "searching");
     lua_pushboolean(L, player_active); lua_setfield(L, -2, "player_active");
     lua_pushstring(L, status != NULL ? status : "");
