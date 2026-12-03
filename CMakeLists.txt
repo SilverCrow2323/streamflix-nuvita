@@ -144,6 +144,7 @@ add_executable(${PROJECT_NAME}.elf
         src/providers/direct_hls.c
     src/providers/tmdb_parser.c
     src/providers/tmdb.c
+    src/providers/streamingcommunity.c
     src/net/http.c
     src/net/http_stream.c
     src/net/url_policy.c
