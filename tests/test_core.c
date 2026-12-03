@@ -38,7 +38,7 @@ static int test_provider_registry(void)
     const SfProviderDescriptor *tmdb;
     const SfProviderDescriptor *pluto;
 
-    CHECK(sf_provider_registry_count() == 79);
+    CHECK(sf_provider_registry_count() == 80);
     tmdb = sf_provider_registry_find("tmdb");
     pluto = sf_provider_registry_find("pluto-tv-it");
 
@@ -59,7 +59,10 @@ static int test_provider_registry(void)
     CHECK(strcmp(sf_provider_registry_find("fanpelis")->language, "es") == 0);
     CHECK(strcmp(sf_provider_registry_find("serien-stream")->language, "de") == 0);
     CHECK(strcmp(sf_provider_registry_find("wiflix")->language, "fr") == 0);
-    CHECK(strcmp(sf_provider_registry_find("iptv-org")->language, "en") == 0);
+    CHECK(strcmp(sf_provider_registry_find("iptv-org")->language, "it") == 0);
+    CHECK(strcmp(sf_provider_registry_find("iptv-spain")->language, "es") == 0);
+    CHECK(sf_provider_registry_find("iptv-spain")->status == SF_PROVIDER_AVAILABLE);
+    CHECK(sf_provider_registry_find("iptv-spain")->kind == SF_PROVIDER_LIVE_TV);
     CHECK(sf_provider_registry_find("vavoo-en") != NULL);
     CHECK(sf_provider_registry_find("iptv-org") != NULL);
     CHECK(sf_provider_registry_find("iptv-org-news")->status == SF_PROVIDER_AVAILABLE);
@@ -103,6 +106,9 @@ static int test_iptv_presets(void)
     CHECK(sf_iptv_presets_find("iptv-org-kids") != NULL);
     CHECK(sf_iptv_presets_find("iptv-org-music") != NULL);
     CHECK(sf_iptv_presets_find("iptv-org-english") != NULL);
+    CHECK(sf_iptv_presets_find("iptv-spain") != NULL);
+    CHECK(strcmp(sf_iptv_presets_find("iptv-spain")->playlist_url,
+        "https://iptv-org.github.io/iptv/languages/spa.m3u") == 0);
     CHECK(sf_iptv_presets_find("pluto-tv-it") != NULL);
     CHECK(strcmp(sf_iptv_presets_find("pluto-tv-it")->playlist_url,
         "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_it.m3u") == 0);
