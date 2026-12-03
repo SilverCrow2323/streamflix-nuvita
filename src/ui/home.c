@@ -882,6 +882,7 @@ static void sf_search_execute(void)
         return;
     }
 
+    g_search_active = 0;
     sf_search_clear_results();
     if (g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode == 4) {
         sf_start_tmdb_task(SF_TASK_SC_SEARCH, "Searching StreamingCommunity...");
