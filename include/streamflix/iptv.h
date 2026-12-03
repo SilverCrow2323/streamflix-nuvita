@@ -38,6 +38,20 @@ typedef struct {
 SfProviderResult sf_iptv_load_epg(const char *url,
     SfXmltvProgramme *programmes, size_t capacity, size_t *written);
 
+/*
+ * Parses one page of an M3U playlist: the first `skip` valid channels are
+ * ignored, then up to `capacity` channels are stored. source_index is the
+ * absolute position in the playlist, so ordering survives paging. *has_more
+ * (optional) is set to 1 when at least one more valid channel follows the page.
+ * Returns 0 on success, -1 on invalid arguments.
+ */
+int sf_iptv_parse_m3u_page(
+    const char *data, size_t size, size_t skip,
+    SfIptvChannel *channels, size_t capacity,
+    size_t *written, int *has_more
+);
+
+/* First-page parse; returns -2 when the playlist has more than `capacity` entries. */
 int sf_iptv_parse_m3u(
     const char *data, size_t size,
     SfIptvChannel *channels, size_t capacity, size_t *written
@@ -47,6 +61,18 @@ int sf_iptv_parse_m3u(
 SfProviderResult sf_iptv_load_preset(
     const char *preset_id,
     SfIptvChannel *channels, size_t capacity, size_t *written
+);
+
+/*
+ * Paged variant. skip == 0 always downloads a fresh playlist; skip > 0 re-parses
+ * the snapshot downloaded for the same preset so every page comes from one
+ * consistent copy (and no extra request is made), downloading only if that
+ * snapshot is missing. *has_more (optional) reports whether more channels follow.
+ */
+SfProviderResult sf_iptv_load_preset_page(
+    const char *preset_id, size_t skip,
+    SfIptvChannel *channels, size_t capacity,
+    size_t *written, int *has_more
 );
 
 #endif
