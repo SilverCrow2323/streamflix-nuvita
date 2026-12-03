@@ -27,6 +27,7 @@ static lua_State *g_lua;
 static vita2d_font *g_font;
 static vita2d_pgf *g_fallback;
 static vita2d_texture *g_posters[4];
+static vita2d_texture *g_logo;
 static int g_ready;
 
 static int sf_lua_rect(lua_State *L)
@@ -55,6 +56,24 @@ static int sf_lua_text(lua_State *L)
     else if (g_fallback != NULL)
         vita2d_pgf_draw_text(g_fallback, x, y, color, (float)size / 30.0f, value);
     return 0;
+}
+
+static int sf_lua_logo(lua_State *L)
+{
+    float x = (float)luaL_checknumber(L, 1);
+    float y = (float)luaL_checknumber(L, 2);
+    float w = (float)luaL_checknumber(L, 3);
+    float h = (float)luaL_checknumber(L, 4);
+    if (g_logo == NULL || w <= 0.0f || h <= 0.0f || x < 0.0f || y < 0.0f ||
+        x + w > SF_LUA_UI_W || y + h > SF_LUA_UI_H) {
+        lua_pushboolean(L, 0);
+        return 1;
+    }
+    vita2d_draw_texture_scale(g_logo, x, y,
+        w / (float)vita2d_texture_get_width(g_logo),
+        h / (float)vita2d_texture_get_height(g_logo));
+    lua_pushboolean(L, 1);
+    return 1;
 }
 
 static int sf_lua_poster(lua_State *L)
@@ -119,6 +138,7 @@ int sf_lua_ui_init(void)
     if (g_ready) return 0;
 
     g_font = vita2d_load_font_file("app0:/assets/fonts/Outfit-Variable.ttf");
+    g_logo = vita2d_load_PNG_file("app0:/assets/fonts/streamflix-nu-vita_nulogo.png");
     if (g_font == NULL) g_fallback = vita2d_load_default_pgf();
 
     L = luaL_newstate();
@@ -130,6 +150,7 @@ int sf_lua_ui_init(void)
     sf_lua_set_function(L, "rect", sf_lua_rect);
     sf_lua_set_function(L, "text", sf_lua_text);
     sf_lua_set_function(L, "poster", sf_lua_poster);
+    sf_lua_set_function(L, "logo", sf_lua_logo);
     lua_newtable(L);
     sf_lua_set_color(L, "background", SF_UI_BG);
     sf_lua_set_color(L, "surface", SF_UI_SURFACE);
@@ -177,7 +198,10 @@ void sf_lua_ui_draw(
     const char *const *items,
     size_t item_count,
     const char *player_title,
-    int player_active)
+    int player_active,
+    const SfMediaItem *media,
+    int detail_mode,
+    const SfProviderDescriptor *provider)
 {
     lua_State *L = g_lua;
     size_t i, count = item_count;
@@ -203,6 +227,28 @@ void sf_lua_ui_draw(
         lua_rawseti(L, -2, (lua_Integer)i + 1);
     }
     lua_setfield(L, -2, "items");
+
+    if (media != NULL) {
+        lua_newtable(L);
+        lua_pushstring(L, media->title); lua_setfield(L, -2, "title");
+        lua_pushstring(L, media->overview); lua_setfield(L, -2, "overview");
+        lua_pushstring(L, media->poster_url); lua_setfield(L, -2, "poster_url");
+        lua_pushinteger(L, media->year); lua_setfield(L, -2, "year");
+        lua_pushinteger(L, media->duration_minutes); lua_setfield(L, -2, "duration");
+        lua_pushinteger(L, media->rating_tenths); lua_setfield(L, -2, "rating");
+        lua_pushinteger(L, media->type); lua_setfield(L, -2, "type");
+        lua_setfield(L, -2, "media");
+    }
+    lua_pushboolean(L, detail_mode); lua_setfield(L, -2, "detail_mode");
+    if (provider != NULL) {
+        lua_newtable(L);
+        lua_pushstring(L, provider->name); lua_setfield(L, -2, "name");
+        lua_pushstring(L, provider->language); lua_setfield(L, -2, "language");
+        lua_pushinteger(L, provider->status); lua_setfield(L, -2, "status");
+        lua_pushinteger(L, provider->kind); lua_setfield(L, -2, "kind");
+        lua_pushinteger(L, (lua_Integer)provider->capabilities); lua_setfield(L, -2, "capabilities");
+        lua_setfield(L, -2, "provider");
+    }
 
     if (lua_pcall(L, 1, 0, 0) != LUA_OK) {
         const char *error = lua_tostring(L, -1);
@@ -232,6 +278,10 @@ void sf_lua_ui_shutdown(void)
             vita2d_free_texture(g_posters[i]);
             g_posters[i] = NULL;
         }
+    }
+    if (g_logo != NULL) {
+        vita2d_free_texture(g_logo);
+        g_logo = NULL;
     }
     if (g_font != NULL) {
         vita2d_free_font(g_font);
