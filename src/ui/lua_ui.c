@@ -201,7 +201,8 @@ void sf_lua_ui_draw(
     int player_active,
     const SfMediaItem *media,
     int detail_mode,
-    const SfProviderDescriptor *provider)
+    const SfProviderDescriptor *provider,
+    const SfIptvChannel *channel)
 {
     lua_State *L = g_lua;
     size_t i, count = item_count;
@@ -248,6 +249,17 @@ void sf_lua_ui_draw(
         lua_pushinteger(L, provider->kind); lua_setfield(L, -2, "kind");
         lua_pushinteger(L, (lua_Integer)provider->capabilities); lua_setfield(L, -2, "capabilities");
         lua_setfield(L, -2, "provider");
+    }
+    if (channel != NULL) {
+        lua_newtable(L);
+        lua_pushstring(L, channel->name); lua_setfield(L, -2, "name");
+        lua_pushstring(L, channel->group); lua_setfield(L, -2, "group");
+        lua_pushstring(L, channel->tvg_id); lua_setfield(L, -2, "tvg_id");
+        lua_pushstring(L, channel->tvg_name); lua_setfield(L, -2, "tvg_name");
+        lua_pushstring(L, channel->tvg_language); lua_setfield(L, -2, "language");
+        lua_pushstring(L, channel->tvg_country); lua_setfield(L, -2, "country");
+        lua_pushstring(L, channel->epg_url); lua_setfield(L, -2, "epg_url");
+        lua_setfield(L, -2, "channel");
     }
 
     if (lua_pcall(L, 1, 0, 0) != LUA_OK) {
