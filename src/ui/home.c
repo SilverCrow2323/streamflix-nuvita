@@ -2417,7 +2417,7 @@ static size_t sf_home_ui_collect_items(char items[12][128], unsigned int *displa
             }
         } else if (g_selected_tab == SF_IPTV_TAB) {
             if (g_iptv_nav_mode == 0) {
-                const SfIptvPreset *preset = sf_iptv_presets_get(i);
+                const SfIptvPreset *preset = sf_iptv_visible_preset_get(i);
                 if (preset != NULL) label = preset->name;
             } else if (i < g_iptv_channel_count) {
                 if (g_iptv_group_mode && g_iptv_channels[i].group[0] != '\0')
