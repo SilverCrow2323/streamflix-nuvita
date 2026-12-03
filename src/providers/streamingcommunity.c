@@ -328,7 +328,7 @@ static int sc_url_encode(const char *src, char *dst, size_t capacity)
 }
 
 static SfProviderResult sc_vixcloud_extract(const char *embed_url,
-    const char *language, SfStream *stream)
+    const char *page_referer, const char *language, SfStream *stream)
 {
     static const char user_agent[] =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36";
@@ -339,7 +339,8 @@ static SfProviderResult sc_vixcloud_extract(const char *embed_url,
     size_t bytes = 0;
     int status = 0, n;
     SfProviderResult result;
-    if (!embed_url || !language || !stream || !sf_http_url_is_allowed(embed_url))
+    if (!embed_url || !page_referer || !language || !stream ||
+        !sf_http_url_is_allowed(embed_url) || !sf_http_url_is_allowed(page_referer))
         return SF_PROVIDER_ERR_PARSE;
     memset(stream, 0, sizeof(*stream));
     host_start = strstr(embed_url, "://") + 3;
@@ -356,7 +357,7 @@ static SfProviderResult sc_vixcloud_extract(const char *embed_url,
     snprintf(headers[0].name, sizeof(headers[0].name), "User-Agent");
     snprintf(headers[0].value, sizeof(headers[0].value), "%s", user_agent);
     snprintf(headers[1].name, sizeof(headers[1].name), "Referer");
-    snprintf(headers[1].value, sizeof(headers[1].value), "https://%s/", host);
+    snprintf(headers[1].value, sizeof(headers[1].value), "%s", page_referer);
     snprintf(headers[2].name, sizeof(headers[2].name), "Accept");
     snprintf(headers[2].value, sizeof(headers[2].value), "text/html,application/xhtml+xml");
     snprintf(headers[3].name, sizeof(headers[3].name), "Accept-Language");
@@ -455,5 +456,5 @@ SfProviderResult sf_sc_get_stream(const char *domain, const char *language,
     if (result != SF_PROVIDER_OK) return result;
     if (!sc_html_iframe_src(sc_response, bytes, iframe_src, sizeof(iframe_src)))
         return SF_PROVIDER_ERR_PARSE;
-    return sc_vixcloud_extract(iframe_src, language, stream);
+    return sc_vixcloud_extract(iframe_src, iframe_url, language, stream);
 }
