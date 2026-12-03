@@ -12,6 +12,7 @@
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libavutil/channel_layout.h>
+#include <libavutil/dict.h>
 #include <libavutil/error.h>
 #include <libavutil/imgutils.h>
 #include <libavutil/mem.h>
@@ -336,6 +337,7 @@ static int sf_ff_player_worker(SceSize args, void *argp)
         if (par->codec_type == AVMEDIA_TYPE_VIDEO && video_index < 0) {
             video_index = (int)i;
         } else if (par->codec_type == AVMEDIA_TYPE_AUDIO &&
+            par->codec_id == AV_CODEC_ID_AAC &&
             g_ff_player.audio_track_count < SF_FFMPEG_TRACKS_MAX) {
             unsigned int n = g_ff_player.audio_track_count++;
             sf_ff_track_metadata(&g_ff_player.audio_tracks[n], format->streams[i], (int)i);
