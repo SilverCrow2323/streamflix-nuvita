@@ -118,6 +118,26 @@ local function draw_player(state)
     text(28, 530, 15, C.muted, "CROSS  PAUSE / RESUME     CIRCLE  STOP")
 end
 
+local function capability_labels(mask)
+    local labels = {
+        { 1, "HOME" }, { 2, "SEARCH" }, { 4, "DETAILS" },
+        { 8, "MOVIES" }, { 16, "SERIES" }, { 32, "EPISODES" },
+        { 64, "LIVE TV" }, { 128, "STREAM RESOLUTION" }, { 256, "SUBTITLES" }
+    }
+    local out = {}
+    mask = tonumber(mask) or 0
+    for _, entry in ipairs(labels) do
+        if (mask & entry[1]) ~= 0 then out[#out + 1] = entry[2] end
+    end
+    if #out == 0 then return "NO VERIFIED OPERATIONS" end
+    return table.concat(out, "  /  ")
+end
+
+local function provider_kind(kind)
+    local names = { "METADATA", "CATALOGUE", "LIVE TV", "ON-DEMAND" }
+    return names[(tonumber(kind) or 0) + 1] or "UNKNOWN"
+end
+
 local function draw_home(state, items, selected)
     rect(204, 94, 724, 230, C.surface)
     rect(204, 94, 4, 230, C.accent)
@@ -215,11 +235,23 @@ function draw(state)
     elseif active == 5 and state.provider then
         rect(204, 126, 724, 350, C.surface)
         text(230, 170, 24, C.white, state.provider.name)
-        text(230, 208, 17, C.muted, "LANGUAGE  " .. state.provider.language)
+        text(230, 205, 16, C.muted, "LANGUAGE  " .. (state.provider.language or "und"))
+        text(230, 232, 15, C.muted, "TYPE  " .. provider_kind(state.provider.kind))
         local statuses = { "PLANNED", "EXPERIMENTAL", "AVAILABLE", "UNSUPPORTED" }
-        text(230, 250, 18, C.accent, "STATUS  " .. (statuses[(state.provider.status or 0) + 1] or "UNKNOWN"))
-        text(230, 290, 16, C.muted, "CAPABILITIES  " .. tostring(state.provider.capabilities or 0))
-        text(230, 340, 15, C.muted, "Only verified native adapters are marked available.")
+        local status = statuses[(state.provider.status or 0) + 1] or "UNKNOWN"
+        text(230, 272, 18, C.accent, "STATUS  " .. status)
+        text(230, 314, 14, C.muted, "DECLARED OPERATIONS")
+        local caps = capability_labels(state.provider.capabilities)
+        text(230, 342, 14, C.white, caps:sub(1, 76))
+        text(230, 364, 14, C.white, caps:sub(77, 152))
+        line(230, 392, 650)
+        if status == "AVAILABLE" then
+            text(230, 422, 14, C.accent, "Native implementation present; verify endpoint health at runtime.")
+        elseif status == "EXPERIMENTAL" then
+            text(230, 422, 14, C.warning, "Experimental adapter: behaviour may be incomplete.")
+        else
+            text(230, 422, 14, C.muted, "Inventory entry only. No working native adapter is claimed.")
+        end
     else
         draw_catalog(state, items, selected, tab[1])
     end
