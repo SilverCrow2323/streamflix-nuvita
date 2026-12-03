@@ -1,41 +1,77 @@
-# Dropbox full-folder inspection — 2026-12-03
+# Dropbox full-source audit — 2026-12-03
 
-Dropbox source folder located: `/streamflix` (namespace path `ns:3818335441//streamflix`).
+The user uploaded the complete Streamflix project folder to Dropbox at `/streamflix`.
 
-Recursive Dropbox listing completed: 72 entries total, no further pagination.
+## Dropbox inventory verification
 
-## Present and inspected
+A recursive listing was paginated to completion:
+- Page 1: 600 entries
+- Page 2: 231 entries
+- Total: 831 entries
+- Dropbox reported `has_more=false`.
 
-- Root README.md — Streamflix Reborn, Android/Kotlin project, described as educational/personal-use aggregator.
-- LICENSE — Apache License 2.0.
-- Root build.gradle, settings.gradle, gradle.properties, gradlew.
-- app/build.gradle and app/src/main/AndroidManifest.xml.
-- app/src/main/res resources, launcher images and Italian/Arabic string resources.
-- app/src/test/java contains VidzySourceParserTest.kt.
-- app/src/debug resources.
-- retrofit-jsoup-converter module, including JsoupConverter.kt and JsoupConverterFactory.kt.
-- Supabase migrations and setup/profile merge documentation.
-- Existing separate Dropbox ZIP archives for providers and extractors remain available.
+This supersedes the earlier preliminary inspection. The earlier statement that `app/src/main/java/` and `navigation/` were missing was based on an incomplete first listing and is incorrect. Both are present in the completed listing.
 
-## Important completeness issue
+## Confirmed project structure
 
-The Dropbox folder currently does **not** contain the source paths expected by its own Gradle configuration:
+- Root Gradle wrapper, settings.gradle, build.gradle, gradle.properties, README, LICENSE.
+- `:app`, `:navigation`, and `:retrofit-jsoup-converter` modules.
+- Full application Kotlin tree at `app/src/main/java/com/streamflixreborn/streamflix/`.
+- Providers, extractors, models, adapters, database, sync, UI, and utilities.
+- Native C++ template and CMake configuration.
+- TV/mobile layouts, settings, navigation resources, translations including Italian, launcher artwork, and app assets.
+- Tests including `VidzySourceParserTest.kt`.
+- Supabase migrations and setup documentation.
 
-- `app/src/main/java/` is absent (confirmed by listing `app/src/main`, whose only children are AndroidManifest.xml, ic_launcher-playstore.png and res/).
-- `:navigation` is included in `settings.gradle`, but no `navigation/` module appears in the recursive folder listing.
-- `app/build.gradle` loads root `local.properties` unconditionally and expects APP_LAYOUT, TMDB_API_KEY, SUBDL_API_KEY and RABBITSTREAM_SOURCE_API. No local.properties was present in the listing. Do not upload real secrets; provide a redacted local.properties.example instead.
+## Source files inspected directly from Dropbox
 
-Therefore this is a useful project-root/resource/configuration upload, but it is not yet a complete buildable Android source tree. It does not replace the previously uploaded provider and extractor source archives, and the original Kotlin application implementation still needs to be added.
+### Provider contract
 
-## Next required source folders
+`providers/Provider.kt` defines:
+- `baseUrl`, `name`, `logo`, `language`
+- `getHome()`, `search(query,page)`
+- `getMovies(page)`, `getTvShows(page)`
+- `getMovie(id)`, `getTvShow(id)`
+- `getEpisodesBySeason(seasonId)`
+- `getGenre(id,page)`, `getPeople(id,page)`
+- `getServers(id, videoType)`, `getVideo(server)`
+- `ProviderSupport(movies,tvShows)` and `IptvProvider`.
 
-Please ensure Dropbox sync includes:
-1. `app/src/main/java/com/streamflixreborn/streamflix/` (the Kotlin app source, including models, providers, extractors, player, networking, repositories, UI and utilities).
-2. `navigation/` module (build.gradle and src).
-3. Any other modules or source sets referenced by Gradle.
+### Data model
 
-Keep secrets out of the upload. A redacted example file is enough to document required property names.
+`Movie.kt` and `TvShow.kt` carry stable provider IDs, title, overview, release date, runtime, trailer, quality, rating, poster, banner, IMDb ID, provider attribution, genres, directors, cast, recommendations and favorites. Series additionally carry seasons and resume episode identity/state.
 
-## Porting guidance
+`Video.kt`, `Episode.kt`, and `Season.kt` are present and need full targeted port analysis.
 
-Use the original Kotlin sources as behavioral reference, not as code to compile directly on Vita. Map models, provider parsing, extractor resolution, subtitles, headers, playback state and metadata to native VitaSDK/Lua equivalents. Retain Apache-2.0 attribution and license notices for any reused/derived code. Do not mark providers as operational until endpoint and end-to-end tests pass.
+### TMDb
+
+`providers/TmdbProvider.kt` was inspected. It supplies localized catalog categories, trending/popular/discovery collections and maps TMDb movie/TV records into the shared Movie/TvShow models with poster and backdrop URLs. It uses TMDb configuration/API integration and user preferences. The Vita port must not assume Android Room/Retrofit/coroutines are available; implement equivalent native networking/cache layers.
+
+### Player UI
+
+`ui/PlayerMobileView.kt` and `ui/PlayerTvView.kt` were inspected. Both wrap AndroidX Media3 PlayerView. TV view handles remote key seeking, previous/next, controller visibility and manual zoom. The source layout references separate player settings and Exo controller resources. The actual playback session/controller logic remains to be mapped from its owning fragments/viewmodels.
+
+### License
+
+Root LICENSE is Apache-2.0. Any copied/derived source needs attribution, license inclusion, and modified-file notices where required.
+
+## Important implementation boundary
+
+This repository is Android/Kotlin. It cannot be compiled as a Vita application. The NuVita port must translate behavior and data contracts to VitaSDK C/Lua and available Vita media/network libraries. Avoid claiming all upstream providers are working merely because source files exist. Provider endpoint status must be tested separately.
+
+## NuVita work plan
+
+1. [x] Complete Dropbox recursive inventory (831 entries, pagination exhausted).
+2. [x] Confirm full Kotlin application tree and both Gradle modules exist.
+3. [x] Inspect Provider interface and normalized Movie/TvShow models.
+4. [x] Inspect TMDb catalog mapping and artwork URL behavior.
+5. [x] Inspect Android Media3 view wrappers and remote-control behaviors.
+6. [ ] Inspect Video/Server/Subtitles/headers model and actual player session lifecycle.
+7. [ ] Map all provider and extractor implementations to Vita-compatible request/parser requirements.
+8. [ ] Implement provider registry, catalog/search/details/season/episode flows.
+9. [ ] Implement independent artwork download/cache and 960x544 UI binding.
+10. [ ] Implement IPTV playlist/channel/EPG model separately from VOD.
+11. [ ] Implement Vita player integration preserving URL, headers, MIME, subtitles and resume where hardware supports it.
+12. [ ] Host tests, VitaSDK build, VPK validation, and physical Vita OLED tests.
+
+No release is considered complete until build and end-to-end playback tests pass on hardware.
