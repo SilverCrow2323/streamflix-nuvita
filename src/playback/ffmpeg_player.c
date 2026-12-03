@@ -61,6 +61,7 @@ typedef struct {
 
 static char g_resume_media_key[SF_MEDIA_ID_MAX];
 static uint64_t g_resume_last_saved_ms;
+static int g_resume_key_pending;
 
 static SfFfmpegPlayer g_ff_player = {
     .thread = -1,
@@ -465,6 +466,8 @@ int sf_ffmpeg_player_open(const char *url,
         !sf_http_url_is_allowed(url)) return -1;
 
     sf_ffmpeg_player_stop();
+    if (!g_resume_key_pending) g_resume_media_key[0] = '\0';
+    g_resume_key_pending = 0;
     sf_http_stream_reset_abort();
     g_ff_player.mutex = sceKernelCreateMutex("sf_ffmpeg_player", 0, 0, NULL);
     if (g_ff_player.mutex < 0) return g_ff_player.mutex;
@@ -545,8 +548,9 @@ int sf_ffmpeg_player_open_media(const SfMediaItem *media, const SfStream *stream
         memchr(media->id, '\0', sizeof(media->id)) == NULL ||
         media->type == SF_MEDIA_LIVE_CHANNEL) return AVERROR(EINVAL);
     sf_ffmpeg_player_stop();
-    snprintf(g_resume_media_key, sizeof(g_resume_media_key), "%s:%s",
-        media->provider_id, media->id);
+    if (snprintf(g_resume_media_key, sizeof(g_resume_media_key), "%s:%s",
+        media->provider_id, media->id) >= (int)sizeof(g_resume_media_key)) return AVERROR(EINVAL);
+    g_resume_key_pending = 1;
     sf_player_subtitles_unload();
     g_resume_last_saved_ms = 0;
     return sf_ffmpeg_player_open_stream(stream);
@@ -567,6 +571,13 @@ void sf_ffmpeg_player_update(void)
     unsigned int width, height, y;
     uint8_t *destination;
     unsigned int destination_pitch;
+    if (g_resume_media_key[0] != '\0' && !g_ff_player.is_live &&
+        g_ff_player.duration_ms > 0 &&
+        g_ff_player.position_ms >= g_resume_last_saved_ms + 10000U) {
+        if (sf_player_resume_save(g_resume_media_key, g_ff_player.position_ms,
+            g_ff_player.duration_ms) == 0)
+            g_resume_last_saved_ms = g_ff_player.position_ms;
+    }
     if (g_ff_player.mutex < 0) return;
     sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
     if (!g_ff_player.frame_ready) {
@@ -617,13 +628,6 @@ void sf_ffmpeg_player_update(void)
         g_ff_player.frame_ready = 0;
     }
     sceKernelUnlockMutex(g_ff_player.mutex, 1);
-    if (g_resume_media_key[0] != '\0' && !g_ff_player.is_live &&
-        g_ff_player.duration_ms > 0 &&
-        g_ff_player.position_ms >= g_resume_last_saved_ms + 10000U) {
-        if (sf_player_resume_save(g_resume_media_key, g_ff_player.position_ms,
-            g_ff_player.duration_ms) == 0)
-            g_resume_last_saved_ms = g_ff_player.position_ms;
-    }
 }
 
 void sf_ffmpeg_player_draw(void)
@@ -672,9 +676,6 @@ void sf_ffmpeg_player_get_status(SfFfmpegPlayerStatus *status)
     if (g_ff_player.mutex >= 0) sceKernelUnlockMutex(g_ff_player.mutex, 1);
     sf_player_subtitles_current(status->position_ms, status->subtitle_text,
         sizeof(status->subtitle_text));
-    return;
-    /* lock already released above */
-    if (g_ff_player.mutex >= 0) sceKernelUnlockMutex(g_ff_player.mutex, 1);
 }
 
 int sf_ffmpeg_player_is_active(void)
