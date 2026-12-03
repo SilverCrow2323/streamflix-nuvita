@@ -22,7 +22,8 @@ void sf_lua_ui_draw(
     const SfMediaItem *media,
     int detail_mode,
     const SfProviderDescriptor *provider,
-    const SfIptvChannel *channel
+    const SfIptvChannel *channel,
+    const char *subtitle_text
 );
 void sf_lua_ui_shutdown(void);
 
