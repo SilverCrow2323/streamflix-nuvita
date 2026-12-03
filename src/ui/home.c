@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <psp2/ctrl.h>
@@ -118,10 +119,33 @@ static unsigned int g_provider_selected;
 static SfIptvChannel g_iptv_channels[SF_IPTV_CHANNEL_VIEW_MAX];
 static size_t g_iptv_channel_count;
 static unsigned int g_iptv_nav_mode;
+static unsigned int g_iptv_sort_mode;
+static int g_iptv_group_mode;
 static unsigned int g_iptv_selected_preset;
 static char g_iptv_preset_id[48];
 static const char *g_provider_languages[] = { "it", "en", "es", "fr", "de", "pl", "und" };
 #define SF_PROVIDER_LANGUAGE_COUNT (sizeof(g_provider_languages) / sizeof(g_provider_languages[0]))
+
+static int sf_iptv_channel_compare(const void *left, const void *right)
+{
+    const SfIptvChannel *a = (const SfIptvChannel *)left;
+    const SfIptvChannel *b = (const SfIptvChannel *)right;
+    if (g_iptv_sort_mode == 1) return strcasecmp(a->name, b->name);
+    if (g_iptv_sort_mode == 2) {
+        int group = strcasecmp(a->group, b->group);
+        return group != 0 ? group : strcasecmp(a->name, b->name);
+    }
+    if (a->source_index < b->source_index) return -1;
+    if (a->source_index > b->source_index) return 1;
+    return 0;
+}
+
+static void sf_iptv_sort_channels(void)
+{
+    if (g_iptv_channel_count > 1)
+        qsort(g_iptv_channels, g_iptv_channel_count,
+            sizeof(g_iptv_channels[0]), sf_iptv_channel_compare);
+}
 
 static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
 
@@ -178,6 +202,8 @@ void sf_home_init(void)
     g_provider_language = 0;
     g_provider_selected = 0;
     g_iptv_nav_mode = 0;
+    g_iptv_sort_mode = 0;
+    g_iptv_group_mode = 0;
     g_iptv_selected_preset = 0;
     g_iptv_preset_id[0] = 0;
     g_iptv_channel_count = 0;
@@ -514,6 +540,7 @@ static void sf_search_poll(void)
             (g_search_result == SF_PROVIDER_ERR_CAPACITY && g_iptv_channel_count > 0)) {
             g_iptv_nav_mode = 1;
             g_selected_card = 0;
+            sf_iptv_sort_channels();
             if (g_search_result == SF_PROVIDER_ERR_CAPACITY) {
                 snprintf(g_search_message, sizeof(g_search_message),
                     sf_i18n_translate("Showing first %u channels; more pages are not implemented."),
@@ -873,6 +900,21 @@ void sf_home_update(const SceCtrlData *pad)
             if (pressed & SCE_CTRL_CIRCLE) {
                 g_iptv_nav_mode = 0;
                 g_selected_card = g_iptv_selected_preset;
+                return;
+            }
+            if (pressed & SCE_CTRL_SQUARE) {
+                g_iptv_sort_mode = (g_iptv_sort_mode + 1U) % 3U;
+                sf_iptv_sort_channels();
+                g_selected_card = 0;
+                snprintf(g_search_message, sizeof(g_search_message), "SORT: %s",
+                    g_iptv_sort_mode == 0 ? "PLAYLIST ORDER" :
+                    (g_iptv_sort_mode == 1 ? "CHANNEL NAME" : "GROUP / NAME"));
+                return;
+            }
+            if (pressed & SCE_CTRL_TRIANGLE) {
+                g_iptv_group_mode = !g_iptv_group_mode;
+                snprintf(g_search_message, sizeof(g_search_message), "GROUP LABELS: %s",
+                    g_iptv_group_mode ? "ON" : "OFF");
                 return;
             }
             if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
@@ -2043,7 +2085,12 @@ static size_t sf_home_ui_collect_items(char items[12][128], unsigned int *displa
                 const SfIptvPreset *preset = sf_iptv_presets_get(i);
                 if (preset != NULL) label = preset->name;
             } else if (i < g_iptv_channel_count) {
-                label = g_iptv_channels[i].name;
+                if (g_iptv_group_mode && g_iptv_channels[i].group[0] != '\0')
+                    snprintf(fallback, sizeof(fallback), "[%s] %s",
+                        g_iptv_channels[i].group, g_iptv_channels[i].name);
+                else
+                    snprintf(fallback, sizeof(fallback), "%s", g_iptv_channels[i].name);
+                label = fallback;
             }
         } else if (g_detail_mode && g_tv_nav_mode == 1) {
             if (i < g_season_count) {
