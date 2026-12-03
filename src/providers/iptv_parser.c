@@ -30,17 +30,6 @@ static int sf_http_stream_url(const char *url)
     return 1;
 }
 
-static const char *sf_find_bytes(const char *haystack, size_t haystack_len,
-                                    const char *needle, size_t needle_len)
-{
-    size_t i;
-    if (needle_len == 0 || haystack_len < needle_len) return NULL;
-    for (i = 0; i <= haystack_len - needle_len; ++i) {
-        if (memcmp(haystack + i, needle, needle_len) == 0) return haystack + i;
-    }
-    return NULL;
-}
-
 static void sf_attr(const char *line, size_t len, const char *key,
                     char *out, size_t cap)
 {
@@ -129,10 +118,8 @@ int sf_iptv_parse_m3u(const char *data, size_t size,
             size_t option_len = len - 11;
             sf_option_value(option, option_len, "http-user-agent=",
                 pending.user_agent, sizeof(pending.user_agent));
-            if (pending.user_agent[0] == '\\0') {
-                sf_option_value(option, option_len, "http-referrer=",
-                    pending.referrer, sizeof(pending.referrer));
-            }
+            sf_option_value(option, option_len, "http-referrer=",
+                pending.referrer, sizeof(pending.referrer));
         } else if (have_info && ((len >= 8 && memcmp(data + start, "https://", 8) == 0) ||
                                  (len >= 7 && memcmp(data + start, "http://", 7) == 0))) {
             char url[SF_IPTV_CHANNEL_URL_MAX];
