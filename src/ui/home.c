@@ -1190,13 +1190,11 @@ static void sf_start_ffmpeg_channel(const SfIptvChannel *channel)
 
     if (channel == NULL || channel->url[0] == '\0') return;
     memset(&stream, 0, sizeof(stream));
-    if (snprintf(stream.url, sizeof(stream.url), "%s", channel->url) >=
-        (int)sizeof(stream.url)) {
+    if (sf_extractor_resolve_direct_hls(channel->url, &stream) != SF_PROVIDER_OK) {
         snprintf(g_search_message, sizeof(g_search_message), "%s",
-            sf_i18n_translate("Stream URL is too long."));
+            sf_i18n_translate("Unsupported stream URL: a direct HTTPS HLS playlist is required."));
         return;
     }
-    stream.protocol = SF_STREAM_HLS;
     if (channel->user_agent[0] != '\0') {
         snprintf(stream.headers[stream.header_count].name,
             sizeof(stream.headers[stream.header_count].name), "User-Agent");
