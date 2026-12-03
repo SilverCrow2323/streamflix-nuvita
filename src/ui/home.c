@@ -433,6 +433,7 @@ static int sf_search_worker(SceSize args, void *argp)
         sf_tmdb_clear_poster_slot(2);
     }
 
+    sf_lua_ui_invalidate_posters();
     g_search_complete = 1;
     return sceKernelExitDeleteThread(0);
 }
