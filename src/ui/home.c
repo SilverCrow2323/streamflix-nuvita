@@ -4,6 +4,7 @@
 #include <strings.h>
 
 #include <psp2/ctrl.h>
+#include <psp2/rtc.h>
 #include <psp2/kernel/threadmgr.h>
 #include <vita2d.h>
 
@@ -341,6 +342,43 @@ static const char *sf_search_error_text(SfProviderResult result)
     }
 }
 
+static void sf_iptv_attach_epg(void)
+{
+    SfXmltvProgramme programmes[SF_XMLTV_MAX_PROGRAMMES];
+    size_t count = 0, i;
+    char epg_url[SF_IPTV_CHANNEL_EPG_URL_MAX] = {0};
+    SceDateTime now;
+    int64_t now_epoch;
+    for (i = 0; i < g_iptv_channel_count; ++i) {
+        if (g_iptv_channels[i].epg_url[0] != '\0') {
+            snprintf(epg_url, sizeof(epg_url), "%s", g_iptv_channels[i].epg_url);
+            break;
+        }
+    }
+    if (epg_url[0] == '\0' ||
+        sf_iptv_load_epg(epg_url, programmes, SF_XMLTV_MAX_PROGRAMMES, &count)
+            != SF_PROVIDER_OK || count == 0) return;
+    if (sceRtcGetCurrentClock(&now, 0) < 0) return;
+    now_epoch = sf_xmltv_datetime_to_epoch(now.year, now.month, now.day,
+        now.hour, now.minute, now.second);
+    if (now_epoch < 0) return;
+    for (i = 0; i < g_iptv_channel_count; ++i) {
+        SfXmltvProgramme current, next;
+        const char *id = g_iptv_channels[i].tvg_id[0] != '\0'
+            ? g_iptv_channels[i].tvg_id : g_iptv_channels[i].tvg_name;
+        int found;
+        if (id[0] == '\0') continue;
+        found = sf_xmltv_find_current_next(programmes, count, id,
+            now_epoch, &current, &next);
+        if (found & 1)
+            snprintf(g_iptv_channels[i].current_programme,
+                sizeof(g_iptv_channels[i].current_programme), "%s", current.title);
+        if (found & 2)
+            snprintf(g_iptv_channels[i].next_programme,
+                sizeof(g_iptv_channels[i].next_programme), "%s", next.title);
+    }
+}
+
 static int sf_search_worker(SceSize args, void *argp)
 {
     (void)args;
@@ -419,6 +457,8 @@ static int sf_search_worker(SceSize args, void *argp)
             g_iptv_preset_id, g_iptv_channels,
             SF_IPTV_CHANNEL_VIEW_MAX, &g_iptv_channel_count
         );
+        if (g_search_result == SF_PROVIDER_OK)
+            sf_iptv_attach_epg();
         break;
     case SF_TASK_NONE:
     default:
