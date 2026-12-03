@@ -3,7 +3,6 @@
 #include "streamflix/extractor_registry.h"
 
 static const SfExtractorDescriptor g_extractors[] = {
-    { "direct-hls", "Direct HTTPS HLS", "NativeDirectHlsExtractor", SF_EXTRACTOR_AVAILABLE },
     { "firestream", "Firestream", "FirestreamExtractor()", SF_EXTRACTOR_RESEARCH },
     { "jk-player", "JK Player", "JKPlayerExtractor()", SF_EXTRACTOR_RESEARCH },
     { "rabbitstream", "Rabbitstream", "RabbitstreamExtractor()", SF_EXTRACTOR_RESEARCH },
@@ -114,7 +113,8 @@ static const SfExtractorDescriptor g_extractors[] = {
     { "videoapp", "Videoapp", "VideoappExtractor()", SF_EXTRACTOR_RESEARCH },
     { "turbovio", "Turbovio", "TurbovioExtractor()", SF_EXTRACTOR_RESEARCH },
     { "abyss", "Abyss", "AbyssExtractor()", SF_EXTRACTOR_RESEARCH },
-    { "embedbandit", "Embedbandit", "EmbedbanditExtractor()", SF_EXTRACTOR_RESEARCH }
+    { "embedbandit", "Embedbandit", "EmbedbanditExtractor()", SF_EXTRACTOR_RESEARCH },
+    { "direct-hls", "Direct HTTPS HLS", "NativeDirectHlsExtractor", SF_EXTRACTOR_AVAILABLE }
 };
 
 size_t sf_extractor_registry_count(void)
