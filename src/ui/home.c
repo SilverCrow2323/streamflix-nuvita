@@ -12,6 +12,7 @@
 #include "streamflix/catalog.h"
 #include "streamflix/favorites.h"
 #include "streamflix/provider_registry.h"
+#include "streamflix/streamingcommunity.h"
 #include "streamflix/iptv_presets.h"
 #include "streamflix/iptv.h"
 #ifdef SF_ENABLE_FFMPEG_HLS
@@ -69,7 +70,11 @@ typedef enum {
     SF_TASK_TV_SEASONS,
     SF_TASK_TV_EPISODES,
     SF_TASK_IPTV_PRESET,
-    SF_TASK_PROVIDER_M3U
+    SF_TASK_PROVIDER_M3U,
+    SF_TASK_SC_SEARCH,
+    SF_TASK_SC_DETAILS,
+    SF_TASK_SC_SEASONS,
+    SF_TASK_SC_EPISODES
 } SfTmdbTask;
 
 static const char g_search_keys[4][10] = {
@@ -117,6 +122,7 @@ static void sf_start_ffmpeg_channel(const SfIptvChannel *channel);
 static unsigned int g_provider_nav_mode;
 static unsigned int g_provider_language;
 static unsigned int g_provider_selected;
+static char g_sc_domain[128] = "streamingunity.fun";
 #define SF_IPTV_CHANNEL_VIEW_MAX SF_IPTV_CHANNELS_MAX
 static SfIptvChannel g_iptv_channels[SF_IPTV_CHANNEL_VIEW_MAX];
 static SfXmltvProgramme g_iptv_epg_programmes[SF_XMLTV_MAX_PROGRAMMES];
@@ -168,6 +174,7 @@ static size_t sf_current_list_count(void)
     if (g_selected_tab == SF_PROVIDER_TAB) {
         if (g_provider_nav_mode == 0) return SF_PROVIDER_LANGUAGE_COUNT;
         if (g_provider_nav_mode == 3) return g_iptv_channel_count;
+        if (g_provider_nav_mode == 4) return g_search_count;
         if (g_provider_nav_mode == 1) {
             size_t i, count = 0;
             for (i = 0; i < sf_provider_registry_count(); ++i) {
@@ -452,6 +459,31 @@ static int sf_search_worker(SceSize args, void *argp)
         );
         break;
     case SF_TASK_IPTV_PRESET:
+    case SF_TASK_SC_SEARCH:
+        g_search_result = sf_sc_search(g_sc_domain,
+            g_provider_languages[g_provider_language], g_search_query, 1,
+            g_search_results, SF_SEARCH_RESULT_MAX, &g_search_count);
+        break;
+    case SF_TASK_SC_DETAILS:
+        if (g_selected_card < g_search_count)
+            g_search_result = sf_sc_get_details(g_sc_domain,
+                g_provider_languages[g_provider_language],
+                g_search_results[g_selected_card].id, &g_detail_item);
+        else g_search_result = SF_PROVIDER_ERR_PARSE;
+        break;
+    case SF_TASK_SC_SEASONS:
+        g_search_result = sf_sc_get_seasons(g_sc_domain,
+            g_provider_languages[g_provider_language], g_detail_item.id,
+            g_seasons, SF_TV_SEASONS_MAX, &g_season_count);
+        break;
+    case SF_TASK_SC_EPISODES:
+        if (g_selected_season < g_season_count)
+            g_search_result = sf_sc_get_episodes(g_sc_domain,
+                g_provider_languages[g_provider_language], g_detail_item.id,
+                (unsigned int)g_seasons[g_selected_season].season_number,
+                g_episodes, SF_TV_EPISODES_MAX, &g_episode_count);
+        else g_search_result = SF_PROVIDER_ERR_PARSE;
+        break;
     case SF_TASK_PROVIDER_M3U:
         g_search_result = sf_iptv_load_preset(
             g_iptv_preset_id, g_iptv_channels,
@@ -520,7 +552,8 @@ static void sf_search_poll(void)
     g_search_task = SF_TASK_NONE;
 
     if (completed_task == SF_TASK_DETAILS_MOVIE ||
-        completed_task == SF_TASK_DETAILS_TV) {
+        completed_task == SF_TASK_DETAILS_TV ||
+        completed_task == SF_TASK_SC_DETAILS) {
         if (g_search_result == SF_PROVIDER_OK) {
             g_detail_mode = 1;
             sf_load_detail_poster();
@@ -534,7 +567,8 @@ static void sf_search_poll(void)
         return;
     }
 
-    if (completed_task == SF_TASK_TV_SEASONS) {
+    if (completed_task == SF_TASK_TV_SEASONS ||
+        completed_task == SF_TASK_SC_SEASONS) {
         if (g_search_result == SF_PROVIDER_OK) {
             g_tv_nav_mode = 1;
             g_selected_season = 0;
@@ -547,7 +581,8 @@ static void sf_search_poll(void)
         return;
     }
 
-    if (completed_task == SF_TASK_TV_EPISODES) {
+    if (completed_task == SF_TASK_TV_EPISODES ||
+        completed_task == SF_TASK_SC_EPISODES) {
         if (g_search_result == SF_PROVIDER_OK) {
             g_tv_nav_mode = 2;
             g_selected_episode = 0;
@@ -692,6 +727,10 @@ static void sf_search_execute(void)
     }
 
     sf_search_clear_results();
+    if (g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode == 4) {
+        sf_start_tmdb_task(SF_TASK_SC_SEARCH, "Searching StreamingCommunity...");
+        return;
+    }
     sf_start_tmdb_task(
         g_search_tv ? SF_TASK_SEARCH_TV : SF_TASK_SEARCH_MOVIES,
         sf_i18n_translate("Searching TMDb... please wait.")
@@ -719,11 +758,15 @@ static void sf_catalog_load_details(void)
     sf_free_detail_poster();
     g_tv_nav_mode = 0;
 
-    sf_start_tmdb_task(
-        g_search_results[g_selected_card].type == SF_MEDIA_TV_SHOW
-            ? SF_TASK_DETAILS_TV : SF_TASK_DETAILS_MOVIE,
-        sf_i18n_translate("Loading title details...")
-    );
+    if (g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode == 4) {
+        sf_start_tmdb_task(SF_TASK_SC_DETAILS, "Loading StreamingCommunity details...");
+    } else {
+        sf_start_tmdb_task(
+            g_search_results[g_selected_card].type == SF_MEDIA_TV_SHOW
+                ? SF_TASK_DETAILS_TV : SF_TASK_DETAILS_MOVIE,
+            sf_i18n_translate("Loading title details...")
+        );
+    }
 }
 
 static void sf_tv_load_seasons(void)
@@ -734,7 +777,10 @@ static void sf_tv_load_seasons(void)
     memset(g_seasons, 0, sizeof(g_seasons));
     g_season_count = 0;
     g_tv_nav_mode = 0;
-    sf_start_tmdb_task(SF_TASK_TV_SEASONS, sf_i18n_translate("Loading TV seasons..."));
+    sf_start_tmdb_task(
+        g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode == 4
+            ? SF_TASK_SC_SEASONS : SF_TASK_TV_SEASONS,
+        sf_i18n_translate("Loading TV seasons..."));
 }
 
 static void sf_tv_load_episodes(void)
@@ -744,7 +790,10 @@ static void sf_tv_load_episodes(void)
     }
     memset(g_episodes, 0, sizeof(g_episodes));
     g_episode_count = 0;
-    sf_start_tmdb_task(SF_TASK_TV_EPISODES, sf_i18n_translate("Loading season episodes..."));
+    sf_start_tmdb_task(
+        g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode == 4
+            ? SF_TASK_SC_EPISODES : SF_TASK_TV_EPISODES,
+        sf_i18n_translate("Loading season episodes..."));
 }
 
 static void sf_on_tab_changed(void)
@@ -1000,6 +1049,32 @@ void sf_home_update(const SceCtrlData *pad)
     }
 
     if (g_selected_tab == SF_PROVIDER_TAB) {
+        if (g_provider_nav_mode == 4) {
+            if (g_detail_mode) {
+                if (g_tv_nav_mode == 1) {
+                    if (pressed & SCE_CTRL_CIRCLE) { g_tv_nav_mode = 0; return; }
+                    if ((pressed & SCE_CTRL_UP) && g_selected_season > 0) --g_selected_season;
+                    if ((pressed & SCE_CTRL_DOWN) && g_selected_season + 1 < g_season_count) ++g_selected_season;
+                    if (pressed & SCE_CTRL_CROSS) sf_tv_load_episodes();
+                    return;
+                }
+                if (g_tv_nav_mode == 2) {
+                    if (pressed & SCE_CTRL_CIRCLE) { g_tv_nav_mode = 1; return; }
+                    if ((pressed & SCE_CTRL_UP) && g_selected_episode > 0) --g_selected_episode;
+                    if ((pressed & SCE_CTRL_DOWN) && g_selected_episode + 1 < g_episode_count) ++g_selected_episode;
+                    return;
+                }
+                if (pressed & SCE_CTRL_CIRCLE) { g_detail_mode = 0; return; }
+                if ((pressed & SCE_CTRL_CROSS) && g_detail_item.type == SF_MEDIA_TV_SHOW) { sf_tv_load_seasons(); return; }
+                return;
+            }
+            if (pressed & SCE_CTRL_CIRCLE) { g_provider_nav_mode = 2; sf_search_clear_results(); return; }
+            if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
+            if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < g_search_count) ++g_selected_card;
+            if (pressed & SCE_CTRL_START) { g_search_active = 1; g_keyboard_index = 0; g_search_query[0] = 0; return; }
+            if (pressed & SCE_CTRL_CROSS) { sf_catalog_load_details(); return; }
+            return;
+        }
         if (g_provider_nav_mode == 3) {
             if (pressed & SCE_CTRL_CIRCLE) {
                 g_provider_nav_mode = 2;
@@ -1021,7 +1096,15 @@ void sf_home_update(const SceCtrlData *pad)
             if (pressed & SCE_CTRL_CROSS) {
                 const SfProviderDescriptor *provider =
                     sf_provider_registry_get(g_provider_selected);
-                if (provider != NULL && sf_iptv_presets_find(provider->id) != NULL) {
+                if (provider != NULL && (strcmp(provider->id, "streaming-community-it") == 0 ||
+                    strcmp(provider->id, "streaming-community-en") == 0)) {
+                    snprintf(g_sc_domain, sizeof(g_sc_domain), "%s", "streamingunity.fun");
+                    g_provider_nav_mode = 4;
+                    g_search_query[0] = 0;
+                    sf_search_clear_results();
+                    snprintf(g_search_message, sizeof(g_search_message),
+                        "StreamingCommunity ready. Press START to search.");
+                } else if (provider != NULL && sf_iptv_presets_find(provider->id) != NULL) {
                     snprintf(g_iptv_preset_id, sizeof(g_iptv_preset_id), "%s", provider->id);
                     g_iptv_channel_count = 0;
                     memset(g_iptv_channels, 0, sizeof(g_iptv_channels));
@@ -2084,6 +2167,7 @@ static size_t sf_home_ui_collect_items(char items[12][128], unsigned int *displa
                     g_provider_languages[g_provider_language]) == 0) ++total;
             }
         } else if (g_provider_nav_mode == 3) total = g_iptv_channel_count;
+        else if (g_provider_nav_mode == 4) total = g_search_count;
         else total = 1;
     } else if (g_selected_tab == SF_IPTV_TAB) {
         total = g_iptv_nav_mode == 0
@@ -2111,7 +2195,8 @@ static size_t sf_home_ui_collect_items(char items[12][128], unsigned int *displa
         fallback[0] = '\0';
 
         if (g_search_active || g_selected_tab == 1 ||
-            g_selected_tab == 2 || g_selected_tab == SF_FAVORITES_TAB) {
+            g_selected_tab == 2 || g_selected_tab == SF_FAVORITES_TAB ||
+            (g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode == 4 && !g_detail_mode)) {
             if (i < g_search_count) label = g_search_results[i].title;
         } else if (g_selected_tab == SF_LOCAL_TAB) {
             const SfLocalVideo *video = sf_local_library_get(i);
@@ -2133,6 +2218,8 @@ static size_t sf_home_ui_collect_items(char items[12][128], unsigned int *displa
                 }
             } else if (g_provider_nav_mode == 3) {
                 if (i < g_iptv_channel_count) label = g_iptv_channels[i].name;
+            } else if (g_provider_nav_mode == 4) {
+                if (i < g_search_count) label = g_search_results[i].title;
             } else {
                 const SfProviderDescriptor *p =
                     sf_provider_registry_get(g_provider_selected);
