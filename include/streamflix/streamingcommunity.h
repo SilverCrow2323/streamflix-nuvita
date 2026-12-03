@@ -7,7 +7,8 @@ SfProviderResult sf_sc_parse_inertia_page(const char *html, size_t html_size, ch
 SfProviderResult sf_sc_search(const char *domain, const char *language, const char *query, unsigned int page, SfMediaItem *items, size_t capacity, size_t *written);
 SfProviderResult sf_sc_get_movies(const char *domain, const char *language, unsigned int page, SfMediaItem *items, size_t capacity, size_t *written);
 SfProviderResult sf_sc_build_archive_url(const char *domain, const char *language, unsigned int page, const char *type, char *url, size_t url_capacity);
-SfProviderResult sf_sc_get_details(const char *domain, const char *language, const char *media_id, SfMediaItem *item);\nSfProviderResult sf_sc_get_tv_shows(const char *domain, const char *language, unsigned int page, SfMediaItem *items, size_t capacity, size_t *written);
+SfProviderResult sf_sc_get_details(const char *domain, const char *language, const char *media_id, SfMediaItem *item);
+SfProviderResult sf_sc_get_tv_shows(const char *domain, const char *language, unsigned int page, SfMediaItem *items, size_t capacity, size_t *written);
 SfProviderResult sf_sc_parse_search(const char *, size_t, const char *, const char *, SfMediaItem *, size_t, size_t *);
 SfProviderResult sf_sc_parse_archive(const char *, size_t, const char *, const char *, SfMediaItem *, size_t, size_t *);
 SfProviderResult sf_sc_parse_details(const char *, size_t, const char *, const char *, SfMediaItem *);
