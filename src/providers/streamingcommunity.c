@@ -125,3 +125,88 @@ SfProviderResult sf_sc_get_details(const char *domain, const char *language,
     }
     return SF_PROVIDER_ERR_NETWORK;
 }
+
+
+/* Shared Inertia request path for title seasons and loaded season episodes. */
+static SfProviderResult sc_inertia_get(const char *domain, const char *language,
+    const char *path, size_t *response_size)
+{
+    char url[SC_URL_CAPACITY], referer[SC_URL_CAPACITY];
+    SfHttpStreamHeader headers[6];
+    int n, status = 0, attempt;
+    SfProviderResult result;
+    if (!sc_valid_domain(domain) || !sc_valid_language(language) ||
+        !path || path[0] != '/' || !response_size)
+        return SF_PROVIDER_ERR_PARSE;
+    *response_size = 0;
+    if (strcmp(sc_cached_domain, domain) != 0 ||
+        strcmp(sc_cached_language, language) != 0 || sc_cached_version[0] == 0) {
+        result = sc_get_page_version(domain, language);
+        if (result != SF_PROVIDER_OK) return result;
+    }
+    n = snprintf(referer, sizeof(referer), "https://%s/%s/", domain, language);
+    if (n < 0 || (size_t)n >= sizeof(referer)) return SF_PROVIDER_ERR_CAPACITY;
+    n = snprintf(url, sizeof(url), "https://%s/%s%s", domain, language, path);
+    if (n < 0 || (size_t)n >= sizeof(url)) return SF_PROVIDER_ERR_CAPACITY;
+    for (attempt = 0; attempt < 2; ++attempt) {
+        memset(headers, 0, sizeof(headers));
+        snprintf(headers[0].name, sizeof(headers[0].name), "X-Inertia");
+        snprintf(headers[0].value, sizeof(headers[0].value), "true");
+        snprintf(headers[1].name, sizeof(headers[1].name), "X-Inertia-Version");
+        snprintf(headers[1].value, sizeof(headers[1].value), "%s", sc_cached_version);
+        snprintf(headers[2].name, sizeof(headers[2].name), "X-Requested-With");
+        snprintf(headers[2].value, sizeof(headers[2].value), "XMLHttpRequest");
+        snprintf(headers[3].name, sizeof(headers[3].name), "Accept");
+        snprintf(headers[3].value, sizeof(headers[3].value), "application/json, text/plain, */*");
+        snprintf(headers[4].name, sizeof(headers[4].name), "Referer");
+        snprintf(headers[4].value, sizeof(headers[4].value), "%s", referer);
+        snprintf(headers[5].name, sizeof(headers[5].name), "Cookie");
+        snprintf(headers[5].value, sizeof(headers[5].value), "language=%s", language);
+        result = sf_http_get_with_headers(url, headers, 6, sc_response,
+            sizeof(sc_response), response_size, &status);
+        if (result == SF_PROVIDER_OK) return result;
+        if (status != 409 || attempt != 0) return result;
+        result = sc_get_page_version(domain, language);
+        if (result != SF_PROVIDER_OK) return result;
+    }
+    return SF_PROVIDER_ERR_NETWORK;
+}
+
+SfProviderResult sf_sc_get_seasons(const char *domain, const char *language,
+    const char *media_id, SfSeason *seasons, size_t capacity, size_t *written)
+{
+    char path[SC_URL_CAPACITY];
+    int n;
+    size_t bytes = 0;
+    SfProviderResult result;
+    if (!sc_valid_media_id(media_id) || (!seasons && capacity) || !written)
+        return SF_PROVIDER_ERR_PARSE;
+    *written = 0;
+    n = snprintf(path, sizeof(path), "/titles/%s?lang=%s", media_id, language ? language : "");
+    if (n < 0 || (size_t)n >= sizeof(path)) return SF_PROVIDER_ERR_CAPACITY;
+    result = sc_inertia_get(domain, language, path, &bytes);
+    if (result != SF_PROVIDER_OK) return result;
+    return sf_sc_parse_seasons(sc_response, bytes, language, domain,
+        seasons, capacity, written);
+}
+
+SfProviderResult sf_sc_get_episodes(const char *domain, const char *language,
+    const char *media_id, unsigned int season_number, SfEpisode *episodes,
+    size_t capacity, size_t *written)
+{
+    char path[SC_URL_CAPACITY];
+    int n;
+    size_t bytes = 0;
+    SfProviderResult result;
+    if (!sc_valid_media_id(media_id) || season_number > 999 ||
+        (!episodes && capacity) || !written)
+        return SF_PROVIDER_ERR_PARSE;
+    *written = 0;
+    n = snprintf(path, sizeof(path), "/titles/%s/season-%u?lang=%s",
+        media_id, season_number, language ? language : "");
+    if (n < 0 || (size_t)n >= sizeof(path)) return SF_PROVIDER_ERR_CAPACITY;
+    result = sc_inertia_get(domain, language, path, &bytes);
+    if (result != SF_PROVIDER_OK) return result;
+    return sf_sc_parse_episodes(sc_response, bytes, language, domain,
+        season_number, episodes, capacity, written);
+}
