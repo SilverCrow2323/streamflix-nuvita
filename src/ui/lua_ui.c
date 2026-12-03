@@ -1,0 +1,196 @@
+#include <stdio.h>
+#include <string.h>
+
+#include <vita2d.h>
+#include <lua.h>
+#include <lauxlib.h>
+#include <lualib.h>
+
+#include "streamflix/lua_ui.h"
+
+#define SF_LUA_UI_W 960
+#define SF_LUA_UI_H 544
+#define SF_LUA_UI_ITEMS 12
+#define SF_LUA_UI_TEXT_MAX 128
+#define SF_LUA_UI_MEMORY_LIMIT (2u * 1024u * 1024u)
+
+#define SF_UI_BG       RGBA8(8, 11, 18, 255)
+#define SF_UI_SURFACE  RGBA8(17, 24, 39, 255)
+#define SF_UI_RAISED   RGBA8(26, 36, 54, 255)
+#define SF_UI_ACCENT   RGBA8(240, 68, 94, 255)
+#define SF_UI_WHITE    RGBA8(245, 247, 250, 255)
+#define SF_UI_MUTED    RGBA8(170, 180, 197, 255)
+#define SF_UI_LINE     RGBA8(47, 59, 78, 255)
+#define SF_UI_WARNING  RGBA8(245, 190, 84, 255)
+
+static lua_State *g_lua;
+static vita2d_font *g_font;
+static vita2d_pgf *g_fallback;
+static int g_ready;
+
+static int sf_lua_rect(lua_State *L)
+{
+    float x = (float)luaL_checknumber(L, 1);
+    float y = (float)luaL_checknumber(L, 2);
+    float w = (float)luaL_checknumber(L, 3);
+    float h = (float)luaL_checknumber(L, 4);
+    unsigned int color = (unsigned int)luaL_checkinteger(L, 5);
+    if (w > 0.0f && h > 0.0f && w <= SF_LUA_UI_W && h <= SF_LUA_UI_H)
+        vita2d_draw_rectangle(x, y, w, h, color);
+    return 0;
+}
+
+static int sf_lua_text(lua_State *L)
+{
+    float x = (float)luaL_checknumber(L, 1);
+    float y = (float)luaL_checknumber(L, 2);
+    unsigned int size = (unsigned int)luaL_checkinteger(L, 3);
+    unsigned int color = (unsigned int)luaL_checkinteger(L, 4);
+    const char *value = luaL_checkstring(L, 5);
+    if (size < 15u) size = 15u;
+    if (size > 48u) size = 48u;
+    if (g_font != NULL)
+        vita2d_font_draw_text(g_font, (int)x, (int)y, color, size, value);
+    else if (g_fallback != NULL)
+        vita2d_pgf_draw_text(g_fallback, x, y, color, (float)size / 30.0f, value);
+    return 0;
+}
+
+static void sf_lua_set_function(lua_State *L, const char *name, lua_CFunction fn)
+{
+    lua_pushcfunction(L, fn);
+    lua_setfield(L, -2, name);
+}
+
+static void sf_lua_set_color(lua_State *L, const char *name, unsigned int color)
+{
+    lua_pushinteger(L, (lua_Integer)color);
+    lua_setfield(L, -2, name);
+}
+
+static void sf_lua_open_safe_libraries(lua_State *L)
+{
+    luaL_requiref(L, LUA_GNAME, luaopen_base, 1);
+    lua_pop(L, 1);
+    luaL_requiref(L, LUA_TABLIBNAME, luaopen_table, 1);
+    lua_pop(L, 1);
+    luaL_requiref(L, LUA_STRLIBNAME, luaopen_string, 1);
+    lua_pop(L, 1);
+    luaL_requiref(L, LUA_MATHLIBNAME, luaopen_math, 1);
+    lua_pop(L, 1);
+    luaL_requiref(L, LUA_UTF8LIBNAME, luaopen_utf8, 1);
+    lua_pop(L, 1);
+    /* io, os, package, debug and native module loading are intentionally absent. */
+}
+
+int sf_lua_ui_init(void)
+{
+    lua_State *L;
+    if (g_ready) return 0;
+
+    g_font = vita2d_load_font_file("app0:/assets/fonts/Outfit-Variable.ttf");
+    if (g_font == NULL) g_fallback = vita2d_load_default_pgf();
+
+    L = luaL_newstate();
+    if (L == NULL) return -1;
+    g_lua = L;
+    sf_lua_open_safe_libraries(L);
+
+    lua_newtable(L);
+    sf_lua_set_function(L, "rect", sf_lua_rect);
+    sf_lua_set_function(L, "text", sf_lua_text);
+    lua_newtable(L);
+    sf_lua_set_color(L, "background", SF_UI_BG);
+    sf_lua_set_color(L, "surface", SF_UI_SURFACE);
+    sf_lua_set_color(L, "raised", SF_UI_RAISED);
+    sf_lua_set_color(L, "accent", SF_UI_ACCENT);
+    sf_lua_set_color(L, "white", SF_UI_WHITE);
+    sf_lua_set_color(L, "muted", SF_UI_MUTED);
+    sf_lua_set_color(L, "line", SF_UI_LINE);
+    sf_lua_set_color(L, "warning", SF_UI_WARNING);
+    lua_setfield(L, -2, "colors");
+    lua_setglobal(L, "sf");
+
+    if (luaL_loadfile(L, "app0:/ui/main.lua") != LUA_OK ||
+        lua_pcall(L, 0, 0, 0) != LUA_OK) {
+        lua_close(L);
+        g_lua = NULL;
+        return -2;
+    }
+    g_ready = 1;
+    return 0;
+}
+
+int sf_lua_ui_ready(void)
+{
+    return g_ready && g_lua != NULL;
+}
+
+void sf_lua_ui_draw(
+    unsigned int tab,
+    unsigned int selected,
+    const char *status,
+    int searching,
+    const char *query,
+    const char *const *items,
+    size_t item_count,
+    const char *player_title,
+    int player_active)
+{
+    lua_State *L = g_lua;
+    size_t i, count = item_count;
+    if (!sf_lua_ui_ready()) return;
+    if (count > SF_LUA_UI_ITEMS) count = SF_LUA_UI_ITEMS;
+
+    lua_getglobal(L, "draw");
+    if (!lua_isfunction(L, -1)) { lua_pop(L, 1); return; }
+    lua_newtable(L);
+    lua_pushinteger(L, tab); lua_setfield(L, -2, "tab");
+    lua_pushinteger(L, selected); lua_setfield(L, -2, "selected");
+    lua_pushboolean(L, searching); lua_setfield(L, -2, "searching");
+    lua_pushboolean(L, player_active); lua_setfield(L, -2, "player_active");
+    lua_pushstring(L, status != NULL ? status : "");
+    lua_setfield(L, -2, "status");
+    lua_pushstring(L, query != NULL ? query : "");
+    lua_setfield(L, -2, "query");
+    lua_pushstring(L, player_title != NULL ? player_title : "");
+    lua_setfield(L, -2, "player_title");
+    lua_newtable(L);
+    for (i = 0; i < count; ++i) {
+        lua_pushstring(L, items != NULL && items[i] != NULL ? items[i] : "");
+        lua_rawseti(L, -2, (lua_Integer)i + 1);
+    }
+    lua_setfield(L, -2, "items");
+
+    if (lua_pcall(L, 1, 0, 0) != LUA_OK) {
+        const char *error = lua_tostring(L, -1);
+        vita2d_draw_rectangle(0, 0, SF_LUA_UI_W, SF_LUA_UI_H, SF_UI_BG);
+        vita2d_draw_rectangle(36, 170, 888, 190, SF_UI_SURFACE);
+        if (g_font != NULL) {
+            vita2d_font_draw_text(g_font, 64, 220, SF_UI_WARNING, 24,
+                "STREAMFLIX UI ERROR");
+            vita2d_font_draw_text(g_font, 64, 264, SF_UI_WHITE, 17,
+                error != NULL ? error : "Unknown Lua error");
+            vita2d_font_draw_text(g_font, 64, 318, SF_UI_MUTED, 16,
+                "Restart the application to retry the interface.");
+        }
+        lua_pop(L, 1);
+    }
+}
+
+void sf_lua_ui_shutdown(void)
+{
+    if (g_lua != NULL) {
+        lua_close(g_lua);
+        g_lua = NULL;
+    }
+    g_ready = 0;
+    if (g_font != NULL) {
+        vita2d_free_font(g_font);
+        g_font = NULL;
+    }
+    if (g_fallback != NULL) {
+        vita2d_free_pgf(g_fallback);
+        g_fallback = NULL;
+    }
+}
