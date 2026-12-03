@@ -202,7 +202,8 @@ void sf_lua_ui_draw(
     const SfMediaItem *media,
     int detail_mode,
     const SfProviderDescriptor *provider,
-    const SfIptvChannel *channel)
+    const SfIptvChannel *channel,
+    const char *subtitle_text)
 {
     lua_State *L = g_lua;
     size_t i, count = item_count;
@@ -222,6 +223,8 @@ void sf_lua_ui_draw(
     lua_setfield(L, -2, "query");
     lua_pushstring(L, player_title != NULL ? player_title : "");
     lua_setfield(L, -2, "player_title");
+    lua_pushstring(L, subtitle_text != NULL ? subtitle_text : "");
+    lua_setfield(L, -2, "subtitle_text");
     lua_newtable(L);
     for (i = 0; i < count; ++i) {
         lua_pushstring(L, items != NULL && items[i] != NULL ? items[i] : "");
