@@ -791,7 +791,7 @@ void sf_home_update(const SceCtrlData *pad)
         return;
     }
 
-    if (pressed & SCE_CTRL_L1) {
+    if (!g_search_active && (pressed & SCE_CTRL_LTRIGGER)) {
         g_search_active = 0;
         if (g_selected_tab > 0) {
             --g_selected_tab;
@@ -799,7 +799,7 @@ void sf_home_update(const SceCtrlData *pad)
         }
         return;
     }
-    if (pressed & SCE_CTRL_R1) {
+    if (!g_search_active && (pressed & SCE_CTRL_RTRIGGER)) {
         g_search_active = 0;
         if (g_selected_tab + 1 < SF_TAB_COUNT) {
             ++g_selected_tab;
@@ -824,7 +824,7 @@ void sf_home_update(const SceCtrlData *pad)
     }
 
     if (g_search_active) {
-        if (pressed & SCE_CTRL_L2) {
+        if (pressed & SCE_CTRL_RTRIGGER) {
             g_search_tv = !g_search_tv;
             sf_search_clear_results();
             snprintf(g_search_message, sizeof(g_search_message),
@@ -1076,7 +1076,7 @@ void sf_home_update(const SceCtrlData *pad)
             );
             return;
         }
-        if (g_selected_tab != SF_FAVORITES_TAB && (pressed & SCE_CTRL_L2) && g_catalog_page > 1) {
+        if (g_selected_tab != SF_FAVORITES_TAB && (pressed & SCE_CTRL_LEFT) && g_catalog_page > 1) {
             --g_catalog_page;
             g_selected_card = 0;
             sf_search_clear_results();
@@ -1089,7 +1089,7 @@ void sf_home_update(const SceCtrlData *pad)
             return;
         }
         if (g_selected_tab != SF_FAVORITES_TAB && g_search_count > 0 &&
-            (pressed & SCE_CTRL_R2) && g_catalog_page < 500) {
+            (pressed & SCE_CTRL_RIGHT) && g_catalog_page < 500) {
             ++g_catalog_page;
             g_selected_card = 0;
             sf_search_clear_results();
@@ -1141,17 +1141,15 @@ static void sf_text(float x, float y, unsigned int color, float size, const char
     }
 
     if (g_font != NULL) {
-        unsigned int pixel_size = (unsigned int)(size * 24.0f + 0.5f);
-        if (pixel_size < 10) {
-            pixel_size = 10;
+        unsigned int pixel_size = (unsigned int)(size * 30.0f + 0.5f);
+        if (pixel_size < 13) {
+            pixel_size = 13;
         }
-        /* A one-pixel overprint gives the variable font a sturdier weight. */
-        vita2d_font_draw_text(
-            g_font, (int)x + 1, (int)y, color, pixel_size, value
-        );
-        vita2d_font_draw_text(
-            g_font, (int)x, (int)y, color, pixel_size, value
-        );
+        /* Multi-direction overprint produces a genuinely heavier stroke on Vita. */
+        vita2d_font_draw_text(g_font, (int)x, (int)y, color, pixel_size, value);
+        vita2d_font_draw_text(g_font, (int)x + 1, (int)y, color, pixel_size, value);
+        vita2d_font_draw_text(g_font, (int)x, (int)y + 1, color, pixel_size, value);
+        vita2d_font_draw_text(g_font, (int)x + 1, (int)y + 1, color, pixel_size, value);
     } else if (g_fallback_font != NULL) {
         vita2d_pgf_draw_text(g_fallback_font, x, y, color, size, value);
     }
