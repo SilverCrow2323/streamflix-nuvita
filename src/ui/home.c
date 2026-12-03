@@ -113,6 +113,11 @@ static uint64_t g_player_last_resume_save_us;
 static char g_local_message[112];
 #ifdef SF_ENABLE_FFMPEG_HLS
 static void sf_start_ffmpeg_channel(const SfIptvChannel *channel);
+static char g_network_resume_key[1024];
+static uint64_t g_network_resume_target_ms;
+static uint64_t g_network_resume_last_save_us;
+static int g_network_resume_pending;
+static int g_network_resume_applied;
 #endif
 static unsigned int g_provider_nav_mode;
 static unsigned int g_provider_language;
@@ -754,9 +759,40 @@ void sf_home_update(const SceCtrlData *pad)
     sf_ffmpeg_player_update();
     if (sf_ffmpeg_player_is_active()) {
         SfFfmpegPlayerStatus network_status;
+        uint64_t now_us = sceKernelGetSystemTimeWide();
         sf_ffmpeg_player_get_status(&network_status);
+        if (network_status.state == SF_FFMPEG_PLAYER_ENDED && !network_status.is_live) {
+            if (g_network_resume_key[0] != '\0')
+                sf_player_resume_clear(g_network_resume_key);
+            g_network_resume_pending = 0;
+            g_network_resume_applied = 0;
+        }
+        if (!network_status.is_live && network_status.duration_ms > 0U) {
+            if (g_network_resume_pending && network_status.state == SF_FFMPEG_PLAYER_PLAYING) {
+                if (g_network_resume_target_ms > 10000U &&
+                    g_network_resume_target_ms + 90000U < network_status.duration_ms)
+                    sf_ffmpeg_player_seek(g_network_resume_target_ms);
+                g_network_resume_pending = 0;
+                g_network_resume_applied = 1;
+                g_network_resume_last_save_us = now_us;
+            } else if (network_status.state == SF_FFMPEG_PLAYER_PLAYING) {
+                g_network_resume_applied = 1;
+            }
+            if (g_network_resume_applied && g_network_resume_key[0] != '\0' &&
+                now_us - g_network_resume_last_save_us >= 5000000U) {
+                sf_player_resume_save(g_network_resume_key, network_status.position_ms,
+                    network_status.duration_ms);
+                g_network_resume_last_save_us = now_us;
+            }
+        }
         if (pressed & SCE_CTRL_CIRCLE) {
+            if (!network_status.is_live && g_network_resume_key[0] != '\0')
+                sf_player_resume_save(g_network_resume_key, network_status.position_ms,
+                    network_status.duration_ms);
             sf_ffmpeg_player_stop();
+            g_network_resume_key[0] = '\0';
+            g_network_resume_pending = 0;
+            g_network_resume_applied = 0;
         } else if (pressed & SCE_CTRL_CROSS) {
             sf_ffmpeg_player_set_paused(
                 network_status.state != SF_FFMPEG_PLAYER_PAUSED);
@@ -772,6 +808,10 @@ void sf_home_update(const SceCtrlData *pad)
         } else if (pressed & SCE_CTRL_DOWN) {
             if (g_player_volume > 0) --g_player_volume;
             sf_ffmpeg_player_set_volume(g_player_volume);
+        } else if (pressed & SCE_CTRL_SQUARE) {
+            sf_ffmpeg_player_cycle_audio();
+        } else if (pressed & SCE_CTRL_TRIANGLE) {
+            sf_ffmpeg_player_cycle_subtitle();
         }
         return;
     }
@@ -1256,6 +1296,16 @@ static void sf_start_ffmpeg_channel(const SfIptvChannel *channel)
     if (result < 0) {
         snprintf(g_search_message, sizeof(g_search_message),
             sf_i18n_translate("Unable to start network player (%d)"), result);
+        g_network_resume_key[0] = '\0';
+        g_network_resume_pending = 0;
+        g_network_resume_applied = 0;
+    } else {
+        snprintf(g_network_resume_key, sizeof(g_network_resume_key), "%s", channel->url);
+        g_network_resume_target_ms = 0;
+        g_network_resume_pending = sf_player_resume_load(channel->url,
+            &g_network_resume_target_ms) > 0;
+        g_network_resume_applied = !g_network_resume_pending;
+        g_network_resume_last_save_us = sceKernelGetSystemTimeWide();
     }
 }
 #endif
@@ -1929,8 +1979,34 @@ void sf_home_draw(void)
         } else {
             sf_text(48, 510, SF_COLOR_MUTED, 0.58f, "LIVE STREAM");
         }
+        if (network_status.subtitle_text[0] != '\0') {
+            char subtitle[sizeof(network_status.subtitle_text)];
+            float subtitle_y = 414.0f;
+            snprintf(subtitle, sizeof(subtitle), "%s", network_status.subtitle_text);
+            vita2d_draw_rectangle(64, 382, 832, 66, RGBA8(0, 0, 0, 210));
+            {
+                char *line = strtok(subtitle, "\\n");
+                while (line != NULL) {
+                    sf_text(480 - (float)strlen(line) * 4.0f, subtitle_y,
+                        SF_COLOR_TEXT, 0.78f, line);
+                    subtitle_y += 24.0f;
+                    line = strtok(NULL, "\\n");
+                }
+            }
+        }
+        {
+            char tracks[96];
+            if (network_status.audio_track_count > 0)
+                snprintf(tracks, sizeof(tracks), "AUDIO %u/%u   SUBTITLE %s",
+                    (unsigned int)network_status.audio_track_index + 1U,
+                    (unsigned int)network_status.audio_track_count,
+                    network_status.subtitle_track_index < 0 ? "OFF" : "ON");
+            else snprintf(tracks, sizeof(tracks), "AUDIO NONE   SUBTITLE %s",
+                network_status.subtitle_track_index < 0 ? "OFF" : "ON");
+            sf_text(34, 458, SF_COLOR_TEXT, 0.54f, tracks);
+        }
         sf_text(34, 536, SF_COLOR_TEXT, 0.52f,
-            sf_i18n_translate("X PAUSE  LEFT/RIGHT +/-10S (VOD)  UP/DOWN VOLUME  O STOP"));
+            sf_i18n_translate("X PAUSE  LEFT/RIGHT +/-10S  UP/DOWN VOLUME  SQUARE AUDIO  TRIANGLE SUBTITLE  O STOP"));
         return;
     }
 #endif
@@ -2001,7 +2077,16 @@ void sf_home_shutdown(void)
         g_player_active = 0;
     }
 #ifdef SF_ENABLE_FFMPEG_HLS
-    sf_ffmpeg_player_stop();
+    {
+        SfFfmpegPlayerStatus network_status;
+        sf_ffmpeg_player_get_status(&network_status);
+        if (!network_status.is_live && network_status.duration_ms > 0U &&
+            g_network_resume_key[0] != '\0')
+            sf_player_resume_save(g_network_resume_key, network_status.position_ms,
+                network_status.duration_ms);
+        sf_ffmpeg_player_stop();
+        g_network_resume_key[0] = '\0';
+    }
 #endif
     while (g_search_running && !g_search_complete) {
         sceKernelDelayThread(10000);
