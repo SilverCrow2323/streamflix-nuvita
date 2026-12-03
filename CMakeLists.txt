@@ -87,10 +87,49 @@ set_target_properties(streamflix_jansson PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${SF_JANSSON_ROOT}/include"
 )
 
+set(SF_LUA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/build/deps/lua-src" CACHE PATH
+    "Pinned Lua 5.4.8 source tree")
+if(NOT EXISTS "${SF_LUA_ROOT}/lua.h")
+    message(FATAL_ERROR "Missing pinned Lua 5.4.8 source. Run tools/fetch-lua-vita.sh first.")
+endif()
+
+add_library(streamflix_lua STATIC
+    ${SF_LUA_ROOT}/lapi.c
+    ${SF_LUA_ROOT}/lcode.c
+    ${SF_LUA_ROOT}/lctype.c
+    ${SF_LUA_ROOT}/ldebug.c
+    ${SF_LUA_ROOT}/ldo.c
+    ${SF_LUA_ROOT}/ldump.c
+    ${SF_LUA_ROOT}/lfunc.c
+    ${SF_LUA_ROOT}/lgc.c
+    ${SF_LUA_ROOT}/llex.c
+    ${SF_LUA_ROOT}/lmem.c
+    ${SF_LUA_ROOT}/lobject.c
+    ${SF_LUA_ROOT}/lopcodes.c
+    ${SF_LUA_ROOT}/lparser.c
+    ${SF_LUA_ROOT}/lstate.c
+    ${SF_LUA_ROOT}/lstring.c
+    ${SF_LUA_ROOT}/ltable.c
+    ${SF_LUA_ROOT}/ltm.c
+    ${SF_LUA_ROOT}/lundump.c
+    ${SF_LUA_ROOT}/lvm.c
+    ${SF_LUA_ROOT}/lzio.c
+    ${SF_LUA_ROOT}/lauxlib.c
+    ${SF_LUA_ROOT}/lbaselib.c
+    ${SF_LUA_ROOT}/lmathlib.c
+    ${SF_LUA_ROOT}/lstrlib.c
+    ${SF_LUA_ROOT}/ltablib.c
+    ${SF_LUA_ROOT}/lutf8lib.c
+)
+target_include_directories(streamflix_lua PUBLIC "${SF_LUA_ROOT}")
+target_compile_options(streamflix_lua PRIVATE -Wall -Wextra -Wno-unused-parameter)
+target_link_libraries(streamflix_lua PUBLIC m)
+
 add_executable(${PROJECT_NAME}.elf
     src/main.c
     src/app.c
     src/ui/home.c
+    src/ui/lua_ui.c
     src/catalog/catalog.c
     src/catalog/favorites.c
     src/catalog/local_library.c
@@ -147,6 +186,7 @@ if(SF_ENABLE_FFMPEG_HLS)
 endif()
 
 target_include_directories(${PROJECT_NAME}.elf PRIVATE include)
+target_link_libraries(${PROJECT_NAME}.elf PRIVATE streamflix_lua)
 
 target_compile_options(${PROJECT_NAME}.elf PRIVATE
     -Wall
@@ -191,4 +231,5 @@ vita_create_vpk(
     NAME "${VITA_APP_NAME}"
     FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/Outfit-Variable.ttf assets/fonts/Outfit-Variable.ttf
     FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/OFL-Outfit.txt assets/fonts/OFL-Outfit.txt
+    FILE ${CMAKE_CURRENT_SOURCE_DIR}/ui/main.lua ui/main.lua
 )
