@@ -52,7 +52,8 @@ static int test_provider_registry(void)
     CHECK(pluto != NULL);
     CHECK(strcmp(pluto->language, "it") == 0);
     CHECK(pluto->kind == SF_PROVIDER_LIVE_TV);
-    CHECK(pluto->status == SF_PROVIDER_EXPERIMENTAL);
+    CHECK(pluto->status == SF_PROVIDER_AVAILABLE);
+    CHECK(pluto->capabilities == SF_PROVIDER_CAP_LIVE);
     CHECK((pluto->capabilities & SF_PROVIDER_CAP_LIVE) != 0);
 
     CHECK(sf_provider_registry_find("streaming-community-it") != NULL);
