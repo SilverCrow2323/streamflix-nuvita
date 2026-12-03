@@ -22,6 +22,14 @@ on:
       - "tests/test_core.c"
       - "tests/test_i18n.c"
       - ".github/workflows/ffmpeg-vita-build.yml"
+  pull_request:
+    branches: [import-originals]
+    paths:
+      - "tools/build-ffmpeg-vita.sh"
+      - "src/playback/ffmpeg_player.c"
+      - "src/ui/home.c"
+      - "include/streamflix/ffmpeg_player.h"
+      - ".github/workflows/ffmpeg-vita-build.yml"
   workflow_dispatch:
 
 concurrency:
