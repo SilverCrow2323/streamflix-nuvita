@@ -50,6 +50,9 @@ jobs:
           grep -q '^#define CONFIG_HLS_DEMUXER 1' build/deps/ffmpeg-vita/config_components.h
           grep -q '^#define CONFIG_MPEGTS_DEMUXER 1' build/deps/ffmpeg-vita/config_components.h
 
+      - name: Fetch pinned Lua 5.4.8 runtime
+        run: bash tools/fetch-lua-vita.sh
+
       - name: Configure VitaSDK cross build with network playback
         run: |
           test -x "$VITASDK/bin/arm-vita-eabi-gcc"
