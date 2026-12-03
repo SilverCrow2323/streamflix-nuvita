@@ -24,6 +24,8 @@ if(SF_BUILD_TESTS)
         src/providers/extractor_registry.c
         src/providers/direct_hls.c
         src/providers/tmdb_parser.c
+    src/providers/streamingcommunity_parser.c
+        src/providers/streamingcommunity_parser.c
         src/net/url_policy.c
         src/playback/yuv.c
         src/i18n.c
