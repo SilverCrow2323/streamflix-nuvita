@@ -259,6 +259,8 @@ void sf_lua_ui_draw(
         lua_pushstring(L, channel->tvg_language); lua_setfield(L, -2, "language");
         lua_pushstring(L, channel->tvg_country); lua_setfield(L, -2, "country");
         lua_pushstring(L, channel->epg_url); lua_setfield(L, -2, "epg_url");
+        lua_pushstring(L, channel->current_programme); lua_setfield(L, -2, "current_programme");
+        lua_pushstring(L, channel->next_programme); lua_setfield(L, -2, "next_programme");
         lua_setfield(L, -2, "channel");
     }
 
