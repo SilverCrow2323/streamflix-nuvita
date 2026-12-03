@@ -1327,8 +1327,7 @@ static void sf_draw_provider_directory(void)
         sf_text(58, 238, SF_COLOR_TEXT, 0.92f, selected->name);
         sf_text(58, 272, SF_COLOR_MUTED, 0.64f, selected->language);
         sf_text(58, 308, SF_COLOR_WARNING, 0.66f, sf_provider_status_name(selected->status));
-        if (selected->status == SF_PROVIDER_EXPERIMENTAL &&
-            sf_iptv_presets_find(selected->id) != NULL) {
+        if (sf_iptv_presets_find(selected->id) != NULL) {
             sf_text(58, 350, SF_COLOR_MUTED, 0.62f,
                 sf_i18n_translate("Native playlist catalogue adapter is available for this region."));
             sf_text(58, 382, SF_COLOR_WARNING, 0.60f,
