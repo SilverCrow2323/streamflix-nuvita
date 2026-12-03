@@ -29,6 +29,55 @@ static const SfIptvPreset g_presets[] = {
         SF_IPTV_GROUP_COUNTRY
     },
     {
+        "iptv-org-news",
+        "IPTV-Org News",
+        "News channels from the public IPTV-Org index.",
+        "https://iptv-org.github.io/iptv/categories/news.m3u",
+        SF_IPTV_GROUP_CATEGORY
+    },
+    {
+        "iptv-org-sports",
+        "IPTV-Org Sports",
+        "Sports channels from the public IPTV-Org index.",
+        "https://iptv-org.github.io/iptv/categories/sports.m3u",
+        SF_IPTV_GROUP_CATEGORY
+    },
+    {
+        "iptv-org-documentary",
+        "IPTV-Org Documentary",
+        "Documentary channels from the public IPTV-Org index.",
+        "https://iptv-org.github.io/iptv/categories/documentary.m3u",
+        SF_IPTV_GROUP_CATEGORY
+    },
+    {
+        "iptv-org-movies",
+        "IPTV-Org Movies",
+        "Movie channels from the public IPTV-Org index.",
+        "https://iptv-org.github.io/iptv/categories/movies.m3u",
+        SF_IPTV_GROUP_CATEGORY
+    },
+    {
+        "iptv-org-kids",
+        "IPTV-Org Kids",
+        "Kids and family channels from the public IPTV-Org index.",
+        "https://iptv-org.github.io/iptv/categories/kids.m3u",
+        SF_IPTV_GROUP_CATEGORY
+    },
+    {
+        "iptv-org-music",
+        "IPTV-Org Music",
+        "Music channels from the public IPTV-Org index.",
+        "https://iptv-org.github.io/iptv/categories/music.m3u",
+        SF_IPTV_GROUP_CATEGORY
+    },
+    {
+        "iptv-org-english",
+        "IPTV-Org English",
+        "English-language channels from the public IPTV-Org index.",
+        "https://iptv-org.github.io/iptv/languages/eng.m3u",
+        SF_IPTV_GROUP_LANGUAGE
+    },
+    {
         "italy",
         "Italy",
         "Channels listed for Italy; availability and rights vary by broadcaster.",
