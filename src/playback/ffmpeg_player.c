@@ -36,6 +36,7 @@ typedef struct {
     int mutex;
     SfFfmpegPlayerState state;
     int error_code;
+    char error_stage[32];
     uint64_t position_ms;
     uint64_t duration_ms;
     uint64_t audio_clock_us;
@@ -68,6 +69,16 @@ static void sf_ff_player_set_state(SfFfmpegPlayerState state, int error)
         sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
     g_ff_player.state = state;
     g_ff_player.error_code = error;
+    if (g_ff_player.mutex >= 0)
+        sceKernelUnlockMutex(g_ff_player.mutex, 1);
+}
+
+static void sf_ff_player_set_stage(const char *stage)
+{
+    if (g_ff_player.mutex >= 0)
+        sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
+    snprintf(g_ff_player.error_stage, sizeof(g_ff_player.error_stage), "%s",
+        stage != NULL ? stage : "unknown");
     if (g_ff_player.mutex >= 0)
         sceKernelUnlockMutex(g_ff_player.mutex, 1);
 }
@@ -220,6 +231,7 @@ static int sf_ff_player_worker(SceSize args, void *argp)
     (void)args;
     (void)argp;
 
+    sf_ff_player_set_stage("decoder modules");
     if (sceSysmoduleLoadModule(SCE_SYSMODULE_AVCDEC) < 0 ||
         sceSysmoduleLoadModule(SCE_SYSMODULE_AUDIOCODEC) < 0) {
         result = AVERROR(ENOSYS);
@@ -231,13 +243,16 @@ static int sf_ff_player_worker(SceSize args, void *argp)
         result = AVERROR(ENOMEM);
         goto cleanup;
     }
+    sf_ff_player_set_stage("HTTP playlist");
     result = sf_ffmpeg_http_open(format, g_ff_player.url,
         g_ff_player.headers, g_ff_player.header_count, &http_session);
     if (result < 0) goto cleanup;
 
+    sf_ff_player_set_stage("HLS demux");
     result = avformat_open_input(&format, g_ff_player.url,
         av_find_input_format("hls"), NULL);
     if (result < 0) goto cleanup;
+    sf_ff_player_set_stage("stream discovery");
     result = avformat_find_stream_info(format, NULL);
     if (result < 0) goto cleanup;
 
@@ -253,6 +268,7 @@ static int sf_ff_player_worker(SceSize args, void *argp)
         goto cleanup;
     }
 
+    sf_ff_player_set_stage("H.264 decoder");
     video_decoder = avcodec_find_decoder_by_name("h264_vita");
     if (video_decoder == NULL) {
         result = AVERROR_DECODER_NOT_FOUND;
@@ -273,6 +289,7 @@ static int sf_ff_player_worker(SceSize args, void *argp)
     if (result < 0) goto cleanup;
 
     if (audio_index >= 0) {
+        sf_ff_player_set_stage("AAC decoder");
         audio_decoder = avcodec_find_decoder_by_name("aac_vita");
         if (audio_decoder == NULL) {
             result = AVERROR_DECODER_NOT_FOUND;
@@ -326,6 +343,7 @@ static int sf_ff_player_worker(SceSize args, void *argp)
             sceKernelDelayThread(10000);
             continue;
         }
+        sf_ff_player_set_stage("packet read");
         result = av_read_frame(format, packet);
         if (result < 0) {
             if (result == AVERROR_EOF) {
@@ -382,6 +400,7 @@ static int sf_ff_player_worker(SceSize args, void *argp)
             result = avcodec_send_packet(audio_ctx, packet);
             if (result >= 0) {
                 while ((result = avcodec_receive_frame(audio_ctx, frame)) >= 0) {
+                    sf_ff_player_set_stage("audio output");
                     result = sf_ff_player_audio_output(frame,
                         format->streams[audio_index]->time_base, swr, audio_rate,
                         &audio_port, &audio_port_frames);
@@ -444,6 +463,7 @@ int sf_ffmpeg_player_open(const char *url,
     g_ff_player.paused = 0;
     g_ff_player.state = SF_FFMPEG_PLAYER_OPENING;
     g_ff_player.error_code = 0;
+    g_ff_player.error_stage[0] = 0;
     g_ff_player.position_ms = 0;
     g_ff_player.duration_ms = 0;
     g_ff_player.audio_clock_us = 0;
@@ -559,7 +579,10 @@ void sf_ffmpeg_player_update(void)
 void sf_ffmpeg_player_draw(void)
 {
     float scale, x, y;
-    if (g_ff_player.texture == NULL) return;
+    if (g_ff_player.texture == NULL) {
+        vita2d_draw_rectangle(0, 0, 960, 544, 0xFF000000);
+        return;
+    }
     vita2d_draw_rectangle(0, 0, 960, 544, 0xFF000000);
     scale = fminf(960.0f / (float)g_ff_player.texture_width,
                   544.0f / (float)g_ff_player.texture_height);
@@ -594,6 +617,8 @@ void sf_ffmpeg_player_get_status(SfFfmpegPlayerStatus *status)
     status->height = g_ff_player.frame_height;
     status->is_live = (unsigned char)g_ff_player.is_live;
     status->has_audio = (unsigned char)g_ff_player.has_audio;
+    snprintf(status->error_stage, sizeof(status->error_stage), "%s",
+        g_ff_player.error_stage);
     if (g_ff_player.mutex >= 0) sceKernelUnlockMutex(g_ff_player.mutex, 1);
 }
 
