@@ -5,6 +5,7 @@
 #include "streamflix/provider_registry.h"
 #include "streamflix/iptv_presets.h"
 #include "streamflix/iptv.h"
+#include "streamflix/xmltv.h"
 #include "streamflix/extractor_registry.h"
 #include "streamflix/tmdb.h"
 #include "streamflix/streamingcommunity.h"
@@ -713,6 +714,35 @@ static int test_streamingcommunity_inertia_page(void)
     return 0;
 }
 
+
+static int test_xmltv_parser(void)
+{
+    static const char xml[] =
+        "<?xml version=\"1.0\"?><tv>"
+        "<programme start=\"20261203170000 +0100\" stop=\"20261203180000 +0100\" channel=\"rai1.it\">"
+        "<title>Notizie &amp; attualita</title><desc>Edizione &lt;sera&gt;</desc></programme>"
+        "<programme start=\"20261203180000 +0100\" stop=\"20261203190000 +0100\" channel=\"rai1.it\">"
+        "<title>Film successivo</title></programme>"
+        "<programme start=\"20261203170000 +0100\" stop=\"20261203180000 +0100\" channel=\"other.it\">"
+        "<title>Altro canale</title></programme></tv>";
+    SfXmltvProgramme programmes[4], current, next;
+    size_t count = 0;
+    int64_t now = 1796315400; /* 2026-12-03 17:30 UTC */
+    int found;
+    CHECK(sf_xmltv_parse(xml, sizeof(xml) - 1, programmes, 4, &count) == 0);
+    CHECK(count == 3);
+    CHECK(strcmp(programmes[0].channel_id, "rai1.it") == 0);
+    CHECK(strcmp(programmes[0].title, "Notizie & attualita") == 0);
+    CHECK(strcmp(programmes[0].description, "Edizione <sera>") == 0);
+    found = sf_xmltv_find_current_next(programmes, count, "rai1.it",
+        now, &current, &next);
+    CHECK(found == 3);
+    CHECK(strcmp(current.title, "Notizie & attualita") == 0);
+    CHECK(strcmp(next.title, "Film successivo") == 0);
+    CHECK(sf_xmltv_parse(xml, sizeof(xml) - 1, programmes, 1, &count) == -2);
+    return 0;
+}
+
 int main(void)
 {
     if (test_yuv420sp_to_rgba8888() != 0 ||
@@ -727,6 +757,7 @@ int main(void)
         test_provider_registry() != 0 ||
         test_iptv_presets() != 0 ||
         test_iptv_m3u_parser() != 0 ||
+        test_xmltv_parser() != 0 ||
         test_extractor_registry() != 0 ||
         test_direct_hls_extractor() != 0 ||
         test_dailymotion_video_id() != 0 ||
