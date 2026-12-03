@@ -15,6 +15,14 @@ typedef enum {
 } SfFfmpegPlayerState;
 
 typedef struct {
+    int stream_index;
+    char language[16];
+    char title[64];
+} SfFfmpegTrack;
+
+#define SF_FFMPEG_TRACKS_MAX 8
+
+typedef struct {
     SfFfmpegPlayerState state;
     int error_code;
     uint64_t position_ms;
@@ -25,6 +33,11 @@ typedef struct {
     unsigned char has_audio;
     char error_stage[32];
     char subtitle_text[384];
+    SfFfmpegTrack audio_tracks[SF_FFMPEG_TRACKS_MAX];
+    SfFfmpegTrack subtitle_tracks[SF_FFMPEG_TRACKS_MAX];
+    unsigned int audio_track_count;
+    unsigned int subtitle_track_count;
+    unsigned int selected_audio_track;
 } SfFfmpegPlayerStatus;
 
 /* Starts an HTTPS HLS session asynchronously. H.264 + AAC are required. */
@@ -45,6 +58,7 @@ void sf_ffmpeg_player_draw(void);
 void sf_ffmpeg_player_set_paused(int paused);
 int sf_ffmpeg_player_seek(uint64_t position_ms);
 void sf_ffmpeg_player_set_volume(int volume);
+int sf_ffmpeg_player_select_audio(unsigned int track_ordinal);
 void sf_ffmpeg_player_get_status(SfFfmpegPlayerStatus *status);
 int sf_ffmpeg_player_is_active(void);
 void sf_ffmpeg_player_stop(void);
