@@ -17,9 +17,9 @@ L'interfaccia supporta **italiano e inglese** (italiano al primo avvio): premi S
 - `ux0:video/`
 - `ux0:data/streamflix-nuvita/videos/`
 
-La scansione include le sottocartelle. Il primo backend locale basato su SceAvPlayer e i controlli di riproduzione sono collegati all'interfaccia. La riproduzione deve ancora superare una nuova build VitaSDK e le prove su console reale: non è ancora dichiarata funzionante.
+La scansione include le sottocartelle. Il player locale usa SceAvPlayer e offre pausa/ripresa, ricerca di 10 secondi, volume, ripresa persistente e sottotitoli esterni SRT/WebVTT con nome uguale al video. La selezione manuale delle tracce audio non è esposta dall'API pubblica di SceAvPlayer.
 
-Una versione VPK precedente è stata installata e avviata correttamente su una PS Vita fisica. Il font Outfit è incluso nel pacchetto, con fallback PGF. La ricerca TMDb è accessibile con START in una schermata dedicata, senza occupare un tab. L1/R1 sono riservati esclusivamente al cambio delle sette sezioni; L2/R2 cambiano pagina nei cataloghi Film/Serie. La sezione IPTV scarica le playlist pubbliche iptv-org tramite HTTPS verificato, ne analizza canali, gruppi, loghi, URL e header opzionali e mostra fino a 256 canali per playlist. La build opzionale con FFmpeg-vita ora compila e include un percorso nativo di riproduzione HLS su HTTPS, con decoder hardware Vita H.264/AAC, SceAudioOut e presentazione Vita2D; sono previsti solo flussi HLS non cifrati e senza DRM. Le build VPK standard e FFmpeg superano la CI. Restano da verificare su console fisica la riproduzione effettiva, la sincronizzazione, la gestione delle interruzioni e i flussi live prima di dichiarare operativa la funzione. Le varianti regionali Pluto TV (IT/US/ES/FR/DE/MX/AR) caricano i rispettivi cataloghi M3U di terze parti nella sezione Provider e restano SPERIMENTALI. Gli adapter VOD degli altri provider e la risoluzione dei server/estrattori sono ancora incompleti.
+Una versione VPK precedente è stata installata e avviata correttamente su una PS Vita fisica. Il font Outfit è incluso nel pacchetto, con fallback PGF. La ricerca TMDb è accessibile con START in una schermata dedicata, senza occupare un tab. L1/R1 sono riservati esclusivamente al cambio delle sette sezioni; L2/R2 cambiano pagina nei cataloghi Film/Serie. La sezione IPTV scarica le playlist pubbliche iptv-org tramite HTTPS verificato, ne analizza canali, gruppi, loghi, URL e header opzionali e mostra fino a 256 canali per playlist. La build FFmpeg-vita include il player HLS HTTPS con decoder hardware H.264/AAC, SceAudioOut e presentazione Vita2D. Supporta tracce audio AAC selezionabili, sottotitoli testuali WebVTT/MOV_TEXT/SubRip selezionabili, volume, pausa, ricerca VOD e ripresa persistente dei contenuti on-demand. I canali live restano non ricercabili e non salvano una posizione di ripresa. Sono supportati solo flussi compatibili, non DRM e non cifrati. La build FFmpeg e quella standard devono superare la CI aggiornata; la prova su PS Vita fisica resta obbligatoria per confermare sincronizzazione, stabilità e compatibilità dei provider. Le varianti regionali Pluto TV (IT/US/ES/FR/DE/MX/AR) caricano i rispettivi cataloghi M3U di terze parti nella sezione Provider e restano SPERIMENTALI. Gli adapter VOD degli altri provider e la risoluzione dei server/estrattori sono ancora incompleti.
 
 ## Navigazione dell'interfaccia
 
@@ -33,6 +33,8 @@ Una versione VPK precedente è stata installata e avviata correttamente su una P
 | Triangolo | Esegui la ricerca |
 | L2 | Cambia ricerca Film / TV; nei cataloghi L2/R2 cambiano pagina |
 | SELECT | Cambia lingua |
+| Quadrato (solo HLS) | Passa alla traccia audio AAC successiva |
+| Triangolo (solo HLS) | Passa alla traccia sottotitoli successiva / OFF |
 
 ## Controlli del player
 

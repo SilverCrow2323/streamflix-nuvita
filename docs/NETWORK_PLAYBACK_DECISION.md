@@ -51,7 +51,13 @@ Relevant public API documentation:
 - [x] Prevent Authorization/Cookie headers from being forwarded to cross-origin CDN resources; only non-credential headers may cross origins.
 - [ ] Add host tests for custom-IO URL validation, range handling, redirect policy and bounded reads.
 - [x] Add an HLS compatibility probe that uses custom HTTPS AVIO and accepts only H.264 video plus AAC audio within the Vita decode envelope.
-- [x] Implement an asynchronous HLS player using FFmpeg-vita H.264/AAC hardware decoders, SceAudioOut, Vita2D frame presentation and channel-selection controls. The FFmpeg-enabled VitaSDK compilation passed; physical-device validation remains pending.
+- [x] Implement an asynchronous HLS player using FFmpeg-vita H.264/AAC hardware decoders, SceAudioOut, Vita2D frame presentation and channel-selection controls.
+- [x] Add AAC audio-rendition enumeration and user-driven audio-track switching.
+- [x] Add WebVTT, MOV_TEXT and SubRip text-subtitle stream enumeration, decoding, selection and Vita2D overlay rendering.
+- [x] Add periodic HLS VOD resume saves, resume-on-open and completion cleanup; live streams remain non-seekable and are excluded from resume.
+- [x] Add Square/ Triangle audio/subtitle controls and on-screen track status.
+- [ ] Verify the new subtitle decoder configuration and FFmpeg-enabled VPK in the current VitaSDK CI run.
+- [ ] Validate audio-track switching, subtitle timing, A/V sync and resume behavior on a physical PS Vita.
 - [x] Compile and package the NuVita application with `SF_ENABLE_FFMPEG_HLS=ON` in CI run 46995702465.
 - [ ] Add a deterministic HLS VOD fixture test covering master selection, media segments, timestamps and end-of-list.
 - [ ] Decode a known H.264/AAC sample using the Vita hardware decoder on a physical console.
@@ -73,3 +79,12 @@ Relevant public API documentation:
 - FFmpeg-vita LGPL hardware backend and FFmpeg-enabled NuVita VPK: [run 46995702465](https://github.com/SilverCrow2323/streamflix-nuvita/actions/runs/46995702465), success; artifact `ffmpeg-vita-lgpl-hardware`.
 - The FFmpeg run verified the H.264/AAC Vita decoder configuration, HLS and MPEG-TS demuxers, built the static libraries, and compiled the application with `SF_ENABLE_FFMPEG_HLS=ON`.
 - These are build/CI results, not proof of successful playback on physical hardware. The hardware decoder, audio/video synchronization, live refresh, cancellation and recovery still require device tests.
+
+
+## Player feature integration pass (2026-12-03)
+
+The FFmpeg-enabled HLS player now exposes AAC audio renditions and text subtitle tracks (WebVTT, MOV_TEXT and SubRip). Audio selection cycles through compatible AAC tracks; subtitle selection cycles through supported text tracks and OFF. Text cues are rendered in a bounded overlay above the video. PGS/VobSub bitmap subtitles are not rendered.
+
+HLS VOD resume points use the existing hashed-key resume store, are saved every five seconds and on exit, and are cleared near completion. Live streams are deliberately excluded from seeking and resume. The local SceAvPlayer path retains external SRT/WebVTT sidecars and resume; the public SceAvPlayer API exposes stream information but no manual audio-track selection call, so manual track switching is limited to the FFmpeg backend.
+
+The implementation is submitted in PR #4. A passing VitaSDK build proves compile/link/package compatibility only; physical hardware testing remains required before any provider is marked operational.

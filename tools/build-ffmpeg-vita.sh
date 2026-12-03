@@ -51,9 +51,9 @@ export PATH="$VITASDK/bin:$PATH"
     --enable-avutil \
     --enable-swresample \
     --enable-swscale \
-    --enable-demuxer=hls,mpegts,mov,matroska,aac \
+    --enable-demuxer=hls,mpegts,mov,matroska,aac,webvtt \
     --enable-parser=h264,aac,mpeg4video,mpegaudio \
-    --enable-decoder=h264_vita,aac_vita \
+    --enable-decoder=h264_vita,aac_vita,webvtt,movtext,srt \
     --enable-bsf=h264_mp4toannexb,extract_extradata \
     --enable-protocol=file \
     --disable-gpl \

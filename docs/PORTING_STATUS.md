@@ -87,7 +87,9 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 - [ ] Confirm HLS playlist, variant, segment, byte-range and redirect behavior.
 - [x] Integrate the first local MP4/SceAvPlayer path and controller player screen (hardware validation pending).
 - [ ] Integrate secure HTTP progressive MP4 and HLS MPEG-TS paths.
-- [ ] Add subtitles, track selection and persistent playback resume.
+- [x] Add local SRT/WebVTT sidecar subtitle parsing, overlay rendering and hashed resume persistence.
+- [x] Add HLS AAC audio-rendition switching, WebVTT/MOV_TEXT/SubRip subtitle selection/rendering and VOD resume persistence.
+- [ ] Validate subtitle timing, track switching, resume and A/V synchronization on physical PS Vita hardware.
 - [ ] Validate on physical hardware with representative authorized streams.
 
 ## Milestone 5 — IPTV presets and Reborn source inventory
@@ -112,7 +114,7 @@ Aniwatch Vita source audit: [docs/ANIWATCH_AUDIT.md](ANIWATCH_AUDIT.md). NuVita'
 - Android/Kotlin UI, Room, Retrofit and ExoPlayer cannot be transplanted directly.
 - The user has confirmed that an earlier VPK installs, launches and works on their physical PS Vita; the new 0.2.0 development VPK still requires installation and media-playback tests.
 - The Vita system certificate store may reject current HTTPS chains on an unupdated firmware environment; certificate verification must remain enabled.
-- Network HLS demuxing is not integrated; local AVPlayer codec compatibility and hardware lifecycle still require real-device validation.
+- Network HLS is integrated in the optional FFmpeg-enabled VPK; hardware decoder behavior, audio/video synchronization, live refresh, subtitle timing, track switching, resume and repeated teardown still require real-device validation.
 - DRM-protected media and access-control bypasses are out of scope.
 - Provider markup and availability can change without notice.
 - The imported Android Gradle configuration expects a local local.properties file; API keys and private values must remain local and must not be committed.
@@ -219,3 +221,15 @@ The FFmpeg-enabled build now links the LGPL-only FFmpeg-vita libraries into NuVi
 - [x] Rebuild the standard VitaSDK VPK and run host-side tests successfully (run 46995702475).
 - [x] Rebuild the FFmpeg-enabled VPK successfully (run 46995702465).
 - [ ] Confirm the updated font weight, layout and controller behavior on physical PS Vita hardware.
+
+
+## Player completion candidate — 2026-12-03
+
+- [x] Add HLS audio-track selection for compatible AAC renditions.
+- [x] Add embedded text subtitle selection (WebVTT, MOV_TEXT, SubRip) with an OFF state and overlay rendering.
+- [x] Add five-second periodic VOD resume saves, resume-on-open, completion cleanup and live-stream exclusion.
+- [x] Add player track state and Square/Triangle controller controls.
+- [ ] Pass the updated standard VitaSDK workflow.
+- [ ] Pass the updated LGPL FFmpeg-vita build and FFmpeg-enabled VPK packaging workflow.
+- [ ] Validate the FFmpeg-enabled VPK on a physical PS Vita 1000 OLED.
+- [ ] Validate representative authorized HTTPS HLS VOD and live streams, audio/video sync, subtitles, interruption recovery and repeated stop/reopen cycles.

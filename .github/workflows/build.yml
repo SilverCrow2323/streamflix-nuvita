@@ -2,7 +2,9 @@ name: VitaSDK build
 
 on:
   push:
-    branches: [main, import-originals, feature/native-player-complete]
+    branches: [main, import-originals, feature/native-player-complete, feature/player-final-tracks-resume]
+  pull_request:
+    branches: [import-originals]
   workflow_dispatch:
 
 concurrency:

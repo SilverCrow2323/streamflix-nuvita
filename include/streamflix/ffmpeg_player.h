@@ -22,6 +22,12 @@ typedef struct {
     unsigned int height;
     unsigned char is_live;
     unsigned char has_audio;
+    unsigned char audio_track_count;
+    unsigned char audio_track_index;
+    unsigned char subtitle_track_count;
+    int subtitle_track_index; /* -1 means subtitles disabled */
+    unsigned char subtitles_enabled;
+    char subtitle_text[384];
 } SfFfmpegPlayerStatus;
 
 /* Starts an HTTPS HLS session asynchronously. H.264 + AAC are required. */
@@ -35,6 +41,9 @@ void sf_ffmpeg_player_draw(void);
 void sf_ffmpeg_player_set_paused(int paused);
 int sf_ffmpeg_player_seek(uint64_t position_ms);
 void sf_ffmpeg_player_set_volume(int volume);
+int sf_ffmpeg_player_cycle_audio(void);
+int sf_ffmpeg_player_cycle_subtitle(void);
+void sf_ffmpeg_player_set_subtitles_enabled(int enabled);
 void sf_ffmpeg_player_get_status(SfFfmpegPlayerStatus *status);
 int sf_ffmpeg_player_is_active(void);
 void sf_ffmpeg_player_stop(void);

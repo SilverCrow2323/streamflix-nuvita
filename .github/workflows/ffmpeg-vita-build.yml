@@ -2,7 +2,7 @@ name: FFmpeg-vita hardware backend
 
 on:
   push:
-    branches: [import-originals]
+    branches: [import-originals, feature/player-final-tracks-resume]
     paths:
       - "tools/build-ffmpeg-vita.sh"
       - "tools/patch-ffmpeg-vita.py"
@@ -21,6 +21,14 @@ on:
       - "include/streamflix/http.h"
       - "tests/test_core.c"
       - "tests/test_i18n.c"
+      - ".github/workflows/ffmpeg-vita-build.yml"
+  pull_request:
+    branches: [import-originals]
+    paths:
+      - "tools/build-ffmpeg-vita.sh"
+      - "src/playback/ffmpeg_player.c"
+      - "src/ui/home.c"
+      - "include/streamflix/ffmpeg_player.h"
       - ".github/workflows/ffmpeg-vita-build.yml"
   workflow_dispatch:
 
@@ -54,6 +62,9 @@ jobs:
           grep -q '^#define CONFIG_AAC_VITA_DECODER 1' build/deps/ffmpeg-vita/config_components.h
           grep -q '^#define CONFIG_HLS_DEMUXER 1' build/deps/ffmpeg-vita/config_components.h
           grep -q '^#define CONFIG_MPEGTS_DEMUXER 1' build/deps/ffmpeg-vita/config_components.h
+          grep -q '^#define CONFIG_WEBVTT_DECODER 1' build/deps/ffmpeg-vita/config_components.h
+          grep -q '^#define CONFIG_MOVTEXT_DECODER 1' build/deps/ffmpeg-vita/config_components.h
+          grep -q '^#define CONFIG_SRT_DECODER 1' build/deps/ffmpeg-vita/config_components.h
           test -f build/ffmpeg-vita/lib/libavformat.a
           test -f build/ffmpeg-vita/lib/libavcodec.a
           test -f build/ffmpeg-vita/lib/libavutil.a
