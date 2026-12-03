@@ -17,7 +17,8 @@ The IPTV and regional Pluto playlist flows now construct this same `SfStream` co
 
 ## Provider integration status
 
-- Public IPTV M3U presets and regional Pluto playlist mappings can provide channel URLs to the HLS player when the selected playlist contains compatible, reachable HLS streams.
+- IPTV-Org Italy is wired directly to the provider browser through the `iptv-org` provider ID and downloads its public country playlist. Additional country/category/language playlists are available from the IPTV preset browser.
+- Regional Pluto playlist mappings can provide channel URLs to the HLS player when the third-party playlist is reachable and contains compatible HLS streams; these remain EXPERIMENTAL until independently verified.
 - The 71 Reborn provider descriptors and 111 extractor descriptors are an inventory, not 71 working Vita adapters or 111 working resolvers.
 - StreamingCommunity IT/EN remain PLANNED. No native catalogue, server resolver or authorized source integration is present; do not show them as enabled.
 - Other on-demand providers remain PLANNED until individually implemented and tested. A provider adapter must not be marked AVAILABLE because its name exists in the registry.
