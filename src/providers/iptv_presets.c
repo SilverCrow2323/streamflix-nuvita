@@ -78,6 +78,13 @@ static const SfIptvPreset g_presets[] = {
         SF_IPTV_GROUP_LANGUAGE
     },
     {
+        "iptv-spain",
+        "IPTV Spain",
+        "Spanish-language public channel playlist, matching the Streamflix Reborn IPTV Spain provider.",
+        "https://iptv-org.github.io/iptv/languages/spa.m3u",
+        SF_IPTV_GROUP_LANGUAGE
+    },
+    {
         "italy",
         "Italy",
         "Channels listed for Italy; availability and rights vary by broadcaster.",
