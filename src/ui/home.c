@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <psp2/io/fcntl.h>
+#include <psp2/io/stat.h>
 
 #include <psp2/ctrl.h>
 #include <psp2/rtc.h>
@@ -135,8 +137,127 @@ static unsigned int g_iptv_sort_mode;
 static int g_iptv_group_mode;
 static unsigned int g_iptv_selected_preset;
 static char g_iptv_preset_id[48];
-static const char *g_provider_languages[] = { "it", "en", "es", "fr", "de", "pl", "und" };
+static const char *g_provider_languages[] = { "it", "en", "es", "fr", "de", "pl" };
 #define SF_PROVIDER_LANGUAGE_COUNT (sizeof(g_provider_languages) / sizeof(g_provider_languages[0]))
+#define SF_CONTENT_LANGUAGE_PATH "ux0:data/streamflix-nuvita/content_languages.cfg"
+#define SF_CONTENT_LANGUAGE_ALL ((1u << SF_PROVIDER_LANGUAGE_COUNT) - 1u)
+static unsigned int g_content_language_mask = 1u;
+static unsigned int g_language_selected;
+static int g_language_setup_active;
+
+static int sf_content_language_enabled(const char *language)
+{
+    size_t i;
+    if (language == NULL) return 0;
+    for (i = 0; i < SF_PROVIDER_LANGUAGE_COUNT; ++i)
+        if (strcmp(language, g_provider_languages[i]) == 0)
+            return (g_content_language_mask & (1u << i)) != 0;
+    return 0;
+}
+
+static size_t sf_content_language_visible_count(void)
+{
+    size_t i, count = 0;
+    for (i = 0; i < SF_PROVIDER_LANGUAGE_COUNT; ++i)
+        if (g_content_language_mask & (1u << i)) ++count;
+    return count;
+}
+
+static unsigned int sf_content_language_visible_index(unsigned int visible)
+{
+    size_t i;
+    for (i = 0; i < SF_PROVIDER_LANGUAGE_COUNT; ++i) {
+        if (!(g_content_language_mask & (1u << i))) continue;
+        if (visible-- == 0) return (unsigned int)i;
+    }
+    return 0;
+}
+
+static void sf_content_language_load(void)
+{
+    char buffer[24];
+    SceUID file = sceIoOpen(SF_CONTENT_LANGUAGE_PATH, SCE_O_RDONLY, 0);
+    int bytes;
+    if (file < 0) {
+        g_content_language_mask = 1u;
+        g_language_setup_active = 1;
+        return;
+    }
+    bytes = sceIoRead(file, buffer, sizeof(buffer) - 1);
+    sceIoClose(file);
+    if (bytes <= 0) {
+        g_content_language_mask = 1u;
+        g_language_setup_active = 1;
+        return;
+    }
+    buffer[bytes] = 0;
+    g_content_language_mask = (unsigned int)strtoul(buffer, NULL, 10) & SF_CONTENT_LANGUAGE_ALL;
+    if (g_content_language_mask == 0) {
+        g_content_language_mask = 1u;
+        g_language_setup_active = 1;
+    } else {
+        g_language_setup_active = 0;
+    }
+}
+
+static void sf_content_language_save(void)
+{
+    char buffer[24];
+    SceUID file;
+    int length;
+    sceIoMkdir("ux0:data/streamflix-nuvita", 0777);
+    length = snprintf(buffer, sizeof(buffer), "%u\n", g_content_language_mask);
+    file = sceIoOpen(SF_CONTENT_LANGUAGE_PATH,
+        SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0666);
+    if (file >= 0) {
+        sceIoWrite(file, buffer, (unsigned int)length);
+        sceIoClose(file);
+        g_language_setup_active = 0;
+        snprintf(g_search_message, sizeof(g_search_message), "Content languages saved.");
+    }
+}
+
+static const char *sf_iptv_preset_language(const char *id)
+{
+    if (!id) return NULL;
+    if (!strcmp(id, "inthemix-italy") || !strcmp(id, "italy") ||
+        !strcmp(id, "iptv-org") || !strcmp(id, "pluto-tv-it") ||
+        !strcmp(id, "italian-language")) return "it";
+    if (!strcmp(id, "iptv-spain") || !strcmp(id, "pluto-tv-es") ||
+        !strcmp(id, "pluto-tv-ar")) return "es";
+    if (!strcmp(id, "iptv-org-english") || !strcmp(id, "english-language") ||
+        !strcmp(id, "iptv-org-news") || !strcmp(id, "iptv-org-sports") ||
+        !strcmp(id, "iptv-org-documentary") || !strcmp(id, "iptv-org-movies") ||
+        !strcmp(id, "iptv-org-kids") || !strcmp(id, "iptv-org-music") ||
+        !strcmp(id, "pluto-tv-us")) return "en";
+    if (!strcmp(id, "pluto-tv-fr")) return "fr";
+    if (!strcmp(id, "pluto-tv-de")) return "de";
+    return NULL;
+}
+
+static const SfIptvPreset *sf_iptv_visible_preset_get(size_t visible)
+{
+    size_t i;
+    for (i = 0; i < sf_iptv_presets_count(); ++i) {
+        const SfIptvPreset *preset = sf_iptv_visible_preset_get(i);
+        const char *language = preset ? sf_iptv_preset_language(preset->id) : NULL;
+        if (language && sf_content_language_enabled(language)) {
+            if (visible-- == 0) return preset;
+        }
+    }
+    return NULL;
+}
+
+static size_t sf_iptv_visible_preset_count(void)
+{
+    size_t i, count = 0;
+    for (i = 0; i < sf_iptv_presets_count(); ++i) {
+        const SfIptvPreset *preset = sf_iptv_presets_get(i);
+        const char *language = preset ? sf_iptv_preset_language(preset->id) : NULL;
+        if (language && sf_content_language_enabled(language)) ++count;
+    }
+    return count;
+}
 
 static int sf_iptv_channel_compare(const void *left, const void *right)
 {
@@ -175,7 +296,7 @@ static size_t sf_current_list_count(void)
         return sf_local_library_count();
     }
     if (g_selected_tab == SF_PROVIDER_TAB) {
-        if (g_provider_nav_mode == 0) return SF_PROVIDER_LANGUAGE_COUNT;
+        if (g_provider_nav_mode == 0) return sf_content_language_visible_count();
         if (g_provider_nav_mode == 3) return g_iptv_channel_count;
         if (g_provider_nav_mode == 4) return g_search_count;
         if (g_provider_nav_mode == 1) {
@@ -189,7 +310,7 @@ static size_t sf_current_list_count(void)
         return 1;
     }
     if (g_selected_tab == SF_IPTV_TAB) {
-        return g_iptv_nav_mode == 0 ? sf_iptv_presets_count() : g_iptv_channel_count;
+        return g_iptv_nav_mode == 0 ? sf_iptv_visible_preset_count() : g_iptv_channel_count;
     }
     if (g_selected_tab == 1 || g_selected_tab == 2 ||
         g_selected_tab == SF_FAVORITES_TAB) {
@@ -247,6 +368,7 @@ void sf_home_init(void)
     g_search_task = SF_TASK_NONE;
     snprintf(g_search_message, sizeof(g_search_message),
         "%s", sf_i18n_get(SF_TXT_SEARCH_PROMPT));
+    sf_content_language_load();
     sf_lua_ui_init();
 }
 
@@ -907,6 +1029,22 @@ void sf_home_update(const SceCtrlData *pad)
     pressed = pad->buttons & ~previous_buttons;
     previous_buttons = pad->buttons;
 
+    if (g_language_setup_active) {
+        if ((pressed & SCE_CTRL_UP) && g_language_selected > 0) --g_language_selected;
+        if ((pressed & SCE_CTRL_DOWN) && g_language_selected + 1 < SF_PROVIDER_LANGUAGE_COUNT) ++g_language_selected;
+        if (pressed & SCE_CTRL_CROSS)
+            g_content_language_mask ^= (1u << g_language_selected);
+        if (pressed & (SCE_CTRL_TRIANGLE | SCE_CTRL_START)) {
+            if (g_content_language_mask == 0) {
+                snprintf(g_search_message, sizeof(g_search_message), "Select at least one content language.");
+            } else {
+                sf_content_language_save();
+                g_provider_language = sf_content_language_visible_index(0);
+            }
+        }
+        return;
+    }
+
 #ifdef SF_ENABLE_FFMPEG_HLS
     sf_ffmpeg_player_update();
     if (sf_ffmpeg_player_is_active()) {
@@ -1076,9 +1214,9 @@ void sf_home_update(const SceCtrlData *pad)
             return;
         }
         if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
-        if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < sf_iptv_presets_count()) ++g_selected_card;
+        if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < sf_iptv_visible_preset_count()) ++g_selected_card;
         if (pressed & SCE_CTRL_CROSS) {
-            const SfIptvPreset *preset = sf_iptv_presets_get(g_selected_card);
+            const SfIptvPreset *preset = sf_iptv_visible_preset_get(g_selected_card);
             if (preset != NULL) {
                 snprintf(g_iptv_preset_id, sizeof(g_iptv_preset_id), "%s", preset->id);
                 g_iptv_selected_preset = g_selected_card;
@@ -1172,7 +1310,7 @@ void sf_home_update(const SceCtrlData *pad)
         if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < sf_current_list_count()) ++g_selected_card;
         if (pressed & SCE_CTRL_CROSS) {
             if (g_provider_nav_mode == 0) {
-                g_provider_language = g_selected_card;
+                g_provider_language = sf_content_language_visible_index(g_selected_card);
                 g_provider_nav_mode = 1;
                 g_selected_card = 0;
             } else if (g_provider_nav_mode == 1) {
@@ -2208,7 +2346,7 @@ static size_t sf_home_ui_collect_items(char items[12][128], unsigned int *displa
     } else if (g_selected_tab == SF_LOCAL_TAB) {
         total = sf_local_library_count();
     } else if (g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode != 4) {
-        if (g_provider_nav_mode == 0) total = SF_PROVIDER_LANGUAGE_COUNT;
+        if (g_provider_nav_mode == 0) total = sf_content_language_visible_count();
         else if (g_provider_nav_mode == 1) {
             for (i = 0; i < sf_provider_registry_count(); ++i) {
                 const SfProviderDescriptor *p = sf_provider_registry_get(i);
@@ -2220,7 +2358,7 @@ static size_t sf_home_ui_collect_items(char items[12][128], unsigned int *displa
         else total = 1;
     } else if (g_selected_tab == SF_IPTV_TAB) {
         total = g_iptv_nav_mode == 0
-            ? sf_iptv_presets_count() : g_iptv_channel_count;
+            ? sf_iptv_visible_preset_count() : g_iptv_channel_count;
     } else if (g_detail_mode && g_tv_nav_mode == 1) {
         total = g_season_count;
         selected = g_selected_season;
@@ -2254,9 +2392,10 @@ static size_t sf_home_ui_collect_items(char items[12][128], unsigned int *displa
             if (g_provider_nav_mode == 0) {
                 static const char *languages[] = {
                     "Italiano", "English", "Espanol", "Francais",
-                    "Deutsch", "Polski", "Unclassified"
+                    "Deutsch", "Polski"
                 };
-                if (i < SF_PROVIDER_LANGUAGE_COUNT) label = languages[i];
+                unsigned int language_index = sf_content_language_visible_index((unsigned int)i);
+                if (language_index < SF_PROVIDER_LANGUAGE_COUNT) label = languages[language_index];
             } else if (g_provider_nav_mode == 1) {
                 size_t visible = 0, j;
                 for (j = 0; j < sf_provider_registry_count(); ++j) {
@@ -2393,7 +2532,9 @@ void sf_home_draw(void)
             if (g_selected_card < g_iptv_channel_count)
                 ui_channel = &g_iptv_channels[g_selected_card];
         }
-        sf_lua_ui_draw(g_selected_tab, display_selected, g_keyboard_index, g_search_message,
+        sf_lua_ui_draw(g_selected_tab, display_selected, g_keyboard_index,
+            g_language_setup_active, g_content_language_mask, g_language_selected,
+            g_search_message,
             g_search_active, g_search_query, item_ptrs, count, "", 0,
             ui_media, g_detail_mode, ui_provider, ui_channel, NULL);
     } else {
