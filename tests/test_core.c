@@ -38,7 +38,19 @@ static int test_provider_registry(void)
     const SfProviderDescriptor *tmdb;
     const SfProviderDescriptor *pluto;
 
-    CHECK(sf_provider_registry_count() == 80);
+    CHECK(sf_provider_registry_count() == 79);
+    {
+        size_t i, j;
+        for (i = 0; i < sf_provider_registry_count(); ++i) {
+            const SfProviderDescriptor *left = sf_provider_registry_get(i);
+            CHECK(left != NULL);
+            for (j = i + 1; j < sf_provider_registry_count(); ++j) {
+                const SfProviderDescriptor *right = sf_provider_registry_get(j);
+                CHECK(right != NULL);
+                CHECK(strcmp(left->id, right->id) != 0);
+            }
+        }
+    }
     tmdb = sf_provider_registry_find("tmdb");
     pluto = sf_provider_registry_find("pluto-tv-it");
 
