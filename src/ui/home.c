@@ -1144,6 +1144,10 @@ void sf_home_update(const SceCtrlData *pad)
     }
 
     if (g_search_active) {
+        if (pressed & SCE_CTRL_START) {
+            g_search_active = 0;
+            return;
+        }
         if (pressed & SCE_CTRL_RTRIGGER) {
             g_search_tv = !g_search_tv;
             sf_search_clear_results();
