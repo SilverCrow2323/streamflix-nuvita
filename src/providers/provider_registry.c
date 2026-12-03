@@ -5,7 +5,7 @@
 /*
  * Every configured Streamflix Reborn provider instance is represented here.
  * PLANNED means inventoried only: it is not a working Vita network adapter.
- * TMDb has a native metadata client; Pluto TV Italy remains research-only.
+ * Native IPTV entries expose public M3U catalogues; playback is limited to direct HTTPS HLS.
  */
 static const SfProviderDescriptor g_providers[] = {
     {
@@ -266,32 +266,32 @@ static const SfProviderDescriptor g_providers[] = {
         SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES | SF_PROVIDER_CAP_LIVE
     },
     {
-        "pluto-tv-mx", "Pluto TV Mx", "es", SF_PROVIDER_LIVE_TV, SF_PROVIDER_EXPERIMENTAL,
-        SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES | SF_PROVIDER_CAP_LIVE
+        "pluto-tv-mx", "Pluto TV Mx", "es", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
     },
     {
-        "pluto-tv-ar", "Pluto TV Ar", "es", SF_PROVIDER_LIVE_TV, SF_PROVIDER_EXPERIMENTAL,
-        SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES | SF_PROVIDER_CAP_LIVE
+        "pluto-tv-ar", "Pluto TV Ar", "es", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
     },
     {
-        "pluto-tv-de", "Pluto TV De", "de", SF_PROVIDER_LIVE_TV, SF_PROVIDER_EXPERIMENTAL,
-        SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES | SF_PROVIDER_CAP_LIVE
+        "pluto-tv-de", "Pluto TV De", "de", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
     },
     {
-        "pluto-tv-es", "Pluto TV Es", "es", SF_PROVIDER_LIVE_TV, SF_PROVIDER_EXPERIMENTAL,
-        SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES | SF_PROVIDER_CAP_LIVE
+        "pluto-tv-es", "Pluto TV Es", "es", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
     },
     {
-        "pluto-tv-fr", "Pluto TV Fr", "fr", SF_PROVIDER_LIVE_TV, SF_PROVIDER_EXPERIMENTAL,
-        SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES | SF_PROVIDER_CAP_LIVE
+        "pluto-tv-fr", "Pluto TV Fr", "fr", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
     },
     {
-        "pluto-tv-it", "Pluto TV It", "it", SF_PROVIDER_LIVE_TV, SF_PROVIDER_EXPERIMENTAL,
-        SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES | SF_PROVIDER_CAP_LIVE
+        "pluto-tv-it", "Pluto TV It", "it", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
     },
     {
-        "pluto-tv-us", "Pluto TV Us", "en", SF_PROVIDER_LIVE_TV, SF_PROVIDER_EXPERIMENTAL,
-        SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES | SF_PROVIDER_CAP_LIVE
+        "pluto-tv-us", "Pluto TV Us", "en", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
     },
     {
         "cine-city", "Cine City", "und", SF_PROVIDER_ON_DEMAND, SF_PROVIDER_PLANNED,
