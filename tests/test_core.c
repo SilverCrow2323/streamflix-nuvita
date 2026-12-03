@@ -148,7 +148,8 @@ static int test_extractor_registry(void)
     CHECK(filemoon != NULL);
     CHECK(strcmp(filemoon->upstream_class, "FilemoonExtractor()") == 0);
     direct = sf_extractor_registry_find("direct-hls");
-    CHECK(direct != NULL && direct->status == SF_EXTRACTOR_AVAILABLE);\n    nested = sf_extractor_registry_find("rabbitstream-extractor-megacloud");
+    CHECK(direct != NULL && direct->status == SF_EXTRACTOR_AVAILABLE);
+    nested = sf_extractor_registry_find("rabbitstream-extractor-megacloud");
     CHECK(nested != NULL);
     CHECK(sf_extractor_registry_get(sf_extractor_registry_count()) == NULL);
     CHECK(sf_extractor_registry_find(NULL) == NULL);
