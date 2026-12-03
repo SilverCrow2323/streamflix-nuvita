@@ -2479,7 +2479,9 @@ void sf_home_draw(void)
             snprintf(status_line, sizeof(status_line), "PLAYBACK ERROR");
         else
             snprintf(status_line, sizeof(status_line), "PLAYBACK FINISHED");
-        sf_lua_ui_draw(g_selected_tab, g_selected_card, status_line, 0,
+        sf_lua_ui_draw(g_selected_tab, g_selected_card, g_keyboard_index,
+            g_language_setup_active, g_content_language_mask, g_language_selected,
+            status_line, 0,
             "", NULL, 0, g_player_title, 1, NULL, 0, NULL, NULL, NULL);
         return;
     }
@@ -2507,7 +2509,9 @@ void sf_home_draw(void)
                     ? status.error_stage : "unknown stage");
         else
             snprintf(status_line, sizeof(status_line), "STREAM ENDED");
-        sf_lua_ui_draw(g_selected_tab, g_selected_card, status_line, 0,
+        sf_lua_ui_draw(g_selected_tab, g_selected_card, g_keyboard_index,
+            g_language_setup_active, g_content_language_mask, g_language_selected,
+            status_line, 0,
             "", NULL, 0, g_network_player_title, 1, NULL, 0, NULL, NULL, status.subtitle_text);
         return;
     }
