@@ -299,7 +299,7 @@ static int sc_html_iframe_src(const char *html, size_t size, char *out, size_t c
             }
             if (strncmp(out, "//", 2) == 0) {
                 memmove(out + 8, out + 2, strlen(out + 2) + 1);
-                memcpy(out, "https:", 6);
+                memcpy(out, "https://", 8);
             }
             return sf_http_url_is_allowed(out);
         }
