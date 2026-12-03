@@ -1,6 +1,6 @@
 # StreamingCommunity native port — current scope
 
-The Android source defines StreamingCommunity search as `GET /{language}/search?q={query}&page={page}&lang={language}` and archive pagination as `GET /{language}/api/archive?offset={(page-1)*60}&type=movie|tv`. Search responses expose a `data` array; archive responses expose a `titles` array. The native parser maps `id`, `slug`, `name`, `type`, `last_air_date`, `score`, and the `images[]` entry whose type is `poster`.
+The Android source defines StreamingCommunity search as `GET /{language}/search?q={query}&page={page}&lang={language}` and archive pagination as `GET /api/archive?lang={language}&offset={(page-1)*60}&type=movie|tv`. Search responses expose a `data` array; archive responses expose a `titles` array. The native parser maps `id`, `slug`, `name`, `type`, `last_air_date`, `score`, and the `images[]` entry whose type is `poster`.
 
 ## Implemented in Vita C
 
@@ -14,7 +14,7 @@ The Android source defines StreamingCommunity search as `GET /{language}/search?
 ## Not yet implemented
 
 - Home/Inertia slider parsing and genre navigation.
-- Live details, season and episode HTTP requests (the payload parsers are implemented, but the Inertia/version-header handshake is not yet ported).
+- Season and episode HTTP requests and navigation (their payload parsers exist, but the live request flow is not yet wired).
 - Iframe discovery, Vixcloud / Vixsrc resolution and stream headers.
 - Redirect/domain rotation and the Android app's SSL fallback behaviour.
 - Wiring these functions into the interactive provider selector and catalog UI.
@@ -23,7 +23,7 @@ The native implementation intentionally does not disable TLS verification or rep
 
 ## Inertia bootstrap and live details
 
-The Vita adapter now includes a bounded HTML `#app[data-page]` parser that decodes the HTML entities used by the upstream page and extracts the Inertia JSON payload and `version`. The live details path follows the upstream Retrofit contract:
+The Vita adapter includes a bounded HTML `#app[data-page]` parser that decodes the HTML entities used by the upstream page and extracts the Inertia JSON payload and `version`. The details request path implements the upstream Retrofit-style Inertia handshake:
 
 - bootstrap version from `GET /{language}/`
 - request `GET /{language}/titles/{id}?lang={language}`
@@ -32,4 +32,4 @@ The Vita adapter now includes a bounded HTML `#app[data-page]` parser that decod
 
 Public API: `sf_sc_get_details(domain, language, media_id, item)`.
 
-The request continues to use the Vita HTTP layer with TLS verification enabled. This does not use the Android source's unsafe SSL fallback. The implementation is committed but still requires a successful host-test run and on-device verification against the live provider before the provider registry should advertise full detail support.
+The request continues to use the Vita HTTP layer with TLS verification enabled. This does not use the Android source's unsafe SSL fallback. The implementation is committed; host tests and Vita compilation must pass, and the live endpoint still requires on-device verification before the provider registry should advertise full detail support.
