@@ -1645,8 +1645,8 @@ static void sf_draw_search(void)
 
     sf_text(34, 155, SF_COLOR_TEXT, 1.02f, sf_i18n_translate("TMDb SEARCH"));
     sf_text(34, 181, SF_COLOR_MUTED, 0.62f,
-        g_search_tv ? sf_i18n_translate("TV SERIES  /  L2 CHANGE MODE") :
-                      sf_i18n_translate("MOVIES  /  L2 CHANGE MODE"));
+        g_search_tv ? sf_i18n_translate("TV SERIES  /  R CHANGE MODE") :
+                      sf_i18n_translate("MOVIES  /  R CHANGE MODE"));
 
     vita2d_draw_rectangle(34, 195, 892, 38, SF_COLOR_PANEL);
     sf_text(48, 221, SF_COLOR_TEXT, 0.78f,
@@ -1870,10 +1870,10 @@ void sf_home_draw(void)
 
     if (g_search_active) {
         sf_text(34, 524, SF_COLOR_TEXT, 0.62f,
-            sf_i18n_translate("START CLOSE  TRIANGLE SEARCH  L2 MOVIES/TV  O DELETE LAST  SQUARE CLEAR"));
+            sf_i18n_translate("START CLOSE  TRIANGLE SEARCH  R MOVIES/TV  O DELETE LAST  SQUARE CLEAR"));
     } else {
         sf_text(34, 500, SF_COLOR_MUTED, 0.60f,
-            sf_i18n_translate("L1/R1 SWITCH SECTIONS  START SEARCH  SELECT LANGUAGE"));
+            sf_i18n_translate("L/R SWITCH SECTIONS  START SEARCH  SELECT LANGUAGE"));
         if ((g_selected_tab == 1 || g_selected_tab == 2 ||
              g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode && g_tv_nav_mode == 1) {
             sf_text(34, 524, SF_COLOR_MUTED, 0.55f, sf_i18n_get(SF_TXT_SEASON_HINT));
