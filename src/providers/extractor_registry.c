@@ -62,6 +62,7 @@ static const SfExtractorDescriptor g_extractors[] = {
     { "ninja-stream", "Ninja Stream", "NinjaStreamExtractor()", SF_EXTRACTOR_RESEARCH },
     { "uch", "Uch", "UchExtractor()", SF_EXTRACTOR_RESEARCH },
     { "vix-src", "Vix Src", "VixSrcExtractor()", SF_EXTRACTOR_RESEARCH },
+    { "vixcloud", "Vixcloud", "VixcloudExtractor()", SF_EXTRACTOR_PORTABLE },
     { "goodstream", "Goodstream", "GoodstreamExtractor()", SF_EXTRACTOR_RESEARCH },
     { "lamovie", "Lamovie", "LamovieExtractor()", SF_EXTRACTOR_RESEARCH },
     { "uqload", "Uqload", "UqloadExtractor()", SF_EXTRACTOR_RESEARCH },
