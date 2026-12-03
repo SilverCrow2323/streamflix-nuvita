@@ -224,6 +224,7 @@ static int test_extractor_registry(void)
     const SfExtractorDescriptor *filemoon;
     const SfExtractorDescriptor *nested;
     const SfExtractorDescriptor *direct;
+    const SfExtractorDescriptor *dailymotion;
 
     CHECK(sf_extractor_registry_count() == 112);
     first = sf_extractor_registry_get(0);
@@ -232,6 +233,8 @@ static int test_extractor_registry(void)
     filemoon = sf_extractor_registry_find("filemoon");
     CHECK(filemoon != NULL);
     CHECK(strcmp(filemoon->upstream_class, "FilemoonExtractor()") == 0);
+    dailymotion = sf_extractor_registry_find("dailymotion");
+    CHECK(dailymotion != NULL && dailymotion->status == SF_EXTRACTOR_PORTABLE);
     direct = sf_extractor_registry_find("direct-hls");
     CHECK(direct != NULL && direct->status == SF_EXTRACTOR_AVAILABLE);
     nested = sf_extractor_registry_find("rabbitstream-extractor-megacloud");
@@ -599,6 +602,55 @@ static int test_https_url_policy(void)
 }
 
 
+static int test_dailymotion_video_id(void)
+{
+    char id[SF_MEDIA_ID_MAX];
+    CHECK(sf_dailymotion_parse_video_id(
+        "https://www.dailymotion.com/video/x8abc12_sample-title", id, sizeof(id)
+    ) == SF_PROVIDER_OK);
+    CHECK(strcmp(id, "x8abc12") == 0);
+    CHECK(sf_dailymotion_parse_video_id(
+        "https://geo.dailymotion.com/player/xtv3w.html?video=x7def34",
+        id, sizeof(id)
+    ) == SF_PROVIDER_OK);
+    CHECK(strcmp(id, "x7def34") == 0);
+    CHECK(sf_dailymotion_parse_video_id("x9ghi56", id, sizeof(id)) == SF_PROVIDER_OK);
+    CHECK(strcmp(id, "x9ghi56") == 0);
+    CHECK(sf_dailymotion_parse_video_id(
+        "http://www.dailymotion.com/video/x8abc12", id, sizeof(id)
+    ) == SF_PROVIDER_ERR_PARSE);
+    CHECK(sf_dailymotion_parse_video_id(
+        "https://evil.example/video/x8abc12", id, sizeof(id)
+    ) == SF_PROVIDER_ERR_PARSE);
+    CHECK(sf_dailymotion_parse_video_id("bad id", id, sizeof(id)) == SF_PROVIDER_ERR_PARSE);
+    return 0;
+}
+
+static int test_dailymotion_parser(void)
+{
+    static const char response[] =
+        "{\"qualities\":{\"auto\":["
+        "{\"type\":\"application/dash+xml\",\"url\":\"https://cdn.example.test/video/manifest.mpd\"},"
+        "{\"type\":\"application/vnd.apple.mpegurl\",\"url\":\"https://cdn.example.test/video/master.m3u8?token=abc\"}]}}";
+    static const char dash_only[] =
+        "{\"qualities\":{\"auto\":[{\"url\":\"https://cdn.example.test/video/manifest.mpd\"}]}}";
+    static const char unsafe[] =
+        "{\"qualities\":{\"auto\":[{\"url\":\"http://cdn.example.test/video/master.m3u8\"}]}}";
+    SfStream stream;
+    memset(&stream, 0, sizeof(stream));
+    CHECK(sf_dailymotion_parse_response(response, sizeof(response) - 1, &stream) == SF_PROVIDER_OK);
+    CHECK(stream.protocol == SF_STREAM_HLS);
+    CHECK(strcmp(stream.url, "https://cdn.example.test/video/master.m3u8?token=abc") == 0);
+    CHECK(stream.header_count == 1);
+    CHECK(strcmp(stream.headers[0].name, "Referer") == 0);
+    CHECK(strcmp(stream.headers[0].value, "https://geo.dailymotion.com") == 0);
+    CHECK(sf_dailymotion_parse_response(dash_only, sizeof(dash_only) - 1, &stream) == SF_PROVIDER_ERR_UNSUPPORTED);
+    CHECK(sf_dailymotion_parse_response(unsafe, sizeof(unsafe) - 1, &stream) == SF_PROVIDER_ERR_UNSUPPORTED);
+    CHECK(sf_dailymotion_parse_response("{bad", 4, &stream) == SF_PROVIDER_ERR_PARSE);
+    CHECK(sf_dailymotion_parse_response(response, sizeof(response) - 1, NULL) == SF_PROVIDER_ERR_PARSE);
+    return 0;
+}
+
 static int test_direct_hls_extractor(void)
 {
     SfStream stream;
@@ -634,6 +686,8 @@ int main(void)
         test_iptv_m3u_parser() != 0 ||
         test_extractor_registry() != 0 ||
         test_direct_hls_extractor() != 0 ||
+        test_dailymotion_video_id() != 0 ||
+        test_dailymotion_parser() != 0 ||
         test_tmdb_movie_parser() != 0 ||
         test_tmdb_search_capacity_ignores_invalid_rows() != 0 ||
         test_tmdb_genre_parser() != 0 ||

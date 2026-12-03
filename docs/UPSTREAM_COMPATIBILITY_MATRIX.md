@@ -255,6 +255,10 @@ controller-driven channel catalogue (first 256 entries shown). Search/favorites,
 EPG and network playback remain open. The regional Pluto TV providers reuse their
 audited Reborn playlist mappings and are marked EXPERIMENTAL, not AVAILABLE.
 
+## Extractor port progress
+
+- Dailymotion has a native Vita request path and a bounded response parser. The adapter sends explicit User-Agent, Referer and language headers and selects only a verified-HTTPS HLS manifest from `qualities.auto`. DASH-only responses remain unsupported. The extractor remains PORTABLE rather than AVAILABLE until live-service and physical-Vita playback verification.
+
 ## Current implementation boundary
 
 - Native TMDb metadata integration is implemented.

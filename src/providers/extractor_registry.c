@@ -92,7 +92,7 @@ static const SfExtractorDescriptor g_extractors[] = {
     { "vidora", "Vidora", "VidoraExtractor()", SF_EXTRACTOR_RESEARCH },
     { "gx-player", "Gx Player", "GxPlayerExtractor()", SF_EXTRACTOR_RESEARCH },
     { "up-zur", "Up Zur", "UpZurExtractor()", SF_EXTRACTOR_RESEARCH },
-    { "dailymotion", "Dailymotion", "DailymotionExtractor()", SF_EXTRACTOR_RESEARCH },
+    { "dailymotion", "Dailymotion", "DailymotionExtractor()", SF_EXTRACTOR_PORTABLE },
     { "api-voir-film", "Api Voir Film", "ApiVoirFilmExtractor()", SF_EXTRACTOR_RESEARCH },
     { "streamix", "Streamix", "StreamixExtractor()", SF_EXTRACTOR_RESEARCH },
     { "share-cloudy", "Share Cloudy", "ShareCloudyExtractor()", SF_EXTRACTOR_RESEARCH },

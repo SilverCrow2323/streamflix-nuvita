@@ -32,4 +32,12 @@ const SfExtractorDescriptor *sf_extractor_registry_find(const char *id);
 /* Resolve an already-direct HTTPS HLS media URL; no page scraping or JS execution. */
 SfProviderResult sf_extractor_resolve_direct_hls(const char *url, SfStream *stream);
 
+/* Dailymotion response and video-id parsing; only verified HTTPS HLS is accepted. */
+SfProviderResult sf_dailymotion_parse_video_id(
+    const char *link, char *video_id, size_t video_id_capacity
+);
+SfProviderResult sf_dailymotion_parse_response(
+    const char *json_data, size_t json_size, SfStream *stream
+);
+
 #endif
