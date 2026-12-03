@@ -2,6 +2,7 @@
 #define STREAMFLIX_IPTV_H
 
 #include <stddef.h>
+#include "streamflix/xmltv.h"
 #include "streamflix/provider.h"
 
 #define SF_IPTV_CHANNEL_NAME_MAX 128
@@ -30,6 +31,10 @@ typedef struct {
     char user_agent[128];
     char referrer[SF_IPTV_CHANNEL_URL_MAX];
 } SfIptvChannel;
+
+/* Downloads and parses an XMLTV document from a playlist/provider EPG URL. */
+SfProviderResult sf_iptv_load_epg(const char *url,
+    SfXmltvProgramme *programmes, size_t capacity, size_t *written);
 
 int sf_iptv_parse_m3u(
     const char *data, size_t size,
