@@ -122,7 +122,7 @@ local function capability_labels(mask)
     local labels = {
         { 1, "HOME" }, { 2, "SEARCH" }, { 4, "DETAILS" },
         { 8, "MOVIES" }, { 16, "SERIES" }, { 32, "EPISODES" },
-        { 64, "LIVE TV" }, { 128, "STREAM RESOLUTION" }, { 256, "SUBTITLES" }
+        { 64, "LIVE TV" }, { 128, "STREAMS" }, { 256, "SUBTITLES" }
     }
     local out = {}
     mask = tonumber(mask) or 0
@@ -246,7 +246,7 @@ function draw(state)
         text(230, 364, 14, C.white, caps:sub(77, 152))
         line(230, 392, 650)
         if status == "AVAILABLE" then
-            text(230, 422, 14, C.accent, "Native implementation present; verify endpoint health at runtime.")
+            text(230, 422, 14, C.accent, "Enabled in the native registry; endpoint and playback still require runtime verification.")
         elseif status == "EXPERIMENTAL" then
             text(230, 422, 14, C.warning, "Experimental adapter: behaviour may be incomplete.")
         else
