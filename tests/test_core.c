@@ -212,10 +212,18 @@ static int test_iptv_m3u_parser(void)
         channels, 2, &written) == 0);
     CHECK(written == 2);
     CHECK(strcmp(channels[0].name, "Rai 1") == 0);
+    CHECK(strcmp(channels[0].tvg_id, "rai-1") == 0);
+    CHECK(strcmp(channels[0].tvg_name, "Rai Uno") == 0);
+    CHECK(strcmp(channels[0].tvg_language, "ita") == 0);
+    CHECK(strcmp(channels[0].tvg_country, "IT") == 0);
+    CHECK(strcmp(channels[0].epg_url, "https://epg.example/guide.xml") == 0);
+    CHECK(channels[0].source_index == 0);
     CHECK(strcmp(channels[0].group, "General") == 0);
     CHECK(strcmp(channels[0].logo, "https://img.example/rai.png") == 0);
     CHECK(strcmp(channels[0].url, "https://stream.example/rai1.m3u8") == 0);
     CHECK(strcmp(channels[1].name, "News Channel") == 0);
+    CHECK(strcmp(channels[1].epg_url, "https://epg.example/guide.xml") == 0);
+    CHECK(channels[1].source_index == 1);
     CHECK(strcmp(channels[1].user_agent, "NuVita-Test-Agent") == 0);
     CHECK(strcmp(channels[1].referrer,
         "https://guide.example.test/channel") == 0);
