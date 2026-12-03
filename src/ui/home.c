@@ -105,6 +105,7 @@ static size_t g_local_selected;
 static int g_player_active;
 static int g_player_volume = 8;
 static char g_player_title[SF_LOCAL_TITLE_MAX];
+static char g_network_player_title[SF_MEDIA_TITLE_MAX];
 static char g_local_message[112];
 #ifdef SF_ENABLE_FFMPEG_HLS
 static void sf_start_ffmpeg_channel(const SfIptvChannel *channel);
@@ -1180,23 +1181,40 @@ static const char *sf_provider_kind_name(SfProviderKind kind)
 #ifdef SF_ENABLE_FFMPEG_HLS
 static void sf_start_ffmpeg_channel(const SfIptvChannel *channel)
 {
-    SfHttpStreamHeader headers[2];
-    size_t count = 0;
+    SfStream stream;
     int result;
-    memset(headers, 0, sizeof(headers));
+
     if (channel == NULL || channel->url[0] == '\0') return;
+    memset(&stream, 0, sizeof(stream));
+    if (snprintf(stream.url, sizeof(stream.url), "%s", channel->url) >=
+        (int)sizeof(stream.url)) {
+        snprintf(g_search_message, sizeof(g_search_message), "%s",
+            sf_i18n_translate("Stream URL is too long."));
+        return;
+    }
+    stream.protocol = SF_STREAM_HLS;
     if (channel->user_agent[0] != '\0') {
-        snprintf(headers[count].name, sizeof(headers[count].name), "User-Agent");
-        snprintf(headers[count].value, sizeof(headers[count].value), "%s", channel->user_agent);
-        ++count;
+        snprintf(stream.headers[stream.header_count].name,
+            sizeof(stream.headers[stream.header_count].name), "User-Agent");
+        snprintf(stream.headers[stream.header_count].value,
+            sizeof(stream.headers[stream.header_count].value), "%s",
+            channel->user_agent);
+        ++stream.header_count;
     }
-    if (channel->referrer[0] != '\0' && count < 2) {
-        snprintf(headers[count].name, sizeof(headers[count].name), "Referer");
-        snprintf(headers[count].value, sizeof(headers[count].value), "%s", channel->referrer);
-        ++count;
+    if (channel->referrer[0] != '\0' &&
+        stream.header_count < SF_STREAM_HEADER_MAX) {
+        snprintf(stream.headers[stream.header_count].name,
+            sizeof(stream.headers[stream.header_count].name), "Referer");
+        snprintf(stream.headers[stream.header_count].value,
+            sizeof(stream.headers[stream.header_count].value), "%s",
+            channel->referrer);
+        ++stream.header_count;
     }
+
+    snprintf(g_network_player_title, sizeof(g_network_player_title), "%s",
+        channel->name);
     g_search_message[0] = '\0';
-    result = sf_ffmpeg_player_open(channel->url, headers, count);
+    result = sf_ffmpeg_player_open_stream(&stream);
     if (result < 0) {
         snprintf(g_search_message, sizeof(g_search_message),
             sf_i18n_translate("Unable to start network player (%d)"), result);
