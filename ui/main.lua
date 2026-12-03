@@ -121,7 +121,7 @@ local function draw_player(state)
     rect(0, 472, 960, 72, C.surface)
     line(0, 472, 960)
     text(28, 505, 19, C.white, state.player_title or "NOW PLAYING")
-    text(28, 530, 15, C.muted, "CROSS  PAUSE / RESUME     CIRCLE  STOP")
+    text(28, 530, 15, C.muted, "CROSS PAUSE  LEFT/RIGHT SEEK  UP/DOWN VOLUME  CIRCLE STOP")
 end
 
 local function capability_labels(mask)
