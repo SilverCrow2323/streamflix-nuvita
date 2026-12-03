@@ -98,12 +98,18 @@ local function draw_header(title, status)
     line(204, 78, 724)
 end
 
-local function draw_footer(searching)
+local function draw_footer(searching, active, channel_mode)
     line(204, 500, 724)
     text(214, 527, 14, C.white, "L / R  SECTIONS")
-    text(390, 527, 14, C.muted, "CROSS  OPEN")
-    text(530, 527, 14, C.muted, "CIRCLE  BACK")
-    text(690, 527, 14, C.muted, searching and "START  CLOSE" or "START  SEARCH")
+    if active == 6 and channel_mode then
+        text(390, 527, 14, C.muted, "SQUARE  SORT")
+        text(530, 527, 14, C.muted, "TRIANGLE  GROUP")
+        text(690, 527, 14, C.muted, "CIRCLE  BACK")
+    else
+        text(390, 527, 14, C.muted, "CROSS  OPEN")
+        text(530, 527, 14, C.muted, "CIRCLE  BACK")
+        text(690, 527, 14, C.muted, searching and "START  CLOSE" or "START  SEARCH")
+    end
 end
 
 local function draw_player(state)
@@ -267,5 +273,5 @@ function draw(state)
         rect(204, 476, 724, 18, C.raised)
         text(214, 490, 14, C.muted, state.status)
     end
-    draw_footer(state.searching)
+    draw_footer(state.searching, active, state.channel ~= nil)
 end
