@@ -33,6 +33,8 @@ See:
 - Upstream source audit: docs/UPSTREAM_AUDIT.md
 - Streamflix Reborn runtime behavior and Vita port specification: docs/REBORN_RUNTIME_SPEC.md
 - Catalogue API and paging: docs/CATALOGUE_API.md
+- Lua UI rebuild plan and acceptance gates: docs/LUA_UI_REBUILD.md
+- Presentation architecture and C/Lua boundary: docs/PRESENTATION_ARCHITECTURE.md
 - UI runtime decision: docs/UI_RUNTIME_DECISION.md
 - Aniwatch Vita source audit: docs/ANIWATCH_AUDIT.md
 - Typography and bundled font: docs/TYPOGRAPHY.md
