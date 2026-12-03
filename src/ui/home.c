@@ -2081,7 +2081,24 @@ void sf_home_draw(void)
     size_t count, i;
 
     if (g_player_active) {
-        sf_draw_player();
+        SfVitaPlayerStatus status;
+        char status_line[96];
+        sf_draw_player_video_only();
+        sf_vita_player_get_status(&status);
+        if (status.state == SF_VITA_PLAYER_OPENING)
+            snprintf(status_line, sizeof(status_line), "OPENING VIDEO...");
+        else if (status.state == SF_VITA_PLAYER_PLAYING)
+            snprintf(status_line, sizeof(status_line), "PLAYING  %llu / %llu SEC",
+                (unsigned long long)(status.position_ms / 1000U),
+                (unsigned long long)(status.duration_ms / 1000U));
+        else if (status.state == SF_VITA_PLAYER_PAUSED)
+            snprintf(status_line, sizeof(status_line), "PAUSED");
+        else if (status.state == SF_VITA_PLAYER_ERROR)
+            snprintf(status_line, sizeof(status_line), "PLAYBACK ERROR");
+        else
+            snprintf(status_line, sizeof(status_line), "PLAYBACK FINISHED");
+        sf_lua_ui_draw(g_selected_tab, g_selected_card, status_line, 0,
+            "", NULL, 0, g_player_title, 1, NULL, 0, NULL, NULL);
         return;
     }
 
