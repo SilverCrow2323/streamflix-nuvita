@@ -16,6 +16,15 @@ static int64_t xml_days_from_civil(int y, unsigned m, unsigned d)
     return (int64_t)era * 146097 + (int64_t)doe - 719468;
 }
 
+int64_t sf_xmltv_datetime_to_epoch(int year, unsigned month, unsigned day,
+    unsigned hour, unsigned minute, unsigned second)
+{
+    if (month < 1 || month > 12 || day < 1 || day > 31 ||
+        hour > 23 || minute > 59 || second > 60) return -1;
+    return xml_days_from_civil(year, month, day) * 86400 +
+        (int64_t)hour * 3600 + (int64_t)minute * 60 + second;
+}
+
 static int xml_parse_time(const char *s, int64_t *epoch)
 {
     int y, mo, d, h, mi, se, offset_h = 0, offset_m = 0;
