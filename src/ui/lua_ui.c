@@ -207,6 +207,7 @@ void sf_lua_ui_invalidate_posters(void)
 void sf_lua_ui_draw(
     unsigned int tab,
     unsigned int selected,
+    unsigned int keyboard_index,
     const char *status,
     int searching,
     const char *query,
@@ -230,6 +231,7 @@ void sf_lua_ui_draw(
     lua_newtable(L);
     lua_pushinteger(L, tab); lua_setfield(L, -2, "tab");
     lua_pushinteger(L, selected); lua_setfield(L, -2, "selected");
+    lua_pushinteger(L, keyboard_index); lua_setfield(L, -2, "keyboard_index");
     lua_pushboolean(L, searching); lua_setfield(L, -2, "searching");
     lua_pushboolean(L, player_active); lua_setfield(L, -2, "player_active");
     lua_pushstring(L, status != NULL ? status : "");
