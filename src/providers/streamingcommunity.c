@@ -48,6 +48,7 @@ SfProviderResult sf_sc_get_movies(const char*d,const char*l,unsigned int p,SfMed
 SfProviderResult sf_sc_get_tv_shows(const char*d,const char*l,unsigned int p,SfMediaItem*i,size_t c,size_t*w){return sc_archive(d,l,p,"tv",i,c,w);}
 
 static char sc_cached_version[SF_SC_INERTIA_VERSION_MAX];
+static char sc_inertia_json[SC_RESPONSE_CAPACITY];
 static char sc_cached_domain[128];
 static char sc_cached_language[8];
 
@@ -61,7 +62,7 @@ static int sc_valid_media_id(const char *id)
 
 static SfProviderResult sc_get_page_version(const char *domain, const char *language)
 {
-    char url[SC_URL_CAPACITY], json[SC_RESPONSE_CAPACITY], version[SF_SC_INERTIA_VERSION_MAX];
+    char url[SC_URL_CAPACITY], version[SF_SC_INERTIA_VERSION_MAX];
     size_t bytes = 0, json_size = 0;
     int status = 0, n;
     SfHttpStreamHeader headers[4];
@@ -81,7 +82,7 @@ static SfProviderResult sc_get_page_version(const char *domain, const char *lang
             sizeof(sc_response), &bytes, &status);
         if (r != SF_PROVIDER_OK) return r;
     }
-    if (sf_sc_parse_inertia_page(sc_response, bytes, json, sizeof(json),
+    if (sf_sc_parse_inertia_page(sc_response, bytes, sc_inertia_json, sizeof(sc_inertia_json),
         &json_size, version, sizeof(version)) != SF_PROVIDER_OK || version[0] == 0)
         return SF_PROVIDER_ERR_PARSE;
     snprintf(sc_cached_version, sizeof(sc_cached_version), "%s", version);
