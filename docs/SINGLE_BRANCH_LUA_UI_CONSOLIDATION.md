@@ -1,7 +1,7 @@
 # Single-branch consolidation — Lua UI
 
 ## Canonical branch
-`lua-ui-rebuild` is the canonical development line. All future feature work and release candidates must land here.
+`main` is the canonical development line. It has been fast-forwarded to the fully Lua-rendered implementation from `lua-ui-rebuild`. All future feature work and release candidates must land on `main`.
 
 ## Architecture rule
 - Lua (`ui/main.lua`) is the only application UI.
@@ -27,4 +27,4 @@
 5. Keep source branches untouched until the canonical branch passes tests and a release VPK is verified. Branch deletion is a separate cleanup action.
 
 ## Current status
-This is an audit and integration policy, not a claim that the feature branches have already been merged. The canonical branch remains `lua-ui-rebuild`.
+This is an audit and integration policy, not a claim that the feature branches have already been merged. The canonical branch is now `main`. `lua-ui-rebuild` is retained as a safety snapshot until the other feature branches have been selectively reconciled.
