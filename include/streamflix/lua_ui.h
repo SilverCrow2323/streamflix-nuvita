@@ -5,6 +5,7 @@
 
 int sf_lua_ui_init(void);
 int sf_lua_ui_ready(void);
+void sf_lua_ui_invalidate_posters(void);
 void sf_lua_ui_draw(
     unsigned int tab,
     unsigned int selected,
