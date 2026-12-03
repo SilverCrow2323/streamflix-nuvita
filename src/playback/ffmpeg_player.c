@@ -62,7 +62,7 @@ typedef struct {
     size_t header_count;
 } SfFfmpegPlayer;
 
-static char g_resume_media_key[SF_MEDIA_ID_MAX];
+static char g_resume_media_key[SF_PROVIDER_ID_MAX + SF_MEDIA_ID_MAX + 2];
 static uint64_t g_resume_last_saved_ms;
 static int g_resume_key_pending;
 
