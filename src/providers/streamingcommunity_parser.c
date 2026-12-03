@@ -48,7 +48,7 @@ static json_t *sc_title_root(const char*d,size_t n,json_error_t*err){json_t*r=js
 SfProviderResult sf_sc_parse_details(const char*d,size_t n,const char*l,const char*domain,SfMediaItem*out){
  json_error_t err;json_t*r=sc_title_root(d,n,&err),*props,*title,*v;const char*id,*slug,*name,*type,*date,*score;char full[SF_MEDIA_ID_MAX];if(!r||!out||!sc_domain_ok(domain)){if(r)json_decref(r);return SF_PROVIDER_ERR_PARSE;}
  props=json_object_get(r,"props");title=json_object_get(props,"title");if(!json_is_object(title)){json_decref(r);return SF_PROVIDER_ERR_PARSE;}
- id=sc_string(title,"id");slug=sc_string(title,"slug");name=sc_string(title,"name");type=sc_string(title,"type");date=sc_string(title,"last_air_date");score=sc_string(title,"score");
+ id=sc_string(title,"id");if(!id){v=json_object_get(title,"id");if(json_is_integer(v)){static char numeric_id[24];snprintf(numeric_id,sizeof(numeric_id),"%lld",(long long)json_integer_value(v));id=numeric_id;}}slug=sc_string(title,"slug");name=sc_string(title,"name");type=sc_string(title,"type");date=sc_string(title,"last_air_date");score=sc_string(title,"score");
  if(!id||!slug||!name||snprintf(full,sizeof(full),"%s-%s",id,slug)<0){json_decref(r);return SF_PROVIDER_ERR_PARSE;}
  memset(out,0,sizeof(*out));sc_copy(out->id,sizeof(out->id),full);sc_copy(out->provider_id,sizeof(out->provider_id),l&&!strcmp(l,"en")?"streaming-community-en":"streaming-community-it");sc_copy(out->title,sizeof(out->title),name);sc_copy(out->overview,sizeof(out->overview),sc_string(title,"plot"));
  out->type=type&&!strcmp(type,"movie")?SF_MEDIA_MOVIE:SF_MEDIA_TV_SHOW;out->year=sc_year(date);
