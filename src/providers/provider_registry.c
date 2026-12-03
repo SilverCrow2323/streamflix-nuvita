@@ -222,6 +222,34 @@ static const SfProviderDescriptor g_providers[] = {
         SF_PROVIDER_CAP_LIVE
     },
     {
+        "iptv-org-news", "IPTV-Org News", "en", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
+    },
+    {
+        "iptv-org-sports", "IPTV-Org Sports", "en", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
+    },
+    {
+        "iptv-org-documentary", "IPTV-Org Documentary", "en", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
+    },
+    {
+        "iptv-org-movies", "IPTV-Org Movies", "en", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
+    },
+    {
+        "iptv-org-kids", "IPTV-Org Kids", "en", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
+    },
+    {
+        "iptv-org-music", "IPTV-Org Music", "en", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
+    },
+    {
+        "iptv-org-english", "IPTV-Org English", "en", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
+    },
+    {
         "iptv-spain", "IPTV Spain", "und", SF_PROVIDER_LIVE_TV, SF_PROVIDER_PLANNED,
         SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES | SF_PROVIDER_CAP_LIVE
     },
