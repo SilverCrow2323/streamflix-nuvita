@@ -18,6 +18,8 @@
 #include "streamflix/tmdb.h"
 #include "streamflix/i18n.h"
 #include "streamflix/local_library.h"
+#include "streamflix/player_resume.h"
+#include "streamflix/player_subtitles.h"
 #include "streamflix/vita_player.h"
 
 #define SF_SCREEN_W 960
@@ -105,6 +107,9 @@ static size_t g_local_selected;
 static int g_player_active;
 static int g_player_volume = 8;
 static char g_player_title[SF_LOCAL_TITLE_MAX];
+static char g_player_path[512];
+static int g_player_subtitles_enabled = 1;
+static uint64_t g_player_last_resume_save_us;
 static char g_local_message[112];
 #ifdef SF_ENABLE_FFMPEG_HLS
 static void sf_start_ffmpeg_channel(const SfIptvChannel *channel);
@@ -166,6 +171,9 @@ void sf_home_init(void)
     g_player_active = 0;
     g_player_volume = 8;
     g_player_title[0] = '\0';
+    g_player_path[0] = '\0';
+    g_player_subtitles_enabled = 1;
+    g_player_last_resume_save_us = 0;
     g_local_message[0] = '\0';
     g_font = vita2d_load_font_file("app0:/assets/fonts/Outfit-Variable.ttf");
     g_fallback_font = g_font == NULL ? vita2d_load_default_pgf() : NULL;
@@ -759,12 +767,29 @@ void sf_home_update(const SceCtrlData *pad)
 
     if (g_player_active) {
         SfVitaPlayerStatus player_status;
+        uint64_t now_us;
         sf_vita_player_update();
         sf_vita_player_get_status(&player_status);
+        now_us = sceKernelGetSystemTimeWide();
+        if (player_status.state == SF_VITA_PLAYER_ENDED) {
+            sf_player_resume_clear(g_player_path);
+            sf_vita_player_stop();
+            sf_player_subtitles_unload();
+            g_player_active = 0;
+            return;
+        }
+        if (now_us - g_player_last_resume_save_us >= 5000000U) {
+            sf_player_resume_save(g_player_path, player_status.position_ms,
+                                  player_status.duration_ms);
+            g_player_last_resume_save_us = now_us;
+        }
         if (pressed & SCE_CTRL_SELECT) {
             sf_change_language();
         } else if (pressed & SCE_CTRL_CIRCLE) {
+            sf_player_resume_save(g_player_path, player_status.position_ms,
+                                  player_status.duration_ms);
             sf_vita_player_stop();
+            sf_player_subtitles_unload();
             g_player_active = 0;
         } else if (pressed & SCE_CTRL_CROSS) {
             sf_vita_player_set_paused(
@@ -782,6 +807,8 @@ void sf_home_update(const SceCtrlData *pad)
         } else if (pressed & SCE_CTRL_DOWN) {
             if (g_player_volume > 0) --g_player_volume;
             sf_vita_player_set_volume(g_player_volume);
+        } else if (pressed & SCE_CTRL_TRIANGLE) {
+            g_player_subtitles_enabled = !g_player_subtitles_enabled;
         }
         return;
     }
@@ -973,9 +1000,26 @@ void sf_home_update(const SceCtrlData *pad)
             g_local_selected < sf_local_library_count()) {
             const SfLocalVideo *video = sf_local_library_get(g_local_selected);
             if (video != NULL) {
+                uint64_t resume_ms = 0;
                 int result = sf_vita_player_open(video->path);
                 if (result == 0) {
+                    SfVitaPlayerStatus initial_status;
                     snprintf(g_player_title, sizeof(g_player_title), "%s", video->title);
+                    snprintf(g_player_path, sizeof(g_player_path), "%s", video->path);
+                    sf_vita_player_get_status(&initial_status);
+                    if (sf_player_resume_load(video->path, &resume_ms) > 0 &&
+                        resume_ms > 5000U) {
+                        sf_vita_player_seek(resume_ms);
+                        snprintf(g_local_message, sizeof(g_local_message),
+                            "Resuming from %02llu:%02llu",
+                            (unsigned long long)(resume_ms / 60000U),
+                            (unsigned long long)((resume_ms / 1000U) % 60U));
+                    } else {
+                        g_local_message[0] = '\0';
+                    }
+                    sf_player_subtitles_load(video->path);
+                    g_player_subtitles_enabled = 1;
+                    g_player_last_resume_save_us = sceKernelGetSystemTimeWide();
                     g_player_active = 1;
                 } else {
                     snprintf(g_local_message, sizeof(g_local_message),
@@ -1748,6 +1792,8 @@ static void sf_draw_player(void)
     vita2d_texture *texture;
     char current[24];
     char duration[24];
+    char subtitle[SF_SUBTITLE_TEXT_MAX];
+    char *subtitle_line;
 
     sf_vita_player_get_status(&status);
     texture = sf_vita_player_get_texture();
@@ -1766,6 +1812,19 @@ static void sf_draw_player(void)
     } else {
         sf_text(34, 250, SF_COLOR_TEXT, 0.90f,
             sf_i18n_translate("OPENING VIDEO..."));
+    }
+
+    if (g_player_subtitles_enabled &&
+        sf_player_subtitles_current(status.position_ms, subtitle, sizeof(subtitle))) {
+        float panel_y = 394.0f;
+        vita2d_draw_rectangle(80, panel_y - 28, 800, 64, RGBA8(0, 0, 0, 210));
+        subtitle_line = strtok(subtitle, "\n");
+        while (subtitle_line != NULL) {
+            sf_text(480 - (float)strlen(subtitle_line) * 4.0f,
+                    panel_y, SF_COLOR_TEXT, 0.82f, subtitle_line);
+            panel_y += 27.0f;
+            subtitle_line = strtok(NULL, "\n");
+        }
     }
 
     vita2d_draw_rectangle(0, 478, 960, 66, RGBA8(8, 10, 15, 235));
@@ -1791,7 +1850,13 @@ static void sf_draw_player(void)
     }
 
     sf_text(30, 458, SF_COLOR_MUTED, 0.54f,
-        sf_i18n_translate("X PAUSE/RESUME  LEFT/RIGHT SEEK  UP/DOWN VOLUME  O STOP"));
+        sf_i18n_translate("X PLAY/PAUSE  LEFT/RIGHT +/-10S  UP/DOWN VOLUME  TRIANGLE SUBTITLES  O STOP"));
+    if (status.state == SF_VITA_PLAYER_PAUSED) {
+        sf_text(820, 504, SF_COLOR_WARNING, 0.58f, "PAUSED");
+    }
+    sf_text(30, 540, SF_COLOR_MUTED, 0.48f,
+        g_player_subtitles_enabled && sf_player_subtitles_available()
+            ? "SUBTITLES: ON" : "SUBTITLES: OFF / NOT FOUND");
 }
 
 void sf_home_draw(void)
