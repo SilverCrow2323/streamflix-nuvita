@@ -210,3 +210,242 @@ SfProviderResult sf_sc_get_episodes(const char *domain, const char *language,
     return sf_sc_parse_episodes(sc_response, bytes, language, domain,
         season_number, episodes, capacity, written);
 }
+
+
+static int sc_copy_js_value(const char *begin, const char *end,
+    const char *key, char *out, size_t capacity)
+{
+    const char *p = begin;
+    size_t key_len = strlen(key);
+    if (!begin || !end || !key || !out || capacity < 2) return 0;
+    out[0] = 0;
+    while (p < end) {
+        const char *found = NULL;
+        const char *q = p;
+        while (q + key_len <= end) {
+            if (memcmp(q, key, key_len) == 0 &&
+                (q == begin || !(isalnum((unsigned char)q[-1]) || q[-1] == '_')) &&
+                (q + key_len == end || !(isalnum((unsigned char)q[key_len]) || q[key_len] == '_'))) {
+                found = q;
+                break;
+            }
+            ++q;
+        }
+        if (!found) return 0;
+        q = found + key_len;
+        while (q < end && (*q == ' ' || *q == '\t' || *q == '\r' || *q == '\n')) ++q;
+        if (q < end && *q == ':') {
+            ++q;
+            while (q < end && (*q == ' ' || *q == '\t' || *q == '\r' || *q == '\n')) ++q;
+            if (q < end && (*q == '\'' || *q == '"')) {
+                char quote = *q++;
+                const char *v = q;
+                while (q < end && *q != quote) {
+                    if (*q == '\\' && q + 1 < end) q += 2;
+                    else ++q;
+                }
+                if (q >= end || (size_t)(q - v) >= capacity) return 0;
+                memcpy(out, v, (size_t)(q - v));
+                out[q - v] = 0;
+                return out[0] != 0;
+            }
+            if (q < end && isdigit((unsigned char)*q)) {
+                const char *v = q;
+                while (q < end && isdigit((unsigned char)*q)) ++q;
+                if ((size_t)(q - v) >= capacity) return 0;
+                memcpy(out, v, (size_t)(q - v));
+                out[q - v] = 0;
+                return 1;
+            }
+        }
+        p = found + key_len;
+    }
+    return 0;
+}
+
+static int sc_html_iframe_src(const char *html, size_t size, char *out, size_t capacity)
+{
+    size_t i;
+    const char *tag = NULL, *end;
+    if (!html || !out || capacity < 8) return 0;
+    out[0] = 0;
+    for (i = 0; i + 7 < size; ++i) {
+        if (strncasecmp(html + i, "<iframe", 7) == 0) { tag = html + i; break; }
+    }
+    if (!tag) return 0;
+    end = memchr(tag, '>', size - (size_t)(tag - html));
+    if (!end) return 0;
+    for (i = 0; tag + i + 3 < end; ++i) {
+        const char *p = tag + i;
+        if (strncasecmp(p, "src", 3) == 0 &&
+            (p == tag || !(isalnum((unsigned char)p[-1]) || p[-1] == '-')) &&
+            (p + 3 == end || isspace((unsigned char)p[3]) || p[3] == '=')) {
+            const char *v = p + 3, *finish;
+            char quote;
+            while (v < end && isspace((unsigned char)*v)) ++v;
+            if (v >= end || *v++ != '=') continue;
+            while (v < end && isspace((unsigned char)*v)) ++v;
+            if (v >= end || (*v != '"' && *v != '\'')) continue;
+            quote = *v++;
+            finish = v;
+            while (finish < end && *finish != quote) ++finish;
+            if (finish >= end || (size_t)(finish - v) >= capacity) return 0;
+            memcpy(out, v, (size_t)(finish - v));
+            out[finish - v] = 0;
+            {
+                char *amp;
+                while ((amp = strstr(out, "&amp;")) != NULL)
+                    memmove(amp + 1, amp + 5, strlen(amp + 5) + 1);
+            }
+            if (strncmp(out, "//", 2) == 0) {
+                memmove(out + 8, out + 2, strlen(out + 2) + 1);
+                memcpy(out, "https:", 6);
+            }
+            return sf_http_url_is_allowed(out);
+        }
+    }
+    return 0;
+}
+
+static int sc_url_encode(const char *src, char *dst, size_t capacity)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    size_t used = 0;
+    if (!src || !dst || capacity < 2) return 0;
+    while (*src) {
+        unsigned char ch = (unsigned char)*src++;
+        if (isalnum(ch) || ch == '-' || ch == '_' || ch == '.' || ch == '~') {
+            if (used + 1 >= capacity) return 0;
+            dst[used++] = (char)ch;
+        } else {
+            if (used + 3 >= capacity) return 0;
+            dst[used++] = '%'; dst[used++] = hex[ch >> 4]; dst[used++] = hex[ch & 15];
+        }
+    }
+    dst[used] = 0;
+    return 1;
+}
+
+static SfProviderResult sc_vixcloud_extract(const char *embed_url,
+    const char *language, SfStream *stream)
+{
+    static const char user_agent[] =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36";
+    char host[128], page_url[SC_URL_CAPACITY], video_id[64], token[128], expires[64];
+    char encoded_token[384], encoded_expires[192], final_url[SF_STREAM_URL_MAX];
+    const char *host_start, *host_end, *video, *video_end, *master, *master_end;
+    SfHttpStreamHeader headers[5];
+    size_t bytes = 0;
+    int status = 0, n;
+    SfProviderResult result;
+    if (!embed_url || !language || !stream || !sf_http_url_is_allowed(embed_url))
+        return SF_PROVIDER_ERR_PARSE;
+    memset(stream, 0, sizeof(*stream));
+    host_start = strstr(embed_url, "://") + 3;
+    host_end = strpbrk(host_start, "/?#");
+    if (!host_end) host_end = embed_url + strlen(embed_url);
+    if (host_end <= host_start || (size_t)(host_end - host_start) >= sizeof(host))
+        return SF_PROVIDER_ERR_PARSE;
+    memcpy(host, host_start, (size_t)(host_end - host_start));
+    host[host_end - host_start] = 0;
+    if (!sc_valid_domain(host)) return SF_PROVIDER_ERR_PARSE;
+    n = snprintf(page_url, sizeof(page_url), "%s", embed_url);
+    if (n < 0 || (size_t)n >= sizeof(page_url)) return SF_PROVIDER_ERR_CAPACITY;
+    memset(headers, 0, sizeof(headers));
+    snprintf(headers[0].name, sizeof(headers[0].name), "User-Agent");
+    snprintf(headers[0].value, sizeof(headers[0].value), "%s", user_agent);
+    snprintf(headers[1].name, sizeof(headers[1].name), "Referer");
+    snprintf(headers[1].value, sizeof(headers[1].value), "https://%s/", host);
+    snprintf(headers[2].name, sizeof(headers[2].name), "Accept");
+    snprintf(headers[2].value, sizeof(headers[2].value), "text/html,application/xhtml+xml");
+    snprintf(headers[3].name, sizeof(headers[3].name), "Accept-Language");
+    snprintf(headers[3].value, sizeof(headers[3].value), "%s",
+        strcmp(language, "en") == 0 ? "en-US,en;q=0.9" : "it-IT,it;q=0.9");
+    snprintf(headers[4].name, sizeof(headers[4].name), "Cookie");
+    snprintf(headers[4].value, sizeof(headers[4].value), "language=%s", language);
+    result = sf_http_get_with_headers(page_url, headers, 5, sc_response,
+        sizeof(sc_response), &bytes, &status);
+    if (result != SF_PROVIDER_OK) return result;
+    video = strstr(sc_response, "window.video");
+    if (!video) return SF_PROVIDER_ERR_PARSE;
+    video = strchr(video, '{');
+    if (!video) return SF_PROVIDER_ERR_PARSE;
+    video_end = strstr(video, "};");
+    if (!video_end) return SF_PROVIDER_ERR_PARSE;
+    if (!sc_copy_js_value(video, video_end, "id", video_id, sizeof(video_id)))
+        return SF_PROVIDER_ERR_PARSE;
+    master = strstr(video_end, "window.masterPlaylist");
+    if (!master) master = video_end;
+    master_end = strstr(master, "};");
+    if (!master_end) master_end = sc_response + bytes;
+    if (!sc_copy_js_value(master, master_end, "token", token, sizeof(token)) ||
+        !sc_copy_js_value(master, master_end, "expires", expires, sizeof(expires)))
+        return SF_PROVIDER_ERR_PARSE;
+    if (!sc_url_encode(token, encoded_token, sizeof(encoded_token)) ||
+        !sc_url_encode(expires, encoded_expires, sizeof(encoded_expires)))
+        return SF_PROVIDER_ERR_CAPACITY;
+    n = snprintf(final_url, sizeof(final_url),
+        "https://%s/playlist/%s?token=%s&expires=%s%s%s&language=%s",
+        host, video_id, encoded_token, encoded_expires,
+        strstr(sc_response, "b=1") ? "&b=1" : "",
+        strstr(sc_response, "window.canPlayFHD = true") ? "&h=1" : "",
+        language);
+    if (n < 0 || (size_t)n >= sizeof(final_url) ||
+        !sf_http_url_is_allowed(final_url)) return SF_PROVIDER_ERR_CAPACITY;
+    snprintf(stream->url, sizeof(stream->url), "%s", final_url);
+    snprintf(stream->mime_type, sizeof(stream->mime_type), "%s",
+        "application/vnd.apple.mpegurl");
+    stream->protocol = SF_STREAM_HLS;
+    snprintf(stream->headers[0].name, sizeof(stream->headers[0].name), "Referer");
+    snprintf(stream->headers[0].value, sizeof(stream->headers[0].value), "https://%s/", host);
+    snprintf(stream->headers[1].name, sizeof(stream->headers[1].name), "User-Agent");
+    snprintf(stream->headers[1].value, sizeof(stream->headers[1].value), "%s", user_agent);
+    snprintf(stream->headers[2].name, sizeof(stream->headers[2].name), "Accept-Language");
+    snprintf(stream->headers[2].value, sizeof(stream->headers[2].value), "%s",
+        strcmp(language, "en") == 0 ? "en-US,en;q=0.9" : "it-IT,it;q=0.9");
+    snprintf(stream->headers[3].name, sizeof(stream->headers[3].name), "Cookie");
+    snprintf(stream->headers[3].value, sizeof(stream->headers[3].value), "language=%s", language);
+    stream->header_count = 4;
+    return SF_PROVIDER_OK;
+}
+
+SfProviderResult sf_sc_get_stream(const char *domain, const char *language,
+    const char *media_id, const char *episode_id, SfStream *stream)
+{
+    char iframe_url[SC_URL_CAPACITY], iframe_src[SC_URL_CAPACITY];
+    SfHttpStreamHeader headers[4];
+    size_t bytes = 0;
+    int status = 0, n;
+    SfProviderResult result;
+    if (!sc_valid_domain(domain) || !sc_valid_language(language) ||
+        !sc_valid_media_id(media_id) || !stream ||
+        (episode_id && !sc_valid_media_id(episode_id)))
+        return SF_PROVIDER_ERR_PARSE;
+    memset(stream, 0, sizeof(*stream));
+    if (episode_id && *episode_id) {
+        n = snprintf(iframe_url, sizeof(iframe_url),
+            "https://%s/%s/iframe/%s?episode_id=%s&next_episode=1&language=%s",
+            domain, language, media_id, episode_id, language);
+    } else {
+        n = snprintf(iframe_url, sizeof(iframe_url),
+            "https://%s/%s/iframe/%s?language=%s", domain, language,
+            media_id, language);
+    }
+    if (n < 0 || (size_t)n >= sizeof(iframe_url)) return SF_PROVIDER_ERR_CAPACITY;
+    memset(headers, 0, sizeof(headers));
+    snprintf(headers[0].name, sizeof(headers[0].name), "User-Agent");
+    snprintf(headers[0].value, sizeof(headers[0].value),
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36");
+    snprintf(headers[1].name, sizeof(headers[1].name), "Referer");
+    snprintf(headers[1].value, sizeof(headers[1].value), "https://%s/%s/", domain, language);
+    snprintf(headers[2].name, sizeof(headers[2].name), "Accept");
+    snprintf(headers[2].value, sizeof(headers[2].value), "text/html,application/xhtml+xml");
+    snprintf(headers[3].name, sizeof(headers[3].name), "Cookie");
+    snprintf(headers[3].value, sizeof(headers[3].value), "language=%s", language);
+    result = sf_http_get_with_headers(iframe_url, headers, 4, sc_response,
+        sizeof(sc_response), &bytes, &status);
+    if (result != SF_PROVIDER_OK) return result;
+    if (!sc_html_iframe_src(sc_response, bytes, iframe_src, sizeof(iframe_src)))
+        return SF_PROVIDER_ERR_PARSE;
+    return sc_vixcloud_extract(iframe_src, language, stream);
+}
