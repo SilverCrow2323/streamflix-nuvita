@@ -5,6 +5,10 @@ on:
     branches: [import-originals, lua-ui-rebuild]
     paths:
       - "tools/build-ffmpeg-vita.sh"
+      - "tools/fetch-lua-vita.sh"
+      - "src/ui/lua_ui.c"
+      - "include/streamflix/lua_ui.h"
+      - "ui/main.lua"
       - "tools/patch-ffmpeg-vita.py"
       - "docs/NETWORK_PLAYBACK_DECISION.md"
       - "CMakeLists.txt"
@@ -65,6 +69,9 @@ jobs:
         run: |
           "$VITASDK/bin/vdpm" install libvita2d freetype bzip2
           bash tools/build-jansson-vita.sh
+
+      - name: Fetch pinned Lua 5.4.8 runtime
+        run: bash tools/fetch-lua-vita.sh
 
       - name: Compile NuVita with FFmpeg custom HTTPS I/O
         run: |
