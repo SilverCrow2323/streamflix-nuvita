@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -128,10 +129,87 @@ static size_t g_iptv_channel_count;
 static unsigned int g_iptv_nav_mode;
 static unsigned int g_iptv_selected_preset;
 static char g_iptv_preset_id[48];
+static unsigned int g_iptv_sort_mode;
+static int g_iptv_grouped;
 static const char *g_provider_languages[] = { "it", "en", "es", "fr", "de", "pl", "und" };
 #define SF_PROVIDER_LANGUAGE_COUNT (sizeof(g_provider_languages) / sizeof(g_provider_languages[0]))
 
 static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
+
+static int sf_iptv_text_compare(const char *a, const char *b)
+{
+    while (*a != '\0' && *b != '\0') {
+        int ca = tolower((unsigned char)*a++);
+        int cb = tolower((unsigned char)*b++);
+        if (ca != cb) return ca < cb ? -1 : 1;
+    }
+    if (*a == *b) return 0;
+    return *a == '\0' ? -1 : 1;
+}
+
+static int sf_iptv_channel_before(const SfIptvChannel *a, const SfIptvChannel *b)
+{
+    int order;
+    if (g_iptv_grouped) {
+        order = sf_iptv_text_compare(a->group, b->group);
+        if (order != 0) return order < 0;
+    }
+    if (g_iptv_sort_mode == 1) {
+        order = sf_iptv_text_compare(a->name, b->name);
+        if (order != 0) return order < 0;
+    } else if (g_iptv_sort_mode == 2 && !g_iptv_grouped) {
+        order = sf_iptv_text_compare(a->group, b->group);
+        if (order != 0) return order < 0;
+        order = sf_iptv_text_compare(a->name, b->name);
+        if (order != 0) return order < 0;
+    } else {
+        return a->source_index < b->source_index;
+    }
+    return a->source_index < b->source_index;
+}
+
+static void sf_iptv_sort_channels(void)
+{
+    size_t i;
+    unsigned int selected_source = g_selected_card < g_iptv_channel_count
+        ? g_iptv_channels[g_selected_card].source_index : 0;
+    for (i = 1; i < g_iptv_channel_count; ++i) {
+        SfIptvChannel value = g_iptv_channels[i];
+        size_t j = i;
+        while (j > 0 && sf_iptv_channel_before(&value, &g_iptv_channels[j - 1])) {
+            g_iptv_channels[j] = g_iptv_channels[j - 1];
+            --j;
+        }
+        g_iptv_channels[j] = value;
+    }
+    if (g_selected_card < g_iptv_channel_count) {
+        for (i = 0; i < g_iptv_channel_count; ++i) {
+            if (g_iptv_channels[i].source_index == selected_source) {
+                g_selected_card = (unsigned int)i;
+                break;
+            }
+        }
+    }
+}
+
+static const char *sf_iptv_sort_label(void)
+{
+    if (g_iptv_grouped) return "GROUPED";
+    return g_iptv_sort_mode == 1 ? "A-Z" :
+        (g_iptv_sort_mode == 2 ? "GROUP / A-Z" : "PLAYLIST ORDER");
+}
+
+static void sf_iptv_cycle_sort(void)
+{
+    g_iptv_sort_mode = (g_iptv_sort_mode + 1U) % 3U;
+    sf_iptv_sort_channels();
+}
+
+static void sf_iptv_toggle_groups(void)
+{
+    g_iptv_grouped = !g_iptv_grouped;
+    sf_iptv_sort_channels();
+}
 
 static void sf_catalog_load_discover(int is_tv);
 static void sf_free_list_posters(void);
@@ -191,6 +269,8 @@ void sf_home_init(void)
     g_iptv_nav_mode = 0;
     g_iptv_selected_preset = 0;
     g_iptv_preset_id[0] = 0;
+    g_iptv_sort_mode = 0;
+    g_iptv_grouped = 0;
     g_iptv_channel_count = 0;
     memset(g_iptv_channels, 0, sizeof(g_iptv_channels));
     g_catalog_page = 1;
@@ -506,6 +586,9 @@ static void sf_search_poll(void)
             (g_search_result == SF_PROVIDER_ERR_CAPACITY && g_iptv_channel_count > 0)) {
             g_provider_nav_mode = 3;
             g_selected_card = 0;
+            g_iptv_sort_mode = 0;
+            g_iptv_grouped = 0;
+            sf_iptv_sort_channels();
             snprintf(g_search_message, sizeof(g_search_message),
                 sf_i18n_translate("%u channels loaded from provider playlist."),
                 (unsigned int)g_iptv_channel_count);
@@ -522,6 +605,9 @@ static void sf_search_poll(void)
             (g_search_result == SF_PROVIDER_ERR_CAPACITY && g_iptv_channel_count > 0)) {
             g_iptv_nav_mode = 1;
             g_selected_card = 0;
+            g_iptv_sort_mode = 0;
+            g_iptv_grouped = 0;
+            sf_iptv_sort_channels();
             if (g_search_result == SF_PROVIDER_ERR_CAPACITY) {
                 snprintf(g_search_message, sizeof(g_search_message),
                     sf_i18n_translate("Showing first %u channels; more pages are not implemented."),
@@ -951,6 +1037,8 @@ void sf_home_update(const SceCtrlData *pad)
             }
             if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
             if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < g_iptv_channel_count) ++g_selected_card;
+            if (pressed & SCE_CTRL_TRIANGLE) sf_iptv_cycle_sort();
+            if (pressed & SCE_CTRL_SQUARE) sf_iptv_toggle_groups();
 #ifdef SF_ENABLE_FFMPEG_HLS
             if (pressed & SCE_CTRL_CROSS)
                 sf_start_ffmpeg_channel(&g_iptv_channels[g_selected_card]);
@@ -981,6 +1069,8 @@ void sf_home_update(const SceCtrlData *pad)
             }
             if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
             if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < g_iptv_channel_count) ++g_selected_card;
+            if (pressed & SCE_CTRL_TRIANGLE) sf_iptv_cycle_sort();
+            if (pressed & SCE_CTRL_SQUARE) sf_iptv_toggle_groups();
 #ifdef SF_ENABLE_FFMPEG_HLS
             if (pressed & SCE_CTRL_CROSS)
                 sf_start_ffmpeg_channel(&g_iptv_channels[g_selected_card]);
@@ -1384,8 +1474,14 @@ static void sf_draw_provider_directory(void)
                 index == g_selected_card ? SF_COLOR_PANEL_2 : SF_COLOR_PANEL);
             if (index == g_selected_card)
                 vita2d_draw_rectangle(34, y - 22, 4, 29, SF_COLOR_ACCENT);
-            sf_text(48, y, SF_COLOR_TEXT, 0.64f, g_iptv_channels[index].name);
-            sf_text(340, y, SF_COLOR_MUTED, 0.46f, g_iptv_channels[index].group);
+            if (g_iptv_grouped) {
+                sf_text(48, y, SF_COLOR_ACCENT, 0.48f,
+                    g_iptv_channels[index].group[0] ? g_iptv_channels[index].group : "OTHER");
+                sf_text(170, y, SF_COLOR_TEXT, 0.60f, g_iptv_channels[index].name);
+            } else {
+                sf_text(48, y, SF_COLOR_TEXT, 0.64f, g_iptv_channels[index].name);
+                sf_text(340, y, SF_COLOR_MUTED, 0.46f, g_iptv_channels[index].group);
+            }
         }
         vita2d_draw_rectangle(474, 206, 452, 258, SF_COLOR_PANEL);
         if (channel != NULL) {
@@ -1393,17 +1489,21 @@ static void sf_draw_provider_directory(void)
                 sf_i18n_translate("SELECTED CHANNEL"));
             sf_text(494, 282, SF_COLOR_TEXT, 0.78f, channel->name);
             sf_text(494, 316, SF_COLOR_MUTED, 0.54f, channel->group);
-            sf_text(494, 360, SF_COLOR_MUTED, 0.48f, channel->url);
+            sf_text(494, 354, SF_COLOR_MUTED, 0.43f, channel->url);
+            sf_text(494, 382, SF_COLOR_WARNING, 0.48f,
+                channel->epg_url[0] ? "EPG: XMLTV source advertised" : "EPG: not advertised");
 #ifdef SF_ENABLE_FFMPEG_HLS
-            sf_text(494, 418, SF_COLOR_ACCENT, 0.58f,
+            sf_text(494, 426, SF_COLOR_ACCENT, 0.58f,
                 sf_i18n_translate("X PLAY CHANNEL"));
 #else
             sf_text(494, 418, SF_COLOR_WARNING, 0.55f,
                 sf_i18n_translate("Network player is not included in this build."));
 #endif
         }
-        sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
-            sf_i18n_translate("UP/DOWN SELECT CHANNEL  X PLAY  O BACK"));
+        sf_text(34, 498, SF_COLOR_MUTED, 0.52f,
+            sf_iptv_sort_label());
+        sf_text(34, 516, SF_COLOR_MUTED, 0.54f,
+            sf_i18n_translate("UP/DOWN SELECT  TRIANGLE SORT  SQUARE GROUPS  X PLAY  O BACK"));
         return;
     }
 
@@ -1445,25 +1545,34 @@ static void sf_draw_iptv_presets(void)
                 index == g_selected_card ? SF_COLOR_PANEL_2 : SF_COLOR_PANEL);
             if (index == g_selected_card)
                 vita2d_draw_rectangle(34, y - 22, 4, 29, SF_COLOR_ACCENT);
-            sf_text(48, y, SF_COLOR_TEXT, 0.64f, g_iptv_channels[index].name);
-            sf_text(340, y, SF_COLOR_MUTED, 0.46f, g_iptv_channels[index].group);
+            if (g_iptv_grouped) {
+                sf_text(48, y, SF_COLOR_ACCENT, 0.48f,
+                    g_iptv_channels[index].group[0] ? g_iptv_channels[index].group : "OTHER");
+                sf_text(170, y, SF_COLOR_TEXT, 0.60f, g_iptv_channels[index].name);
+            } else {
+                sf_text(48, y, SF_COLOR_TEXT, 0.64f, g_iptv_channels[index].name);
+                sf_text(340, y, SF_COLOR_MUTED, 0.46f, g_iptv_channels[index].group);
+            }
         }
         vita2d_draw_rectangle(474, 206, 452, 258, SF_COLOR_PANEL);
         if (selected != NULL) {
             sf_text(494, 244, SF_COLOR_ACCENT, 0.74f, sf_i18n_translate("SELECTED CHANNEL"));
             sf_text(494, 282, SF_COLOR_TEXT, 0.78f, selected->name);
             sf_text(494, 316, SF_COLOR_MUTED, 0.54f, selected->group);
-            sf_text(494, 360, SF_COLOR_MUTED, 0.48f, selected->url);
+            sf_text(494, 354, SF_COLOR_MUTED, 0.43f, selected->url);
+            sf_text(494, 382, SF_COLOR_WARNING, 0.48f,
+                selected->epg_url[0] ? "EPG: XMLTV source advertised" : "EPG: not advertised");
 #ifdef SF_ENABLE_FFMPEG_HLS
-            sf_text(494, 418, SF_COLOR_ACCENT, 0.58f,
+            sf_text(494, 426, SF_COLOR_ACCENT, 0.58f,
                 sf_i18n_translate("X PLAY CHANNEL"));
 #else
             sf_text(494, 418, SF_COLOR_WARNING, 0.55f,
                 sf_i18n_translate("Network player is not included in this build."));
 #endif
         }
-        sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
-            sf_i18n_translate("UP/DOWN SELECT CHANNEL  X PLAY  O BACK"));
+        sf_text(34, 498, SF_COLOR_MUTED, 0.52f, sf_iptv_sort_label());
+        sf_text(34, 516, SF_COLOR_MUTED, 0.54f,
+            sf_i18n_translate("UP/DOWN SELECT  TRIANGLE SORT  SQUARE GROUPS  X PLAY  O BACK"));
         return;
     }
 
