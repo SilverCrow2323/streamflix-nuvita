@@ -233,3 +233,17 @@ The FFmpeg-enabled build now links the LGPL-only FFmpeg-vita libraries into NuVi
 - [ ] Pass the updated LGPL FFmpeg-vita build and FFmpeg-enabled VPK packaging workflow.
 - [ ] Validate the FFmpeg-enabled VPK on a physical PS Vita 1000 OLED.
 - [ ] Validate representative authorized HTTPS HLS VOD and live streams, audio/video sync, subtitles, interruption recovery and repeated stop/reopen cycles.
+
+
+## 2026-12-03 — IPTV playlist metadata and browsing
+
+- [x] Extend the M3U model with tvg-id, tvg-name, tvg-language and tvg-country.
+- [x] Extract playlist-level url-tvg/x-tvg-url and per-channel tvg-url metadata, validating that advertised EPG sources are absolute HTTP(S) URLs.
+- [x] Preserve source order so the UI can return to the original playlist ordering after sorting.
+- [x] Add channel ordering modes: playlist order, A–Z and group/A–Z.
+- [x] Add a grouped browsing mode, with channels sorted into their M3U group-title sections.
+- [x] Add the user-supplied Italy — InTheMix playlist URL as a clearly attributed third-party preset.
+- [ ] Download and cache XMLTV safely with bounded response sizes and refresh controls.
+- [ ] Parse XMLTV channel/programme records and match primarily by tvg-id.
+- [ ] Show current/next programme information in the channel detail panel after real playlist/EPG validation.
+- [ ] Review and package Vita-specific icon/LiveArea artwork. The root assets directory currently contains only the Outfit font and its licence; Android reference assets are not Vita-ready artwork.
