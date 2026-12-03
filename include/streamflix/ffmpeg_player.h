@@ -24,6 +24,7 @@ typedef struct {
     unsigned char is_live;
     unsigned char has_audio;
     char error_stage[32];
+    char subtitle_text[384];
 } SfFfmpegPlayerStatus;
 
 /* Starts an HTTPS HLS session asynchronously. H.264 + AAC are required. */
@@ -36,6 +37,9 @@ int sf_ffmpeg_player_open(
 /* Opens a normalized provider/IPTV stream. This backend currently accepts
  * verified-HTTPS HLS only; unsupported protocols fail explicitly. */
 int sf_ffmpeg_player_open_stream(const SfStream *stream);
+int sf_ffmpeg_player_open_media(const SfMediaItem *media, const SfStream *stream);
+int sf_ffmpeg_player_load_external_subtitles(const char *subtitle_path);
+void sf_ffmpeg_player_clear_external_subtitles(void);
 void sf_ffmpeg_player_update(void);
 void sf_ffmpeg_player_draw(void);
 void sf_ffmpeg_player_set_paused(int paused);
