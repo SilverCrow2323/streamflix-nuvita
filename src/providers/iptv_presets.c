@@ -22,6 +22,13 @@ static const SfIptvPreset g_presets[] = {
         SF_IPTV_GROUP_COUNTRY
     },
     {
+        "iptv-org",
+        "IPTV-Org Italy",
+        "Native IPTV-Org provider entry used by the provider browser; public Italian channel playlist.",
+        "https://iptv-org.github.io/iptv/countries/it.m3u",
+        SF_IPTV_GROUP_COUNTRY
+    },
+    {
         "italy",
         "Italy",
         "Channels listed for Italy; availability and rights vary by broadcaster.",
