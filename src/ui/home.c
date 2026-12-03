@@ -462,6 +462,13 @@ static int sf_search_worker(SceSize args, void *argp)
         );
         break;
     case SF_TASK_IPTV_PRESET:
+        g_search_result = sf_iptv_load_preset(
+            g_iptv_preset_id, g_iptv_channels,
+            SF_IPTV_CHANNEL_VIEW_MAX, &g_iptv_channel_count
+        );
+        if (g_search_result == SF_PROVIDER_OK)
+            sf_iptv_attach_epg();
+        break;
     case SF_TASK_SC_SEARCH:
         g_search_result = sf_sc_search(g_sc_domain,
             g_provider_languages[g_provider_language], g_search_query, 1,
