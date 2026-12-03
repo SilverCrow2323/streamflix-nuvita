@@ -195,8 +195,8 @@ static int test_iptv_presets(void)
 static int test_iptv_m3u_parser(void)
 {
     static const char playlist[] =
-        "#EXTM3U\n"
-        "#EXTINF:-1 tvg-id=\"rai-1\" tvg-logo=\"https://img.example/rai.png\" group-title=\"General\",Rai 1\n"
+        "#EXTM3U url-tvg=\"https://epg.example/guide.xml\"\n"
+        "#EXTINF:-1 tvg-id=\"rai-1\" tvg-name=\"Rai Uno\" tvg-language=\"ita\" tvg-country=\"IT\" tvg-logo=\"https://img.example/rai.png\" group-title=\"General\",Rai 1\n"
         "https://stream.example/rai1.m3u8\n"
         "#EXTINF:-1 group-title=\"News\",News Channel\n"
         "#EXTVLCOPT:http-user-agent=NuVita-Test-Agent\n"
