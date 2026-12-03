@@ -1,0 +1,24 @@
+name: Host core regression tests
+
+on:
+  push:
+    branches: [lua-ui-rebuild]
+  pull_request:
+    branches: [lua-ui-rebuild]
+  workflow_dispatch:
+
+jobs:
+  host-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc libjansson-dev
+      - name: Configure host test build
+        run: cmake -S . -B build-host -DSF_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+      - name: Compile core regression tests
+        run: cmake --build build-host --parallel 2
+      - name: Run core regression tests
+        run: ctest --test-dir build-host --output-on-failure
