@@ -20,3 +20,16 @@ The Android source defines StreamingCommunity search as `GET /{language}/search?
 - Wiring these functions into the interactive provider selector and catalog UI.
 
 The native implementation intentionally does not disable TLS verification or reproduce the Android `trustAll` fallback. The provider registry remains `PLANNED` until the missing flows are implemented and verified on-device. The default upstream host in the Android source is `streamingunity.fun`; pass a currently valid hostname explicitly rather than assuming it will remain stable.
+
+## Inertia bootstrap and live details
+
+The Vita adapter now includes a bounded HTML `#app[data-page]` parser that decodes the HTML entities used by the upstream page and extracts the Inertia JSON payload and `version`. The live details path follows the upstream Retrofit contract:
+
+- bootstrap version from `GET /{language}/`
+- request `GET /{language}/titles/{id}?lang={language}`
+- send `X-Inertia: true`, `X-Inertia-Version`, `X-Requested-With: XMLHttpRequest`, `Accept: application/json, text/plain, */*`, `Referer`, and the language cookie
+- if the server responds with HTTP 409 (Inertia version mismatch), refresh the bootstrap page and retry once
+
+Public API: `sf_sc_get_details(domain, language, media_id, item)`.
+
+The request continues to use the Vita HTTP layer with TLS verification enabled. This does not use the Android source's unsafe SSL fallback. The implementation is committed but still requires a successful host-test run and on-device verification against the live provider before the provider registry should advertise full detail support.
