@@ -2203,7 +2203,7 @@ void sf_home_draw(void)
         else
             snprintf(status_line, sizeof(status_line), "PLAYBACK FINISHED");
         sf_lua_ui_draw(g_selected_tab, g_selected_card, status_line, 0,
-            "", NULL, 0, g_player_title, 1, NULL, 0, NULL, NULL);
+            "", NULL, 0, g_player_title, 1, NULL, 0, NULL, NULL, NULL);
         return;
     }
 
