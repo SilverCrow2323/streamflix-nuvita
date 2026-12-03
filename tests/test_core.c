@@ -20,6 +20,20 @@
     } \
 } while (0)
 
+static int test_streamingcommunity_details(void)
+{
+ static const char details[]="{\"props\":{\"title\":{\"id\":\"99\",\"slug\":\"serie\",\"name\":\"Serie Completa\",\"type\":\"tv\",\"plot\":\"Trama\",\"last_air_date\":\"2023-01-02\",\"score\":\"9.1\",\"runtime\":45,\"images\":[{\"type\":\"poster\",\"filename\":\"p.jpg\"},{\"type\":\"background\",\"filename\":\"b.jpg\"}],\"seasons\":[{\"number\":\"1\",\"name\":\"Prima stagione\"},{\"number\":\"2\",\"name\":\"Seconda stagione\"}]}}}";
+ static const char episodes[]="{\"props\":{\"loadedSeason\":{\"episodes\":[{\"id\":\"700\",\"number\":\"1\",\"name\":\"Pilota\",\"plot\":\"Inizio\"},{\"id\":\"701\",\"number\":\"2\",\"name\":\"Secondo\",\"plot\":\"Segue\"}]}}}";
+ SfMediaItem item;SfSeason seasons[2];SfEpisode eps[2];size_t n=0;
+ CHECK(sf_sc_parse_details(details,sizeof(details)-1,"it","streamingunity.fun",&item)==SF_PROVIDER_OK);
+ CHECK(item.type==SF_MEDIA_TV_SHOW&&item.year==2023&&item.duration_minutes==45&&item.rating_tenths==91);
+ CHECK(strcmp(item.overview,"Trama")==0&&strcmp(item.poster_url,"https://cdn.streamingunity.fun/images/p.jpg")==0);
+ CHECK(sf_sc_parse_seasons(details,sizeof(details)-1,"it","streamingunity.fun",seasons,2,&n)==SF_PROVIDER_OK&&n==2&&seasons[1].season_number==2);
+ CHECK(sf_sc_parse_episodes(episodes,sizeof(episodes)-1,"it","streamingunity.fun",1,eps,2,&n)==SF_PROVIDER_OK&&n==2);
+ CHECK(strcmp(eps[0].id,"700?episode_id=700")==0&&eps[0].episode_number==1&&strcmp(eps[0].overview,"Inizio")==0);
+ return 0;
+}
+
 static int test_streamingcommunity_parser(void)
 {
  static const char search_json[]="{\"data\":[{\"id\":42,\"slug\":\"titolo-test\",\"name\":\"Titolo Test\",\"type\":\"movie\",\"last_air_date\":\"2024-02-01\",\"score\":\"8.4\",\"images\":[{\"type\":\"poster\",\"filename\":\"poster-42.jpg\"}]},{\"id\":43,\"slug\":\"serie-test\",\"name\":\"Serie Test\",\"type\":\"tv\",\"last_air_date\":\"2021-10-12\",\"score\":\"7.1\",\"images\":[]}]}";
@@ -612,6 +626,7 @@ int main(void)
         test_vitaiptv_hls_parser() != 0 ||
         test_vitaiptv_vod_container_probe() != 0 ||
         test_https_url_policy() != 0 ||
+        test_streamingcommunity_details() != 0 ||
         test_streamingcommunity_parser() != 0 ||
         test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
