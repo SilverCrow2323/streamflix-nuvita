@@ -175,7 +175,7 @@ SfProviderResult sf_http_get_with_headers(
         sceHttpSetConnectTimeOut(template_id, 15u * 1000u * 1000u) < 0 ||
         sceHttpSetSendTimeOut(template_id, 20u * 1000u * 1000u) < 0 ||
         sceHttpSetRecvTimeOut(template_id, 20u * 1000u * 1000u) < 0 ||
-        sceHttpSetAutoRedirect(template_id, 0) < 0) goto cleanup;
+        sceHttpSetAutoRedirect(template_id, 1) < 0) goto cleanup;
 
     if (!has_accept && sceHttpAddRequestHeader(template_id, "Accept", "*/*", SCE_HTTP_HEADER_ADD) < 0) goto cleanup;
     for (i = 0; i < header_count; ++i) {
