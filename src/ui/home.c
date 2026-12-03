@@ -2070,7 +2070,7 @@ void sf_home_draw(void)
         else
             snprintf(status_line, sizeof(status_line), "STREAM ENDED");
         sf_lua_ui_draw(g_selected_tab, g_selected_card, status_line, 0,
-            "", NULL, 0, g_network_player_title, 1);
+            "", NULL, 0, g_network_player_title, 1, NULL, 0, NULL);
         return;
     }
 #endif
@@ -2078,8 +2078,21 @@ void sf_home_draw(void)
     count = sf_home_ui_collect_items(items, &display_selected);
     for (i = 0; i < count; ++i) item_ptrs[i] = items[i];
     if (sf_lua_ui_ready()) {
+        const SfMediaItem *ui_media = NULL;
+        const SfProviderDescriptor *ui_provider = NULL;
+        if (g_detail_mode) {
+            ui_media = &g_detail_item;
+        } else if (g_search_active || g_selected_tab == 1 || g_selected_tab == 2) {
+            if (g_selected_card < g_search_count) ui_media = &g_search_results[g_selected_card];
+        } else if (g_selected_tab == SF_FAVORITES_TAB) {
+            ui_media = sf_favorites_get(g_selected_card);
+        }
+        if (g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode == 2) {
+            ui_provider = sf_provider_registry_get(g_provider_selected);
+        }
         sf_lua_ui_draw(g_selected_tab, display_selected, g_search_message,
-            g_search_active, g_search_query, item_ptrs, count, "", 0);
+            g_search_active, g_search_query, item_ptrs, count, "", 0,
+            ui_media, g_detail_mode, ui_provider);
     } else {
         sf_home_draw_legacy();
     }
