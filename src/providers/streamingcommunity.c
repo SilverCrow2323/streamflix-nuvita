@@ -15,7 +15,19 @@ static int sc_encode(const char *src,char *dst,size_t cap){
 static int sc_valid_domain(const char*d){const unsigned char*p=(const unsigned char*)d;if(!p||!*p)return 0;for(;*p;p++)if(!(isalnum(*p)||*p=='.'||*p=='-'))return 0;return 1;}
 static int sc_valid_language(const char*l){return l&&(!strcmp(l,"it")||!strcmp(l,"en"));}
 static SfProviderResult sc_fetch_parse(const char*url,const char*key,const char*lang,const char*domain,SfMediaItem*items,size_t cap,size_t*written){
- size_t bytes=0;int status=0;SfProviderResult r=sf_http_get(url,NULL,sc_response,sizeof(sc_response),&bytes,&status);if(r!=SF_PROVIDER_OK)return r;
+ size_t bytes=0;int status=0;SfHttpStreamHeader headers[5];SfProviderResult r;
+ memset(headers,0,sizeof(headers));
+ snprintf(headers[0].name,sizeof(headers[0].name),"Accept");
+ snprintf(headers[0].value,sizeof(headers[0].value),"application/json, text/plain, */*");
+ snprintf(headers[1].name,sizeof(headers[1].name),"Accept-Language");
+ snprintf(headers[1].value,sizeof(headers[1].value),"%s",strcmp(lang,"en")==0?"en-US,en;q=0.9":"it-IT,it;q=0.9");
+ snprintf(headers[2].name,sizeof(headers[2].name),"Cookie");
+ snprintf(headers[2].value,sizeof(headers[2].value),"language=%s",lang);
+ snprintf(headers[3].name,sizeof(headers[3].name),"Referer");
+ snprintf(headers[3].value,sizeof(headers[3].value),"https://%s/%s/",domain,lang);
+ snprintf(headers[4].name,sizeof(headers[4].name),"User-Agent");
+ snprintf(headers[4].value,sizeof(headers[4].value),"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36");
+ r=sf_http_get_with_headers(url,headers,5,sc_response,sizeof(sc_response),&bytes,&status);if(r!=SF_PROVIDER_OK)return r;
  return !strcmp(key,"data")?sf_sc_parse_search(sc_response,bytes,lang,domain,items,cap,written):sf_sc_parse_archive(sc_response,bytes,lang,domain,items,cap,written);
 }
 SfProviderResult sf_sc_search(const char*domain,const char*language,const char*query,unsigned int page,SfMediaItem*items,size_t capacity,size_t*written){
@@ -84,7 +96,7 @@ SfProviderResult sf_sc_get_details(const char *domain, const char *language,
     const char *media_id, SfMediaItem *item)
 {
     char url[SC_URL_CAPACITY], referer[SC_URL_CAPACITY];
-    SfHttpStreamHeader headers[6];
+    SfHttpStreamHeader headers[7];
     size_t bytes = 0;
     int status = 0, n, attempt;
     SfProviderResult result;
@@ -115,7 +127,10 @@ SfProviderResult sf_sc_get_details(const char *domain, const char *language,
         snprintf(headers[4].value, sizeof(headers[4].value), "%s", referer);
         snprintf(headers[5].name, sizeof(headers[5].name), "Cookie");
         snprintf(headers[5].value, sizeof(headers[5].value), "language=%s", language);
-        result = sf_http_get_with_headers(url, headers, 6, sc_response,
+        snprintf(headers[6].name, sizeof(headers[6].name), "User-Agent");
+        snprintf(headers[6].value, sizeof(headers[6].value), "%s",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36");
+        result = sf_http_get_with_headers(url, headers, 7, sc_response,
             sizeof(sc_response), &bytes, &status);
         if (result == SF_PROVIDER_OK)
             return sf_sc_parse_details(sc_response, bytes, language, domain, item);
@@ -132,7 +147,7 @@ static SfProviderResult sc_inertia_get(const char *domain, const char *language,
     const char *path, size_t *response_size)
 {
     char url[SC_URL_CAPACITY], referer[SC_URL_CAPACITY];
-    SfHttpStreamHeader headers[6];
+    SfHttpStreamHeader headers[7];
     int n, status = 0, attempt;
     SfProviderResult result;
     if (!sc_valid_domain(domain) || !sc_valid_language(language) ||
@@ -162,7 +177,10 @@ static SfProviderResult sc_inertia_get(const char *domain, const char *language,
         snprintf(headers[4].value, sizeof(headers[4].value), "%s", referer);
         snprintf(headers[5].name, sizeof(headers[5].name), "Cookie");
         snprintf(headers[5].value, sizeof(headers[5].value), "language=%s", language);
-        result = sf_http_get_with_headers(url, headers, 6, sc_response,
+        snprintf(headers[6].name, sizeof(headers[6].name), "User-Agent");
+        snprintf(headers[6].value, sizeof(headers[6].value), "%s",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36");
+        result = sf_http_get_with_headers(url, headers, 7, sc_response,
             sizeof(sc_response), response_size, &status);
         if (result == SF_PROVIDER_OK) return result;
         if (status != 409 || attempt != 0) return result;
