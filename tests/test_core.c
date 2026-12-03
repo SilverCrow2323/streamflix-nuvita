@@ -70,6 +70,21 @@ static int test_provider_registry(void)
     CHECK(sf_provider_registry_find("iptv-org-english") != NULL);
     CHECK(sf_provider_registry_find("iptv-org")->status == SF_PROVIDER_AVAILABLE);
     CHECK(sf_provider_registry_find("iptv-org")->capabilities == SF_PROVIDER_CAP_LIVE);
+    {
+        static const char *pluto_ids[] = {
+            "pluto-tv-it", "pluto-tv-us", "pluto-tv-es", "pluto-tv-fr",
+            "pluto-tv-de", "pluto-tv-mx", "pluto-tv-ar"
+        };
+        size_t i;
+        for (i = 0; i < sizeof(pluto_ids) / sizeof(pluto_ids[0]); ++i) {
+            const SfProviderDescriptor *pluto = sf_provider_registry_find(pluto_ids[i]);
+            CHECK(pluto != NULL);
+            CHECK(pluto->status == SF_PROVIDER_AVAILABLE);
+            CHECK(pluto->kind == SF_PROVIDER_LIVE_TV);
+            CHECK(pluto->capabilities == SF_PROVIDER_CAP_LIVE);
+            CHECK(sf_iptv_presets_find(pluto_ids[i]) != NULL);
+        }
+    }
     CHECK(sf_provider_registry_find("not-a-provider") == NULL);
     CHECK(sf_provider_registry_find(NULL) == NULL);
     CHECK(sf_provider_registry_find("") == NULL);
