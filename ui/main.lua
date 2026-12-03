@@ -206,7 +206,8 @@ local function draw_catalog(state, items, selected, title)
         text(706, 366, 14, C.muted, "TVG ID  " .. ((channel.tvg_id ~= "") and channel.tvg_id or "Not supplied"))
         text(706, 392, 14, C.muted, "LANGUAGE  " .. ((channel.language ~= "") and channel.language or "--") .. "   COUNTRY  " .. ((channel.country ~= "") and channel.country or "--"))
         text(706, 423, 13, channel.epg_url ~= "" and C.accent or C.muted, channel.epg_url ~= "" and "EPG SOURCE AVAILABLE" or "NO EPG SOURCE IN PLAYLIST")
-        text(706, 444, 12, C.muted, (channel.tvg_name ~= "" and channel.tvg_name or channel.name):sub(1, 32))
+        text(706, 444, 12, C.muted, "NOW  " .. ((channel.current_programme ~= "") and channel.current_programme or "Schedule unavailable"):sub(1, 31))
+        text(706, 462, 12, C.muted, "NEXT " .. ((channel.next_programme ~= "") and channel.next_programme or "--"):sub(1, 31))
     elseif media then
         local kind = media.type == 2 and "TV SERIES" or "MOVIE"
         text(706, 340, 15, C.white, kind .. "  /  " .. tostring(media.year or ""))
