@@ -246,6 +246,7 @@ static int sf_ff_player_switch_audio(AVFormatContext *format, int stream_index,
     const AVCodec *decoder;
     AVCodecContext *new_ctx;
     SwrContext *new_swr = NULL;
+    AVChannelLayout out_layout = AV_CHANNEL_LAYOUT_STEREO;
     AVCodecParameters *par;
     int result;
     if (stream_index < 0 || (unsigned int)stream_index >= format->nb_streams)
@@ -267,7 +268,7 @@ static int sf_ff_player_switch_audio(AVFormatContext *format, int stream_index,
         avcodec_free_context(&new_ctx);
         return AVERROR(EINVAL);
     }
-    result = swr_alloc_set_opts2(&new_swr, &(AVChannelLayout)AV_CHANNEL_LAYOUT_STEREO,
+    result = swr_alloc_set_opts2(&new_swr, &out_layout,
         AV_SAMPLE_FMT_S16, new_ctx->sample_rate, &new_ctx->ch_layout,
         new_ctx->sample_fmt, new_ctx->sample_rate, 0, NULL);
     if (result < 0 || swr_init(new_swr) < 0) {
@@ -298,6 +299,9 @@ static int sf_ff_player_worker(SceSize args, void *argp)
     int video_index = -1, audio_index = -1;
     int audio_port = -1, audio_port_frames = 0;
     int audio_rate = 0;
+    SfFfmpegTrack discovered_audio[SF_FFMPEG_TRACKS_MAX];
+    SfFfmpegTrack discovered_subtitles[SF_FFMPEG_TRACKS_MAX];
+    unsigned int discovered_audio_count = 0, discovered_subtitle_count = 0;
     unsigned int i;
     int result = 0;
     int out_width = 0, out_height = 0;
@@ -338,17 +342,25 @@ static int sf_ff_player_worker(SceSize args, void *argp)
             video_index = (int)i;
         } else if (par->codec_type == AVMEDIA_TYPE_AUDIO &&
             par->codec_id == AV_CODEC_ID_AAC &&
-            g_ff_player.audio_track_count < SF_FFMPEG_TRACKS_MAX) {
-            unsigned int n = g_ff_player.audio_track_count++;
-            sf_ff_track_metadata(&g_ff_player.audio_tracks[n], format->streams[i], (int)i);
+            discovered_audio_count < SF_FFMPEG_TRACKS_MAX) {
+            unsigned int n = discovered_audio_count++;
+            sf_ff_track_metadata(&discovered_audio[n], format->streams[i], (int)i);
             if (audio_index < 0) audio_index = (int)i;
         } else if (par->codec_type == AVMEDIA_TYPE_SUBTITLE &&
-            g_ff_player.subtitle_track_count < SF_FFMPEG_TRACKS_MAX) {
-            unsigned int n = g_ff_player.subtitle_track_count++;
-            sf_ff_track_metadata(&g_ff_player.subtitle_tracks[n], format->streams[i], (int)i);
+            discovered_subtitle_count < SF_FFMPEG_TRACKS_MAX) {
+            unsigned int n = discovered_subtitle_count++;
+            sf_ff_track_metadata(&discovered_subtitles[n], format->streams[i], (int)i);
         }
     }
+    if (g_ff_player.mutex >= 0)
+        sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
+    memcpy(g_ff_player.audio_tracks, discovered_audio, sizeof(discovered_audio));
+    memcpy(g_ff_player.subtitle_tracks, discovered_subtitles, sizeof(discovered_subtitles));
+    g_ff_player.audio_track_count = discovered_audio_count;
+    g_ff_player.subtitle_track_count = discovered_subtitle_count;
     g_ff_player.selected_audio_track = 0;
+    if (g_ff_player.mutex >= 0)
+        sceKernelUnlockMutex(g_ff_player.mutex, 1);
     if (video_index < 0) {
         result = AVERROR_STREAM_NOT_FOUND;
         goto cleanup;
