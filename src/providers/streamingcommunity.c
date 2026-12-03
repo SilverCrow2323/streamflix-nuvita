@@ -413,6 +413,8 @@ SfProviderResult sf_sc_get_stream(const char *domain, const char *language,
     const char *media_id, const char *episode_id, SfStream *stream)
 {
     char iframe_url[SC_URL_CAPACITY], iframe_src[SC_URL_CAPACITY];
+    char title_id[SF_MEDIA_ID_MAX];
+    const char *dash;
     SfHttpStreamHeader headers[4];
     size_t bytes = 0;
     int status = 0, n;
@@ -422,14 +424,19 @@ SfProviderResult sf_sc_get_stream(const char *domain, const char *language,
         (episode_id && !sc_valid_media_id(episode_id)))
         return SF_PROVIDER_ERR_PARSE;
     memset(stream, 0, sizeof(*stream));
+    dash = strchr(media_id, '-');
+    if (dash == NULL || dash == media_id || (size_t)(dash - media_id) >= sizeof(title_id))
+        return SF_PROVIDER_ERR_PARSE;
+    memcpy(title_id, media_id, (size_t)(dash - media_id));
+    title_id[dash - media_id] = 0;
     if (episode_id && *episode_id) {
         n = snprintf(iframe_url, sizeof(iframe_url),
             "https://%s/%s/iframe/%s?episode_id=%s&next_episode=1&language=%s",
-            domain, language, media_id, episode_id, language);
+            domain, language, title_id, episode_id, language);
     } else {
         n = snprintf(iframe_url, sizeof(iframe_url),
             "https://%s/%s/iframe/%s?language=%s", domain, language,
-            media_id, language);
+            title_id, language);
     }
     if (n < 0 || (size_t)n >= sizeof(iframe_url)) return SF_PROVIDER_ERR_CAPACITY;
     memset(headers, 0, sizeof(headers));
