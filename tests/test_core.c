@@ -86,6 +86,9 @@ static int test_iptv_presets(void)
     CHECK(sports != NULL);
     CHECK(sports->group == SF_IPTV_GROUP_CATEGORY);
     CHECK(strncmp(sports->playlist_url, "https://", 8) == 0);
+    CHECK(sf_iptv_presets_find("italy-inthemix") != NULL);
+    CHECK(strcmp(sf_iptv_presets_find("italy-inthemix")->playlist_url,
+        "https://inthemix.altervista.org/tv.m3u") == 0);
     CHECK(sf_iptv_presets_find("pluto-tv-it") != NULL);
     CHECK(strcmp(sf_iptv_presets_find("pluto-tv-it")->playlist_url,
         "https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/plutotv_it.m3u") == 0);
@@ -98,8 +101,8 @@ static int test_iptv_presets(void)
 static int test_iptv_m3u_parser(void)
 {
     static const char playlist[] =
-        "#EXTM3U\n"
-        "#EXTINF:-1 tvg-id=\"rai-1\" tvg-logo=\"https://img.example/rai.png\" group-title=\"General\",Rai 1\n"
+        "#EXTM3U url-tvg=\"https://epg.example/guide.xml\"\n"
+        "#EXTINF:-1 tvg-id=\"rai-1\" tvg-name=\"Rai Uno\" tvg-language=\"ita\" tvg-country=\"IT\" tvg-logo=\"https://img.example/rai.png\" group-title=\"General\",Rai 1\n"
         "https://stream.example/rai1.m3u8\n"
         "#EXTINF:-1 group-title=\"News\",News Channel\n"
         "#EXTVLCOPT:http-user-agent=NuVita-Test-Agent\n"
@@ -114,10 +117,18 @@ static int test_iptv_m3u_parser(void)
         channels, 2, &written) == 0);
     CHECK(written == 2);
     CHECK(strcmp(channels[0].name, "Rai 1") == 0);
+    CHECK(strcmp(channels[0].tvg_id, "rai-1") == 0);
+    CHECK(strcmp(channels[0].tvg_name, "Rai Uno") == 0);
+    CHECK(strcmp(channels[0].tvg_language, "ita") == 0);
+    CHECK(strcmp(channels[0].tvg_country, "IT") == 0);
+    CHECK(strcmp(channels[0].epg_url, "https://epg.example/guide.xml") == 0);
+    CHECK(channels[0].source_index == 0);
     CHECK(strcmp(channels[0].group, "General") == 0);
     CHECK(strcmp(channels[0].logo, "https://img.example/rai.png") == 0);
     CHECK(strcmp(channels[0].url, "https://stream.example/rai1.m3u8") == 0);
     CHECK(strcmp(channels[1].name, "News Channel") == 0);
+    CHECK(strcmp(channels[1].epg_url, "https://epg.example/guide.xml") == 0);
+    CHECK(channels[1].source_index == 1);
     CHECK(strcmp(channels[1].user_agent, "NuVita-Test-Agent") == 0);
     CHECK(strcmp(channels[1].url, "http://stream.example/news.m3u8") == 0);
 
