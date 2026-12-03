@@ -32,6 +32,9 @@
 typedef struct {
     volatile int running;
     volatile int paused;
+    int volume;
+    int seek_pending;
+    uint64_t seek_target_ms;
     int thread;
     int mutex;
     SfFfmpegPlayerState state;
@@ -59,7 +62,8 @@ typedef struct {
 static SfFfmpegPlayer g_ff_player = {
     .thread = -1,
     .mutex = -1,
-    .state = SF_FFMPEG_PLAYER_IDLE
+    .state = SF_FFMPEG_PLAYER_IDLE,
+    .volume = 8
 };
 
 static void sf_ff_player_set_state(SfFfmpegPlayerState state, int error)
@@ -175,7 +179,8 @@ static int sf_ff_player_audio_output(
     }
 
     {
-        int volume[2] = { 32768, 32768 };
+        int scaled = 32768 * g_ff_player.volume / 10;
+        int volume[2] = { scaled, scaled };
         sceAudioOutSetVolume(*port,
             SCE_AUDIO_VOLUME_FLAG_L_CH | SCE_AUDIO_VOLUME_FLAG_R_CH, volume);
     }
@@ -322,9 +327,38 @@ static int sf_ff_player_worker(SceSize args, void *argp)
     sf_ff_player_set_state(SF_FFMPEG_PLAYER_PLAYING, 0);
 
     while (g_ff_player.running) {
+        uint64_t requested_seek_ms = 0;
+        int perform_seek = 0;
         if (g_ff_player.paused) {
             sceKernelDelayThread(10000);
             continue;
+        }
+        if (g_ff_player.mutex >= 0)
+            sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
+        if (g_ff_player.seek_pending) {
+            requested_seek_ms = g_ff_player.seek_target_ms;
+            g_ff_player.seek_pending = 0;
+            perform_seek = 1;
+        }
+        if (g_ff_player.mutex >= 0)
+            sceKernelUnlockMutex(g_ff_player.mutex, 1);
+        if (perform_seek) {
+            int seek_result = av_seek_frame(format, -1,
+                av_rescale_q((int64_t)requested_seek_ms,
+                    (AVRational){ 1, 1000 }, AV_TIME_BASE_Q),
+                AVSEEK_FLAG_BACKWARD);
+            if (seek_result >= 0) {
+                avcodec_flush_buffers(video_ctx);
+                if (audio_ctx != NULL) avcodec_flush_buffers(audio_ctx);
+                if (g_ff_player.mutex >= 0)
+                    sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
+                g_ff_player.position_ms = requested_seek_ms;
+                g_ff_player.audio_clock_us = requested_seek_ms * 1000U;
+                g_ff_player.video_start_pts_us = UINT64_MAX;
+                g_ff_player.frame_ready = 0;
+                if (g_ff_player.mutex >= 0)
+                    sceKernelUnlockMutex(g_ff_player.mutex, 1, NULL);
+            }
         }
         result = av_read_frame(format, packet);
         if (result < 0) {
@@ -442,6 +476,7 @@ int sf_ffmpeg_player_open(const char *url,
     }
     g_ff_player.running = 1;
     g_ff_player.paused = 0;
+    g_ff_player.seek_pending = 0;
     g_ff_player.state = SF_FFMPEG_PLAYER_OPENING;
     g_ff_player.error_code = 0;
     g_ff_player.position_ms = 0;
@@ -547,6 +582,33 @@ void sf_ffmpeg_player_set_paused(int paused)
         g_ff_player.state = SF_FFMPEG_PLAYER_PAUSED;
     else if (g_ff_player.state == SF_FFMPEG_PLAYER_PAUSED && !paused)
         g_ff_player.state = SF_FFMPEG_PLAYER_PLAYING;
+    if (g_ff_player.mutex >= 0)
+        sceKernelUnlockMutex(g_ff_player.mutex, 1);
+}
+
+int sf_ffmpeg_player_seek(uint64_t position_ms)
+{
+    if (g_ff_player.mutex < 0) return -1;
+    sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
+    if (g_ff_player.is_live || g_ff_player.duration_ms == 0U) {
+        sceKernelUnlockMutex(g_ff_player.mutex, 1);
+        return -1;
+    }
+    if (position_ms > g_ff_player.duration_ms)
+        position_ms = g_ff_player.duration_ms;
+    g_ff_player.seek_target_ms = position_ms;
+    g_ff_player.seek_pending = 1;
+    sceKernelUnlockMutex(g_ff_player.mutex, 1);
+    return 0;
+}
+
+void sf_ffmpeg_player_set_volume(int volume)
+{
+    if (volume < 0) volume = 0;
+    if (volume > 10) volume = 10;
+    if (g_ff_player.mutex >= 0)
+        sceKernelLockMutex(g_ff_player.mutex, 1, NULL);
+    g_ff_player.volume = volume;
     if (g_ff_player.mutex >= 0)
         sceKernelUnlockMutex(g_ff_player.mutex, 1);
 }
