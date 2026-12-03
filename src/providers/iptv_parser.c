@@ -66,9 +66,9 @@ static void sf_option_value(const char *line, size_t len, const char *prefix,
     size_t prefix_len = strlen(prefix);
     size_t start = prefix_len;
     size_t end = len;
-    if (cap == 0) return;
+    if (cap == 0 || len < prefix_len ||
+        memcmp(line, prefix, prefix_len) != 0) return;
     out[0] = '\0';
-    if (len < prefix_len || memcmp(line, prefix, prefix_len) != 0) return;
     while (start < end && isspace((unsigned char)line[start])) ++start;
     while (end > start && isspace((unsigned char)line[end - 1])) --end;
     if (start < end && line[start] == '"') {
