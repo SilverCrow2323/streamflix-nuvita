@@ -46,3 +46,92 @@ static SfProviderResult sc_archive(const char*domain,const char*language,unsigne
 }
 SfProviderResult sf_sc_get_movies(const char*d,const char*l,unsigned int p,SfMediaItem*i,size_t c,size_t*w){return sc_archive(d,l,p,"movie",i,c,w);}
 SfProviderResult sf_sc_get_tv_shows(const char*d,const char*l,unsigned int p,SfMediaItem*i,size_t c,size_t*w){return sc_archive(d,l,p,"tv",i,c,w);}
+
+static char sc_cached_version[SF_SC_INERTIA_VERSION_MAX];
+static char sc_cached_domain[128];
+static char sc_cached_language[8];
+
+static int sc_valid_media_id(const char *id)
+{
+    const unsigned char *p = (const unsigned char *)id;
+    if (!p || !*p || strlen(id) >= SF_MEDIA_ID_MAX) return 0;
+    for (; *p; ++p) if (!(isalnum(*p) || *p == '-')) return 0;
+    return 1;
+}
+
+static SfProviderResult sc_get_page_version(const char *domain, const char *language)
+{
+    char url[SC_URL_CAPACITY], json[SC_RESPONSE_CAPACITY], version[SF_SC_INERTIA_VERSION_MAX];
+    size_t bytes = 0, json_size = 0;
+    int status = 0, n;
+    SfHttpStreamHeader headers[4];
+    n = snprintf(url, sizeof(url), "https://%s/%s/", domain, language);
+    if (n < 0 || (size_t)n >= sizeof(url)) return SF_PROVIDER_ERR_CAPACITY;
+    memset(headers, 0, sizeof(headers));
+    snprintf(headers[0].name, sizeof(headers[0].name), "Accept");
+    snprintf(headers[0].value, sizeof(headers[0].value), "text/html,application/xhtml+xml");
+    snprintf(headers[1].name, sizeof(headers[1].name), "Accept-Language");
+    snprintf(headers[1].value, sizeof(headers[1].value), "%s", strcmp(language, "en") == 0 ? "en-US,en;q=0.9" : "it-IT,it;q=0.9");
+    snprintf(headers[2].name, sizeof(headers[2].name), "Cookie");
+    snprintf(headers[2].value, sizeof(headers[2].value), "language=%s", language);
+    snprintf(headers[3].name, sizeof(headers[3].name), "User-Agent");
+    snprintf(headers[3].value, sizeof(headers[3].value), "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36");
+    {
+        SfProviderResult r = sf_http_get_with_headers(url, headers, 4, sc_response,
+            sizeof(sc_response), &bytes, &status);
+        if (r != SF_PROVIDER_OK) return r;
+    }
+    if (sf_sc_parse_inertia_page(sc_response, bytes, json, sizeof(json),
+        &json_size, version, sizeof(version)) != SF_PROVIDER_OK || version[0] == 0)
+        return SF_PROVIDER_ERR_PARSE;
+    snprintf(sc_cached_version, sizeof(sc_cached_version), "%s", version);
+    snprintf(sc_cached_domain, sizeof(sc_cached_domain), "%s", domain);
+    snprintf(sc_cached_language, sizeof(sc_cached_language), "%s", language);
+    return SF_PROVIDER_OK;
+}
+
+SfProviderResult sf_sc_get_details(const char *domain, const char *language,
+    const char *media_id, SfMediaItem *item)
+{
+    char url[SC_URL_CAPACITY], referer[SC_URL_CAPACITY];
+    SfHttpStreamHeader headers[6];
+    size_t bytes = 0;
+    int status = 0, n, attempt;
+    SfProviderResult result;
+    if (!sc_valid_domain(domain) || !sc_valid_language(language) ||
+        !sc_valid_media_id(media_id) || !item) return SF_PROVIDER_ERR_PARSE;
+    if (strcmp(sc_cached_domain, domain) != 0 ||
+        strcmp(sc_cached_language, language) != 0 || sc_cached_version[0] == 0) {
+        result = sc_get_page_version(domain, language);
+        if (result != SF_PROVIDER_OK) return result;
+    }
+    n = snprintf(referer, sizeof(referer), "https://%s/%s/", domain, language);
+    if (n < 0 || (size_t)n >= sizeof(referer)) return SF_PROVIDER_ERR_CAPACITY;
+    n = snprintf(url, sizeof(url), "https://%s/%s/titles/%s?lang=%s",
+        domain, language, media_id, language);
+    if (n < 0 || (size_t)n >= sizeof(url)) return SF_PROVIDER_ERR_CAPACITY;
+
+    for (attempt = 0; attempt < 2; ++attempt) {
+        memset(headers, 0, sizeof(headers));
+        snprintf(headers[0].name, sizeof(headers[0].name), "X-Inertia");
+        snprintf(headers[0].value, sizeof(headers[0].value), "true");
+        snprintf(headers[1].name, sizeof(headers[1].name), "X-Inertia-Version");
+        snprintf(headers[1].value, sizeof(headers[1].value), "%s", sc_cached_version);
+        snprintf(headers[2].name, sizeof(headers[2].name), "X-Requested-With");
+        snprintf(headers[2].value, sizeof(headers[2].value), "XMLHttpRequest");
+        snprintf(headers[3].name, sizeof(headers[3].name), "Accept");
+        snprintf(headers[3].value, sizeof(headers[3].value), "application/json, text/plain, */*");
+        snprintf(headers[4].name, sizeof(headers[4].name), "Referer");
+        snprintf(headers[4].value, sizeof(headers[4].value), "%s", referer);
+        snprintf(headers[5].name, sizeof(headers[5].name), "Cookie");
+        snprintf(headers[5].value, sizeof(headers[5].value), "language=%s", language);
+        result = sf_http_get_with_headers(url, headers, 6, sc_response,
+            sizeof(sc_response), &bytes, &status);
+        if (result == SF_PROVIDER_OK)
+            return sf_sc_parse_details(sc_response, bytes, language, domain, item);
+        if (status != 409 || attempt != 0) return result;
+        result = sc_get_page_version(domain, language);
+        if (result != SF_PROVIDER_OK) return result;
+    }
+    return SF_PROVIDER_ERR_NETWORK;
+}
