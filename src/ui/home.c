@@ -19,6 +19,7 @@
 #include "streamflix/i18n.h"
 #include "streamflix/local_library.h"
 #include "streamflix/vita_player.h"
+#include "streamflix/lua_ui.h"
 
 #define SF_SCREEN_W 960
 #define SF_SCREEN_H 544
@@ -207,6 +208,7 @@ void sf_home_init(void)
     g_search_task = SF_TASK_NONE;
     snprintf(g_search_message, sizeof(g_search_message),
         "%s", sf_i18n_get(SF_TXT_SEARCH_PROMPT));
+    sf_lua_ui_init();
 }
 
 static void sf_free_list_posters(void)
@@ -1812,7 +1814,7 @@ static void sf_draw_player(void)
         sf_i18n_translate("X PAUSE/RESUME  LEFT/RIGHT SEEK  UP/DOWN VOLUME  O STOP"));
 }
 
-void sf_home_draw(void)
+static void sf_home_draw_legacy(void)
 {
     vita2d_draw_rectangle(0, 0, SF_SCREEN_W, SF_SCREEN_H, SF_COLOR_BG);
     vita2d_draw_rectangle(0, 0, SF_SCREEN_W, 76, SF_COLOR_PANEL);
@@ -1928,8 +1930,162 @@ void sf_home_draw(void)
     }
 }
 
+
+static size_t sf_home_ui_collect_items(char items[12][128], unsigned int *display_selected)
+{
+    size_t count = 0, total = 0, first = 0, i;
+    unsigned int selected = g_selected_card;
+    if (display_selected != NULL) *display_selected = 0;
+
+    if (g_search_active) {
+        total = g_search_count;
+    } else if (g_selected_tab == SF_LOCAL_TAB) {
+        total = sf_local_library_count();
+    } else if (g_selected_tab == SF_PROVIDER_TAB) {
+        if (g_provider_nav_mode == 0) total = SF_PROVIDER_LANGUAGE_COUNT;
+        else if (g_provider_nav_mode == 1) {
+            for (i = 0; i < sf_provider_registry_count(); ++i) {
+                const SfProviderDescriptor *p = sf_provider_registry_get(i);
+                if (p != NULL && strcmp(p->language,
+                    g_provider_languages[g_provider_language]) == 0) ++total;
+            }
+        } else if (g_provider_nav_mode == 3) total = g_iptv_channel_count;
+        else total = 1;
+    } else if (g_selected_tab == SF_IPTV_TAB) {
+        total = g_iptv_nav_mode == 0
+            ? sf_iptv_presets_count() : g_iptv_channel_count;
+    } else if (g_detail_mode && g_tv_nav_mode == 1) {
+        total = g_season_count;
+        selected = g_selected_season;
+    } else if (g_detail_mode && g_tv_nav_mode == 2) {
+        total = g_episode_count;
+        selected = g_selected_episode;
+    } else if (g_detail_mode) {
+        total = 1;
+        selected = 0;
+    } else if (g_selected_tab == 0) {
+        total = sf_catalog_count();
+    } else {
+        total = g_search_count;
+    }
+
+    first = selected > 3u ? (size_t)selected - 3u : 0u;
+    if (first + 7u > total && total > 7u) first = total - 7u;
+    for (i = first; i < total && count < 7u; ++i) {
+        const char *label = NULL;
+        char fallback[128];
+        fallback[0] = '\0';
+
+        if (g_search_active || g_selected_tab == 1 ||
+            g_selected_tab == 2 || g_selected_tab == SF_FAVORITES_TAB) {
+            if (i < g_search_count) label = g_search_results[i].title;
+        } else if (g_selected_tab == SF_LOCAL_TAB) {
+            const SfLocalVideo *video = sf_local_library_get(i);
+            if (video != NULL) label = video->title;
+        } else if (g_selected_tab == SF_PROVIDER_TAB) {
+            if (g_provider_nav_mode == 0) {
+                static const char *languages[] = {
+                    "Italiano", "English", "Espanol", "Francais",
+                    "Deutsch", "Polski", "Unclassified"
+                };
+                if (i < SF_PROVIDER_LANGUAGE_COUNT) label = languages[i];
+            } else if (g_provider_nav_mode == 1) {
+                size_t visible = 0, j;
+                for (j = 0; j < sf_provider_registry_count(); ++j) {
+                    const SfProviderDescriptor *p = sf_provider_registry_get(j);
+                    if (p == NULL || strcmp(p->language,
+                        g_provider_languages[g_provider_language]) != 0) continue;
+                    if (visible++ == i) { label = p->name; break; }
+                }
+            } else if (g_provider_nav_mode == 3) {
+                if (i < g_iptv_channel_count) label = g_iptv_channels[i].name;
+            } else {
+                const SfProviderDescriptor *p =
+                    sf_provider_registry_get(g_provider_selected);
+                label = p != NULL ? p->name : "Provider details";
+            }
+        } else if (g_selected_tab == SF_IPTV_TAB) {
+            if (g_iptv_nav_mode == 0) {
+                const SfIptvPreset *preset = sf_iptv_presets_get(i);
+                if (preset != NULL) label = preset->name;
+            } else if (i < g_iptv_channel_count) {
+                label = g_iptv_channels[i].name;
+            }
+        } else if (g_detail_mode && g_tv_nav_mode == 1) {
+            if (i < g_season_count) {
+                snprintf(fallback, sizeof(fallback), "Season %d",
+                    g_seasons[i].season_number);
+                label = fallback;
+            }
+        } else if (g_detail_mode && g_tv_nav_mode == 2) {
+            if (i < g_episode_count) label = g_episodes[i].name;
+        } else if (g_detail_mode) {
+            label = g_detail_item.title;
+        } else if (g_selected_tab == 0) {
+            const SfMediaItem *item = sf_catalog_get(i);
+            if (item != NULL) label = item->title;
+        } else if (i < g_search_count) {
+            label = g_search_results[i].title;
+        }
+
+        if (label == NULL || label[0] == '\0') label = "No title available";
+        snprintf(items[count], sizeof(items[count]), "%s", label);
+        ++count;
+    }
+
+    if (display_selected != NULL && selected >= first) {
+        *display_selected = (unsigned int)(selected - first);
+    }
+    return count;
+}
+
+void sf_home_draw(void)
+{
+    char items[12][128];
+    const char *item_ptrs[12];
+    unsigned int display_selected = 0;
+    size_t count, i;
+
+    if (g_player_active) {
+        sf_draw_player();
+        return;
+    }
+
+#ifdef SF_ENABLE_FFMPEG_HLS
+    if (sf_ffmpeg_player_is_active()) {
+        SfFfmpegPlayerStatus status;
+        char status_line[112];
+        sf_ffmpeg_player_draw();
+        sf_ffmpeg_player_get_status(&status);
+        if (status.state == SF_FFMPEG_PLAYER_OPENING)
+            snprintf(status_line, sizeof(status_line), "CONNECTING TO STREAM...");
+        else if (status.state == SF_FFMPEG_PLAYER_PLAYING)
+            snprintf(status_line, sizeof(status_line), "PLAYING");
+        else if (status.state == SF_FFMPEG_PLAYER_PAUSED)
+            snprintf(status_line, sizeof(status_line), "PAUSED");
+        else if (status.state == SF_FFMPEG_PLAYER_ERROR)
+            snprintf(status_line, sizeof(status_line), "STREAM ERROR: %d", status.error_code);
+        else
+            snprintf(status_line, sizeof(status_line), "STREAM ENDED");
+        sf_lua_ui_draw(g_selected_tab, g_selected_card, status_line, 0,
+            "", NULL, 0, g_network_player_title, 1);
+        return;
+    }
+#endif
+
+    count = sf_home_ui_collect_items(items, &display_selected);
+    for (i = 0; i < count; ++i) item_ptrs[i] = items[i];
+    if (sf_lua_ui_ready()) {
+        sf_lua_ui_draw(g_selected_tab, display_selected, g_search_message,
+            g_search_active, g_search_query, item_ptrs, count, "", 0);
+    } else {
+        sf_home_draw_legacy();
+    }
+}
+
 void sf_home_shutdown(void)
 {
+    sf_lua_ui_shutdown();
 #ifdef SF_ENABLE_FFMPEG_HLS
     sf_ffmpeg_player_stop();
 #endif
