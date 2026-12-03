@@ -31,7 +31,7 @@ static int sf_http_stream_url(const char *url)
 }
 
 static const char *sf_find_bytes(const char *haystack, size_t haystack_len,
-                                    const char *needle, size_t needle_len)
+                                 const char *needle, size_t needle_len)
 {
     size_t i;
     if (needle_len == 0 || haystack_len < needle_len) return NULL;
@@ -48,7 +48,7 @@ static void sf_attr(const char *line, size_t len, const char *key,
     size_t i = 0;
     if (cap == 0) return;
     out[0] = '\0';
-    while (i + key_len + 2 < len) {
+    while (i + key_len + 1 < len) {
         size_t value_start, value_end;
         if ((i == 0 || line[i - 1] == ' ' || line[i - 1] == ',') &&
             memcmp(line + i, key, key_len) == 0 &&
@@ -70,11 +70,23 @@ static void sf_attr(const char *line, size_t len, const char *key,
     }
 }
 
+static void sf_epg_attr(const char *line, size_t len, char *out, size_t cap)
+{
+    char candidate[SF_IPTV_CHANNEL_EPG_URL_MAX];
+    sf_attr(line, len, "tvg-url", candidate, sizeof(candidate));
+    if (candidate[0] == '\0') sf_attr(line, len, "url-tvg", candidate, sizeof(candidate));
+    if (candidate[0] == '\0') sf_attr(line, len, "x-tvg-url", candidate, sizeof(candidate));
+    if (sf_http_stream_url(candidate)) {
+        snprintf(out, cap, "%s", candidate);
+    }
+}
+
 int sf_iptv_parse_m3u(const char *data, size_t size,
                       SfIptvChannel *channels, size_t capacity, size_t *written)
 {
     size_t pos = 0, count = 0;
     SfIptvChannel pending;
+    char global_epg_url[SF_IPTV_CHANNEL_EPG_URL_MAX] = {0};
     int have_info = 0;
 
     if (written == NULL) return -1;
@@ -91,7 +103,9 @@ int sf_iptv_parse_m3u(const char *data, size_t size,
         while (len > 0 && isspace((unsigned char)data[start + len - 1])) --len;
         if (len == 0) continue;
 
-        if (len >= 7 && memcmp(data + start, "#EXTINF", 7) == 0) {
+        if (len >= 7 && memcmp(data + start, "#EXTM3U", 7) == 0) {
+            sf_epg_attr(data + start, len, global_epg_url, sizeof(global_epg_url));
+        } else if (len >= 7 && memcmp(data + start, "#EXTINF", 7) == 0) {
             const char *comma = memchr(data + start, ',', len);
             memset(&pending, 0, sizeof(pending));
             if (comma != NULL && comma < data + start + len) {
@@ -100,21 +114,30 @@ int sf_iptv_parse_m3u(const char *data, size_t size,
                 while (name_len > 0 && isspace((unsigned char)*name)) { ++name; --name_len; }
                 sf_copy(pending.name, sizeof(pending.name), name, name_len);
             }
+            sf_attr(data + start, len, "tvg-id", pending.tvg_id, sizeof(pending.tvg_id));
+            sf_attr(data + start, len, "tvg-name", pending.tvg_name, sizeof(pending.tvg_name));
             sf_attr(data + start, len, "tvg-logo", pending.logo, sizeof(pending.logo));
             sf_attr(data + start, len, "group-title", pending.group, sizeof(pending.group));
+            sf_attr(data + start, len, "tvg-language", pending.tvg_language, sizeof(pending.tvg_language));
+            sf_attr(data + start, len, "tvg-country", pending.tvg_country, sizeof(pending.tvg_country));
+            sf_epg_attr(data + start, len, pending.epg_url, sizeof(pending.epg_url));
+            if (pending.epg_url[0] == '\0' && global_epg_url[0] != '\0')
+                snprintf(pending.epg_url, sizeof(pending.epg_url), "%s", global_epg_url);
+            if (pending.tvg_name[0] == '\0' && pending.tvg_id[0] == '\0')
+                snprintf(pending.tvg_name, sizeof(pending.tvg_name), "%s", pending.name);
             sf_attr(data + start, len, "http-user-agent", pending.user_agent, sizeof(pending.user_agent));
             sf_attr(data + start, len, "http-referrer", pending.referrer, sizeof(pending.referrer));
             have_info = pending.name[0] != '\0';
         } else if (len > 14 && memcmp(data + start, "#EXTVLCOPT:", 11) == 0 && have_info) {
             if (sf_find_bytes(data + start, len, "http-user-agent=", 16) != NULL) {
                 const char *v = sf_find_bytes(data + start, len, "http-user-agent=", 16) + 16;
-                sf_copy(pending.user_agent, sizeof(pending.user_agent), v,
-                    strcspn(v, "\r\n"));
+                sf_copy(pending.user_agent, sizeof(pending.user_agent), v, strcspn(v, "\r\n"));
             } else if (sf_find_bytes(data + start, len, "http-referrer=", 14) != NULL) {
                 const char *v = sf_find_bytes(data + start, len, "http-referrer=", 14) + 14;
-                sf_copy(pending.referrer, sizeof(pending.referrer), v,
-                    strcspn(v, "\r\n"));
+                sf_copy(pending.referrer, sizeof(pending.referrer), v, strcspn(v, "\r\n"));
             }
+        } else if (len > 9 && memcmp(data + start, "#EXTGRP:", 8) == 0 && have_info) {
+            sf_copy(pending.group, sizeof(pending.group), data + start + 8, len - 8);
         } else if (have_info && ((len >= 8 && memcmp(data + start, "https://", 8) == 0) ||
                                  (len >= 7 && memcmp(data + start, "http://", 7) == 0))) {
             char url[SF_IPTV_CHANNEL_URL_MAX];
@@ -124,8 +147,8 @@ int sf_iptv_parse_m3u(const char *data, size_t size,
                     *written = count;
                     return -2;
                 }
-                pending.url[0] = '\0';
                 snprintf(pending.url, sizeof(pending.url), "%s", url);
+                pending.source_index = (unsigned int)count;
                 channels[count++] = pending;
             }
             have_info = 0;
