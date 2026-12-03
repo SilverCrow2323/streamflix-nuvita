@@ -26,6 +26,7 @@ if(SF_BUILD_TESTS)
         src/providers/dailymotion_parser.c
         src/providers/tmdb_parser.c
         src/providers/streamingcommunity_parser.c
+    src/providers/streamingcommunity_inertia.c
         src/providers/streamingcommunity_inertia.c
         src/net/url_policy.c
         src/playback/yuv.c
