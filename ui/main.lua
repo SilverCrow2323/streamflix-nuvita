@@ -254,6 +254,69 @@ local function draw_catalog(state, items, selected, title)
     end
 end
 
+local function draw_flag(code, x, y)
+    if code == "it" then
+        rect(x, y, 12, 22, C.flag_green)
+        rect(x + 12, y, 12, 22, C.flag_white)
+        rect(x + 24, y, 12, 22, C.flag_red)
+    elseif code == "fr" then
+        rect(x, y, 12, 22, C.flag_blue)
+        rect(x + 12, y, 12, 22, C.flag_white)
+        rect(x + 24, y, 12, 22, C.flag_red)
+    elseif code == "es" then
+        rect(x, y, 36, 6, C.flag_red)
+        rect(x, y + 6, 36, 10, C.flag_yellow)
+        rect(x, y + 16, 36, 6, C.flag_red)
+    elseif code == "de" then
+        rect(x, y, 36, 7, C.flag_black)
+        rect(x, y + 7, 36, 8, C.flag_red)
+        rect(x, y + 15, 36, 7, C.flag_yellow)
+    elseif code == "pl" then
+        rect(x, y, 36, 11, C.flag_white)
+        rect(x, y + 11, 36, 11, C.flag_red)
+    elseif code == "en" then
+        rect(x, y, 36, 22, C.flag_blue)
+        rect(x + 14, y, 8, 22, C.flag_white)
+        rect(x, y + 7, 36, 8, C.flag_white)
+        rect(x + 16, y, 4, 22, C.flag_red)
+        rect(x, y + 9, 36, 4, C.flag_red)
+    end
+end
+
+local function draw_language_setup(state)
+    local languages = {
+        { "it", "Italian", "ITALIAN" },
+        { "en", "English", "ENGLISH" },
+        { "es", "Spanish", "ESPANOL" },
+        { "fr", "French", "FRANCAIS" },
+        { "de", "German", "DEUTSCH" },
+        { "pl", "Polish", "POLSKI" }
+    }
+    rect(0, 0, 960, 544, C.background)
+    rect(0, 0, 960, 5, C.accent)
+    rect(104, 54, 752, 438, C.surface)
+    rect(104, 54, 5, 438, C.accent)
+    text(146, 104, 30, C.white, "WELCOME TO STREAMFLIX NUVITA")
+    text(146, 139, 23, C.accent, "Choose your content languages")
+    text(146, 169, 16, C.muted, "Select one or more languages. Only matching providers and live TV sources will be shown.")
+    for i, language in ipairs(languages) do
+        local y = 195 + (i - 1) * 44
+        if i - 1 == (tonumber(state.language_selected) or 0) then
+            rect(132, y - 25, 696, 37, C.raised)
+            rect(132, y - 25, 4, 37, C.accent)
+        end
+        draw_flag(language[1], 154, y - 17)
+        text(210, y, 19, C.white, language[2])
+        local enabled = ((tonumber(state.language_mask) or 1) & (1 << (i - 1))) ~= 0
+        rect(772, y - 18, 24, 24, enabled and C.accent or C.line)
+        if enabled then
+            rect(778, y - 12, 12, 12, C.white)
+        end
+    end
+    line(142, 466, 674)
+    text(146, 484, 15, C.white, "UP/DOWN MOVE   CROSS TOGGLE   TRIANGLE CONTINUE")
+end
+
 function draw(state)
     if state.player_active then
         draw_player(state)
@@ -262,6 +325,11 @@ function draw(state)
 
     if boot_frames < BOOT_DURATION then
         draw_boot()
+        return
+    end
+
+    if state.language_setup then
+        draw_language_setup(state)
         return
     end
 
