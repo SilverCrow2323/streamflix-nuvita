@@ -116,6 +116,7 @@ static int test_provider_registry(void)
     CHECK((pluto->capabilities & SF_PROVIDER_CAP_LIVE) != 0);
 
     CHECK(sf_provider_registry_find("streaming-community-it") != NULL);
+    CHECK((sf_provider_registry_find("streaming-community-it")->capabilities & SF_PROVIDER_CAP_STREAMS) != 0);
     CHECK(strcmp(sf_provider_registry_find("fanpelis")->language, "es") == 0);
     CHECK(strcmp(sf_provider_registry_find("serien-stream")->language, "de") == 0);
     CHECK(strcmp(sf_provider_registry_find("wiflix")->language, "fr") == 0);
@@ -248,7 +249,7 @@ static int test_extractor_registry(void)
     const SfExtractorDescriptor *direct;
     const SfExtractorDescriptor *dailymotion;
 
-    CHECK(sf_extractor_registry_count() == 112);
+    CHECK(sf_extractor_registry_count() == 113);
     first = sf_extractor_registry_get(0);
     CHECK(first != NULL);
     CHECK(first->status == SF_EXTRACTOR_RESEARCH);
@@ -257,6 +258,8 @@ static int test_extractor_registry(void)
     CHECK(strcmp(filemoon->upstream_class, "FilemoonExtractor()") == 0);
     dailymotion = sf_extractor_registry_find("dailymotion");
     CHECK(dailymotion != NULL && dailymotion->status == SF_EXTRACTOR_PORTABLE);
+    CHECK(sf_extractor_registry_find("vixcloud") != NULL);
+    CHECK(sf_extractor_registry_find("vixcloud")->status == SF_EXTRACTOR_PORTABLE);
     direct = sf_extractor_registry_find("direct-hls");
     CHECK(direct != NULL && direct->status == SF_EXTRACTOR_AVAILABLE);
     nested = sf_extractor_registry_find("rabbitstream-extractor-megacloud");
