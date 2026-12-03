@@ -2,6 +2,8 @@
 #define STREAMFLIX_STREAMINGCOMMUNITY_H
 #include <stddef.h>
 #include "streamflix/provider.h"
+#define SF_SC_INERTIA_VERSION_MAX 96
+SfProviderResult sf_sc_parse_inertia_page(const char *html, size_t html_size, char *json, size_t json_capacity, size_t *json_size, char *version, size_t version_capacity);
 SfProviderResult sf_sc_search(const char *domain, const char *language, const char *query, unsigned int page, SfMediaItem *items, size_t capacity, size_t *written);
 SfProviderResult sf_sc_get_movies(const char *domain, const char *language, unsigned int page, SfMediaItem *items, size_t capacity, size_t *written);
 SfProviderResult sf_sc_build_archive_url(const char *domain, const char *language, unsigned int page, const char *type, char *url, size_t url_capacity);
