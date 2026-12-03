@@ -171,6 +171,31 @@ local function draw_home(state, items, selected)
     end
 end
 
+local function draw_search_keyboard(state)
+    local keys = {
+        "A","B","C","D","E","F","G","H","I","J",
+        "K","L","M","N","O","P","Q","R","S","T",
+        "U","V","W","X","Y","Z","0","1","2","3",
+        "4","5","6","7","8","9","-","_","SPACE","."
+    }
+    text(224, 232, 15, C.accent, "SELECT A KEY AND PRESS CROSS")
+    for i = 1, 40 do
+        local row = math.floor((i - 1) / 10)
+        local col = (i - 1) % 10
+        local x = 222 + col * 44
+        local y = 248 + row * 53
+        if i - 1 == (tonumber(state.keyboard_index) or 0) then
+            rect(x, y, 39, 43, C.accent)
+            text(x + 9, y + 28, keys[i] == "SPACE" and 11 or 17, C.white, keys[i])
+        else
+            rect(x, y, 39, 43, C.raised)
+            text(x + (keys[i] == "SPACE" and 2 or 9), y + 28,
+                keys[i] == "SPACE" and 11 or 17, C.muted, keys[i])
+        end
+    end
+    text(224, 470, 13, C.muted, "TRIANGLE SEARCH  CIRCLE DELETE  SQUARE CLEAR")
+end
+
 local function draw_catalog(state, items, selected, title)
     text(214, 109, 14, C.muted, "BROWSE  /  " .. title)
     rect(204, 126, 472, 350, C.surface)
@@ -180,7 +205,9 @@ local function draw_catalog(state, items, selected, title)
     end
     line(222, 202, 436)
 
-    if #items == 0 then
+    if state.searching then
+        draw_search_keyboard(state)
+    elseif #items == 0 then
         text(238, 260, 18, C.muted, "No entries to display")
         text(238, 291, 15, C.muted, state.status or "Select another section")
     else
