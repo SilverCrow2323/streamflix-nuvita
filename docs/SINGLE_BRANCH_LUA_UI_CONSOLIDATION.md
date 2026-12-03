@@ -28,3 +28,14 @@
 
 ## Current status
 This is an audit and integration policy, not a claim that the feature branches have already been merged. The canonical branch is now `main`. `lua-ui-rebuild` is retained as a safety snapshot until the other feature branches have been selectively reconciled.
+
+## Selective integrations completed on main
+
+- StreamingCommunity archive URL construction is shared by the host-testable core and Vita adapter; locale-scoped archive paths are covered by regression tests.
+- StreamingCommunity Inertia bootstrap parser and detail request handshake are part of the Vita adapter.
+- IPTV channel records now retain `tvg-id`, `tvg-name`, language, country, per-channel/global EPG URL, and original playlist index.
+- IPTV list controls now support playlist order, alphabetical order, group/name order, and optional group labels. The Lua detail pane shows channel group and EPG metadata.
+- Playback API now exposes seek and volume controls, media-keyed resume persistence, and external SRT/WebVTT subtitle loading/status.
+- Local and network player overlays are routed through Lua. Native C remains responsible for drawing the video frame and platform playback services only.
+
+These are source integrations. Embedded audio/subtitle track switching from the final player branch is still pending; no claim of a final VPK or on-device playback verification is made.
