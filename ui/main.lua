@@ -52,17 +52,16 @@ local function draw_boot()
     end
     rect(sweep, 150, 2, 240, C.accent)
 
-    text(188, 246, 48, C.muted, "STREAMFLi")
-    text(184, 242, 48, C.white, "STREAMFLi")
-    text(664, 245, 50, C.accent, "X")
-    text(588, 318, 24, C.muted, "NU")
-    text(636, 358, 56, C.white, "VITA")
-    rect(190, 382, 580 * t, 4, C.accent)
-    rect(190, 392, 580, 2, C.line)
-    text(190, 426, 15, C.muted, "INITIALIZING STREAMFLIX NUVITA")
-    text(770, 426, 15, pulse > 0.5 and C.white or C.muted,
+    if not sf.logo(140, 50, 680, 453) then
+        text(188, 246, 48, C.white, "STREAMFLiX")
+        text(588, 318, 24, C.muted, "NU")
+        text(636, 358, 56, C.white, "VITA")
+    end
+    rect(140, 510, 680 * t, 4, C.accent)
+    rect(140, 518, 680, 2, C.line)
+    text(140, 493, 15, C.muted, "INITIALIZING STREAMFLIX NUVITA")
+    text(770, 493, 15, pulse > 0.5 and C.white or C.muted,
         tostring(math.floor(t * 100)) .. "%")
-    text(190, 470, 14, C.muted, "PLAY  •  DISCOVER  •  REPEAT")
     return true
 end
 
@@ -170,15 +169,25 @@ local function draw_catalog(state, items, selected, title)
     end
 
     rect(692, 126, 236, 350, C.surface)
-    poster(3, 706, 142, 112, 154)
-    text(832, 160, 14, C.accent, "SELECTED")
-    text(832, 190, 15, C.white, items[selected + 1] or "Choose an item")
+    local media = state.media
+    poster(state.detail_mode and 3 or (selected < 3 and selected or 0), 706, 142, 112, 154)
+    text(832, 160, 14, C.accent, state.detail_mode and "DETAILS" or "SELECTED")
+    text(832, 190, 15, C.white, media and media.title or (items[selected + 1] or "Choose an item"))
     line(706, 312, 208)
-    text(706, 340, 15, C.white, "TITLE INFORMATION")
-    text(706, 370, 14, C.muted, "Open a result for details")
-    text(706, 397, 14, C.muted, "Synopsis and metadata")
-    text(706, 424, 14, C.muted, "are shown when provided")
-    text(706, 454, 13, C.muted, "Artwork: cached / pending")
+    if media then
+        local kind = media.type == 2 and "TV SERIES" or "MOVIE"
+        text(706, 340, 15, C.white, kind .. "  /  " .. tostring(media.year or ""))
+        text(706, 366, 14, C.muted, "RATING  " .. string.format("%.1f", (media.rating or 0) / 10) .. "/10")
+        text(706, 392, 14, C.muted, "RUNTIME  " .. tostring(media.duration or 0) .. " MIN")
+        local overview = media.overview or ""
+        text(706, 423, 13, C.muted, overview:sub(1, 30))
+        text(706, 444, 13, C.muted, overview:sub(31, 60))
+    else
+        text(706, 340, 15, C.white, "TITLE INFORMATION")
+        text(706, 370, 14, C.muted, "Metadata appears when")
+        text(706, 397, 14, C.muted, "the selected source provides it")
+        text(706, 454, 13, C.muted, "Artwork: cached / pending")
+    end
 end
 
 function draw(state)
@@ -203,6 +212,14 @@ function draw(state)
 
     if active == 0 and not state.searching then
         draw_home(state, items, selected)
+    elseif active == 5 and state.provider then
+        rect(204, 126, 724, 350, C.surface)
+        text(230, 170, 24, C.white, state.provider.name)
+        text(230, 208, 17, C.muted, "LANGUAGE  " .. state.provider.language)
+        local statuses = { "PLANNED", "EXPERIMENTAL", "AVAILABLE", "UNSUPPORTED" }
+        text(230, 250, 18, C.accent, "STATUS  " .. (statuses[(state.provider.status or 0) + 1] or "UNKNOWN"))
+        text(230, 290, 16, C.muted, "CAPABILITIES  " .. tostring(state.provider.capabilities or 0))
+        text(230, 340, 15, C.muted, "Only verified native adapters are marked available.")
     else
         draw_catalog(state, items, selected, tab[1])
     end
