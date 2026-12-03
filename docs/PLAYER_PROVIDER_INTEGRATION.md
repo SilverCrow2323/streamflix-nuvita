@@ -17,7 +17,7 @@ The IPTV and regional Pluto playlist flows now construct this same `SfStream` co
 
 ## Provider integration status
 
-- IPTV-Org is wired directly to the provider browser through native preset-backed entries: Italy, English-language, News, Sports, Documentary, Movies, Kids and Music. Each entry downloads its corresponding public M3U playlist and exposes live-channel playback through the shared HLS path.
+- IPTV-Org and IPTV Spain are wired directly to the provider browser through native preset-backed entries: Italy, Spain (Spanish-language), English-language, News, Sports, Documentary, Movies, Kids and Music. Each entry downloads its corresponding public M3U playlist and exposes live-channel playback through the shared HLS path.
 - Regional Pluto playlist mappings can provide channel URLs to the HLS player when the third-party playlist is reachable and contains compatible HLS streams; these remain EXPERIMENTAL until independently verified.
 - The 71 Reborn provider descriptors and 111 extractor descriptors are an inventory, not 71 working Vita adapters or 111 working resolvers.
 - StreamingCommunity IT/EN remain PLANNED. No native catalogue, server resolver or authorized source integration is present; do not show them as enabled.
