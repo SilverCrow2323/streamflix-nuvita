@@ -19,7 +19,7 @@
 #define SF_UI_RAISED   RGBA8(26, 36, 54, 255)
 #define SF_UI_ACCENT   RGBA8(240, 68, 94, 255)
 #define SF_UI_WHITE    RGBA8(245, 247, 250, 255)
-#define SF_UI_MUTED    RGBA8(170, 180, 197, 255)
+#define SF_UI_MUTED    RGBA8(211, 220, 232, 255)
 #define SF_UI_LINE     RGBA8(47, 59, 78, 255)
 #define SF_UI_WARNING  RGBA8(245, 190, 84, 255)
 
@@ -51,10 +51,24 @@ static int sf_lua_text(lua_State *L)
     const char *value = luaL_checkstring(L, 5);
     if (size < 15u) size = 15u;
     if (size > 48u) size = 48u;
-    if (g_font != NULL)
+    /*
+     * The Vita font renderer rasterizes the bundled variable Outfit face
+     * very lightly at small UI sizes. A four-pass 1 px overprint gives the
+     * whole Lua interface a stable medium/bold stroke without another font
+     * dependency or a larger texture atlas.
+     */
+    if (g_font != NULL) {
         vita2d_font_draw_text(g_font, (int)x, (int)y, color, size, value);
-    else if (g_fallback != NULL)
-        vita2d_pgf_draw_text(g_fallback, x, y, color, (float)size / 30.0f, value);
+        vita2d_font_draw_text(g_font, (int)x + 1, (int)y, color, size, value);
+        vita2d_font_draw_text(g_font, (int)x, (int)y + 1, color, size, value);
+        vita2d_font_draw_text(g_font, (int)x + 1, (int)y + 1, color, size, value);
+    } else if (g_fallback != NULL) {
+        float scale = (float)size / 30.0f;
+        vita2d_pgf_draw_text(g_fallback, x, y, color, scale, value);
+        vita2d_pgf_draw_text(g_fallback, x + 1.0f, y, color, scale, value);
+        vita2d_pgf_draw_text(g_fallback, x, y + 1.0f, color, scale, value);
+        vita2d_pgf_draw_text(g_fallback, x + 1.0f, y + 1.0f, color, scale, value);
+    }
     return 0;
 }
 
