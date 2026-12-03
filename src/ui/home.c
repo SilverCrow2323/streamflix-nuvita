@@ -123,7 +123,7 @@ static void sf_start_ffmpeg_channel(const SfIptvChannel *channel);
 static unsigned int g_provider_nav_mode;
 static unsigned int g_provider_language;
 static unsigned int g_provider_selected;
-static char g_sc_domain[128] = "streamingunity.fun";
+static char g_sc_domain[128] = "streaming-community.moi";
 static char g_sc_episode_id[SF_MEDIA_ID_MAX];
 static SfStream g_sc_stream;
 #define SF_IPTV_CHANNEL_VIEW_MAX SF_IPTV_CHANNELS_MAX
@@ -1147,7 +1147,7 @@ void sf_home_update(const SceCtrlData *pad)
                     sf_provider_registry_get(g_provider_selected);
                 if (provider != NULL && (strcmp(provider->id, "streaming-community-it") == 0 ||
                     strcmp(provider->id, "streaming-community-en") == 0)) {
-                    snprintf(g_sc_domain, sizeof(g_sc_domain), "%s", "streamingunity.fun");
+                    snprintf(g_sc_domain, sizeof(g_sc_domain), "%s", "streaming-community.moi");
                     g_provider_nav_mode = 4;
                     g_search_query[0] = 0;
                     sf_search_clear_results();
