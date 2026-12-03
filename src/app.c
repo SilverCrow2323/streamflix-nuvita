@@ -24,8 +24,14 @@ void app_update(void)
     SceCtrlData pad;
 
     sceCtrlPeekBufferPositive(0, &pad, 1);
-    if ((pad.buttons & SCE_CTRL_START) != 0) {
+    /*
+     * START is the in-app search key. Quit only on the explicit
+     * START + SELECT chord so normal navigation never terminates the app.
+     */
+    if ((pad.buttons & (SCE_CTRL_START | SCE_CTRL_SELECT)) ==
+        (SCE_CTRL_START | SCE_CTRL_SELECT)) {
         g_should_exit = 1;
+        return;
     }
     sf_home_update(&pad);
 }
