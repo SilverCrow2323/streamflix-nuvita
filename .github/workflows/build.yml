@@ -1,4 +1,4 @@
-name: VitaSDK build
+name: VitaSDK build (HLS-enabled release candidate)
 
 on:
   push:
