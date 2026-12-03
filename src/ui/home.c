@@ -511,7 +511,8 @@ static int sf_search_worker(SceSize args, void *argp)
             g_search_task == SF_TASK_DETAILS_TV) {
             sf_tmdb_clear_poster_slot(3);
             sf_tmdb_download_poster(&g_detail_item, 3);
-        } else if (g_search_task == SF_TASK_SEARCH_MOVIES ||
+        } else if (g_search_task == SF_TASK_SC_SEARCH ||
+                   g_search_task == SF_TASK_SEARCH_MOVIES ||
                    g_search_task == SF_TASK_SEARCH_TV ||
                    g_search_task == SF_TASK_DISCOVER_MOVIES ||
                    g_search_task == SF_TASK_DISCOVER_TV ||
@@ -529,7 +530,8 @@ static int sf_search_worker(SceSize args, void *argp)
     } else if (g_search_task == SF_TASK_DETAILS_MOVIE ||
                g_search_task == SF_TASK_DETAILS_TV) {
         sf_tmdb_clear_poster_slot(3);
-    } else if (g_search_task == SF_TASK_SEARCH_MOVIES ||
+    } else if (g_search_task == SF_TASK_SC_SEARCH ||
+               g_search_task == SF_TASK_SEARCH_MOVIES ||
                g_search_task == SF_TASK_SEARCH_TV ||
                g_search_task == SF_TASK_DISCOVER_MOVIES ||
                g_search_task == SF_TASK_DISCOVER_TV ||
