@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "streamflix/media.h"
 #include "streamflix/provider.h"
+#include "streamflix/iptv.h"
 
 int sf_lua_ui_init(void);
 int sf_lua_ui_ready(void);
@@ -20,7 +21,8 @@ void sf_lua_ui_draw(
     int player_active,
     const SfMediaItem *media,
     int detail_mode,
-    const SfProviderDescriptor *provider
+    const SfProviderDescriptor *provider,
+    const SfIptvChannel *channel
 );
 void sf_lua_ui_shutdown(void);
 
