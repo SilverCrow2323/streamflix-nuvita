@@ -120,8 +120,11 @@ local function draw_player(state)
     text(290, 40, 18, C.muted, state.status or "CONNECTING")
     rect(0, 472, 960, 72, C.surface)
     line(0, 472, 960)
+    if state.subtitle_text and state.subtitle_text ~= "" then
+        text(150, 450, 19, C.white, state.subtitle_text:sub(1, 72))
+    end
     text(28, 505, 19, C.white, state.player_title or "NOW PLAYING")
-    text(28, 530, 15, C.muted, "CROSS PAUSE  LEFT/RIGHT SEEK  UP/DOWN VOLUME  CIRCLE STOP")
+    text(28, 530, 15, C.muted, "CROSS PAUSE  LEFT/RIGHT SEEK  UP/DOWN VOLUME  SQUARE AUDIO  CIRCLE STOP")
 end
 
 local function capability_labels(mask)
