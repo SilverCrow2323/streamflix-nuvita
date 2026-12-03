@@ -1,5 +1,6 @@
 #include <ctype.h>
 #include <stdio.h>
+#include <strings.h>
 #include <string.h>
 #include "streamflix/streamingcommunity.h"
 #include "streamflix/http.h"
