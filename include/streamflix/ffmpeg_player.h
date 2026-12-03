@@ -43,6 +43,8 @@ void sf_ffmpeg_player_clear_external_subtitles(void);
 void sf_ffmpeg_player_update(void);
 void sf_ffmpeg_player_draw(void);
 void sf_ffmpeg_player_set_paused(int paused);
+int sf_ffmpeg_player_seek(uint64_t position_ms);
+void sf_ffmpeg_player_set_volume(int volume);
 void sf_ffmpeg_player_get_status(SfFfmpegPlayerStatus *status);
 int sf_ffmpeg_player_is_active(void);
 void sf_ffmpeg_player_stop(void);
