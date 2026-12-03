@@ -14,6 +14,16 @@ local function tab_label(index)
 end
 
 function draw(state)
+    if state.player_active then
+        rect(0, 0, 960, 72, C.surface)
+        text(36, 44, 21, C.accent, "STREAMFLIX")
+        text(264, 44, 17, C.white, state.status or "CONNECTING")
+        rect(0, 472, 960, 72, C.surface)
+        text(36, 502, 18, C.white, state.player_title or "NOW PLAYING")
+        text(36, 530, 16, C.muted, "CROSS  PAUSE / RESUME       CIRCLE  STOP")
+        return
+    end
+
     local active = math.max(0, math.min(6, tonumber(state.tab) or 0))
     local selected = tonumber(state.selected) or 0
     local items = state.items or {}
@@ -77,10 +87,4 @@ function draw(state)
         text(48, 467, 16, C.muted, state.status)
     end
 
-    if state.player_active then
-        rect(32, 151, 896, 326, C.background)
-        text(58, 205, 25, C.white, "NOW PLAYING")
-        text(58, 244, 18, C.muted, state.player_title or "Stream")
-        text(58, 420, 17, C.white, "CROSS  PAUSE / RESUME       CIRCLE  STOP")
-    end
 end
