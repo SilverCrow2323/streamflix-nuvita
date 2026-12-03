@@ -218,7 +218,11 @@ static const SfProviderDescriptor g_providers[] = {
         SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES
     },
     {
-        "iptv-org", "IPTV Org", "en", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        "iptv-org", "IPTV Org", "it", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
+        SF_PROVIDER_CAP_LIVE
+    },
+    {
+        "iptv-spain", "IPTV Spain", "es", SF_PROVIDER_LIVE_TV, SF_PROVIDER_AVAILABLE,
         SF_PROVIDER_CAP_LIVE
     },
     {
