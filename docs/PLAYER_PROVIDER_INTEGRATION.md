@@ -1,0 +1,28 @@
+# Provider-to-player integration
+
+## Shared stream contract
+
+Provider adapters must return a normalized `SfStream` from `include/streamflix/media.h`. The presentation layer must not parse provider pages or infer stream protocols.
+
+The FFmpeg-vita backend exposes `sf_ffmpeg_player_open_stream(const SfStream *)`. It validates the descriptor and currently accepts **HLS only**. URLs are passed through NuVita's HTTPS URL policy and SceHttp TLS verification; provider headers are copied into bounded host-owned buffers. Credentials are not forwarded across origins by the HTTP bridge.
+
+The IPTV and regional Pluto playlist flows now construct this same `SfStream` contract and use the shared player entry point. This removes the old special-case raw URL call.
+
+## Supported playback paths
+
+- Local MP4: SceAvPlayer; device codec/profile compatibility still requires hardware validation.
+- Network HLS: optional FFmpeg-vita backend, H.264 + AAC decode path, authenticated HTTPS custom I/O. Cross-build success does not equal hardware playback validation.
+- Remote MP4: not enabled; current custom HTTP I/O is sequential/non-seekable and the FFmpeg build does not expose a verified remote MP4 path.
+- DASH, DRM, encrypted HLS and browser-challenge streams: unsupported.
+
+## Provider integration status
+
+- Public IPTV M3U presets and regional Pluto playlist mappings can provide channel URLs to the HLS player when the selected playlist contains compatible, reachable HLS streams.
+- The 71 Reborn provider descriptors and 111 extractor descriptors are an inventory, not 71 working Vita adapters or 111 working resolvers.
+- StreamingCommunity IT/EN remain PLANNED. No native catalogue, server resolver or authorized source integration is present; do not show them as enabled.
+- Other on-demand providers remain PLANNED until individually implemented and tested. A provider adapter must not be marked AVAILABLE because its name exists in the registry.
+- User-supplied streams and playlists are supported only within the declared protocol, TLS and codec limits.
+
+## Device acceptance
+
+Before enabling any provider as AVAILABLE, verify its real catalogue and server flow, stream descriptor, supported HLS codecs, TLS/redirect behavior, audio/video sync, stop/cancel, network loss and memory bounds on a physical Vita. Use content the user is authorized to access. Never bypass DRM, CAPTCHA, authentication or access controls.
