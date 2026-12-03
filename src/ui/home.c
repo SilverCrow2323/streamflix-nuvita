@@ -785,6 +785,18 @@ void sf_home_update(const SceCtrlData *pad)
         } else if (pressed & SCE_CTRL_CROSS) {
             sf_ffmpeg_player_set_paused(
                 network_status.state != SF_FFMPEG_PLAYER_PAUSED);
+        } else if (pressed & SCE_CTRL_LEFT) {
+            uint64_t target = network_status.position_ms > 10000U
+                ? network_status.position_ms - 10000U : 0U;
+            sf_ffmpeg_player_seek(target);
+        } else if (pressed & SCE_CTRL_RIGHT) {
+            sf_ffmpeg_player_seek(network_status.position_ms + 10000U);
+        } else if (pressed & SCE_CTRL_UP) {
+            if (g_player_volume < 10) ++g_player_volume;
+            sf_ffmpeg_player_set_volume(g_player_volume);
+        } else if (pressed & SCE_CTRL_DOWN) {
+            if (g_player_volume > 0) --g_player_volume;
+            sf_ffmpeg_player_set_volume(g_player_volume);
         }
         return;
     }
