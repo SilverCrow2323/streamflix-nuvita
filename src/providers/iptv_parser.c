@@ -70,6 +70,25 @@ static void sf_attr(const char *line, size_t len, const char *key,
     }
 }
 
+/* Copy an EXTVLCOPT value using the current line length only. */
+static void sf_option_value(const char *line, size_t len, const char *prefix,
+                            char *out, size_t cap)
+{
+    size_t prefix_len = strlen(prefix);
+    size_t start = prefix_len;
+    size_t end = len;
+    if (cap == 0) return;
+    out[0] = '\0';
+    if (len < prefix_len || memcmp(line, prefix, prefix_len) != 0) return;
+    while (start < end && isspace((unsigned char)line[start])) ++start;
+    while (end > start && isspace((unsigned char)line[end - 1])) --end;
+    if (start < end && line[start] == '"') {
+        ++start;
+        if (end > start && line[end - 1] == '"') --end;
+    }
+    sf_copy(out, cap, line + start, end - start);
+}
+
 int sf_iptv_parse_m3u(const char *data, size_t size,
                       SfIptvChannel *channels, size_t capacity, size_t *written)
 {
@@ -105,15 +124,14 @@ int sf_iptv_parse_m3u(const char *data, size_t size,
             sf_attr(data + start, len, "http-user-agent", pending.user_agent, sizeof(pending.user_agent));
             sf_attr(data + start, len, "http-referrer", pending.referrer, sizeof(pending.referrer));
             have_info = pending.name[0] != '\0';
-        } else if (len > 14 && memcmp(data + start, "#EXTVLCOPT:", 11) == 0 && have_info) {
-            if (sf_find_bytes(data + start, len, "http-user-agent=", 16) != NULL) {
-                const char *v = sf_find_bytes(data + start, len, "http-user-agent=", 16) + 16;
-                sf_copy(pending.user_agent, sizeof(pending.user_agent), v,
-                    strcspn(v, "\r\n"));
-            } else if (sf_find_bytes(data + start, len, "http-referrer=", 14) != NULL) {
-                const char *v = sf_find_bytes(data + start, len, "http-referrer=", 14) + 14;
-                sf_copy(pending.referrer, sizeof(pending.referrer), v,
-                    strcspn(v, "\r\n"));
+        } else if (len > 11 && memcmp(data + start, "#EXTVLCOPT:", 11) == 0 && have_info) {
+            const char *option = data + start + 11;
+            size_t option_len = len - 11;
+            sf_option_value(option, option_len, "http-user-agent=",
+                pending.user_agent, sizeof(pending.user_agent));
+            if (pending.user_agent[0] == '\\0') {
+                sf_option_value(option, option_len, "http-referrer=",
+                    pending.referrer, sizeof(pending.referrer));
             }
         } else if (have_info && ((len >= 8 && memcmp(data + start, "https://", 8) == 0) ||
                                  (len >= 7 && memcmp(data + start, "http://", 7) == 0))) {
