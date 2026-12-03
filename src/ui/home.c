@@ -837,6 +837,11 @@ void sf_home_update(const SceCtrlData *pad)
         } else if (pressed & SCE_CTRL_DOWN) {
             if (g_player_volume > 0) --g_player_volume;
             sf_ffmpeg_player_set_volume(g_player_volume);
+        } else if ((pressed & SCE_CTRL_SQUARE) &&
+            network_status.audio_track_count > 1) {
+            unsigned int next_audio = (network_status.selected_audio_track + 1U) %
+                network_status.audio_track_count;
+            sf_ffmpeg_player_select_audio(next_audio);
         }
         return;
     }
