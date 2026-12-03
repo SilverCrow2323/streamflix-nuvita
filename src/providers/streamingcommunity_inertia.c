@@ -1,5 +1,6 @@
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "streamflix/streamingcommunity.h"
 #include <jansson.h>
@@ -47,7 +48,7 @@ static int sc_entity_decode(const char *src, size_t src_len, char *dst, size_t c
             else if (i + 4 <= src_len && memcmp(src + i, "&lt;", 4) == 0) { replacement = "<"; consumed = 4; }
             else if (i + 4 <= src_len && memcmp(src + i, "&gt;", 4) == 0) { replacement = ">"; consumed = 4; }
             else if (i + 6 <= src_len && memcmp(src + i, "&#x27;", 6) == 0) { replacement = "'"; consumed = 6; }
-            else if (i + 7 <= src_len && memcmp(src + i, "&#039;", 6) == 0) { replacement = "'"; consumed = 6; }
+            else if (i + 6 <= src_len && memcmp(src + i, "&#039;", 6) == 0) { replacement = "'"; consumed = 6; }
             else if (i + 6 <= src_len && memcmp(src + i, "&#34;", 5) == 0) { replacement = "\""; consumed = 5; }
         }
         if (replacement) n = strlen(replacement);
@@ -89,7 +90,7 @@ SfProviderResult sf_sc_parse_inertia_page(const char *html, size_t html_size,
     if (!html || !html_size || !json || json_capacity < 2 || !json_size ||
         !version || version_capacity < 2) return SF_PROVIDER_ERR_PARSE;
     app = NULL;
-    while (app_len + 3 < html_size) {
+    while (app_len + 8 <= html_size) {
         if (memcmp(html + app_len, "id=\"app\"", 8) == 0 ||
             memcmp(html + app_len, "id='app'", 8) == 0) { app = html + app_len; break; }
         ++app_len;
