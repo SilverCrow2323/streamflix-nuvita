@@ -2158,7 +2158,7 @@ static size_t sf_home_ui_collect_items(char items[12][128], unsigned int *displa
         total = g_search_count;
     } else if (g_selected_tab == SF_LOCAL_TAB) {
         total = sf_local_library_count();
-    } else if (g_selected_tab == SF_PROVIDER_TAB) {
+    } else if (g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode != 4) {
         if (g_provider_nav_mode == 0) total = SF_PROVIDER_LANGUAGE_COUNT;
         else if (g_provider_nav_mode == 1) {
             for (i = 0; i < sf_provider_registry_count(); ++i) {
