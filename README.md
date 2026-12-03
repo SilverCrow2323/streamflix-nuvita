@@ -35,6 +35,7 @@ See:
 - Catalogue API and paging: docs/CATALOGUE_API.md
 - Lua UI rebuild plan and acceptance gates: docs/LUA_UI_REBUILD.md
 - Presentation architecture and C/Lua boundary: docs/PRESENTATION_ARCHITECTURE.md
+- Provider-to-player integration and playback limits: docs/PLAYER_PROVIDER_INTEGRATION.md
 - UI runtime decision: docs/UI_RUNTIME_DECISION.md
 - Aniwatch Vita source audit: docs/ANIWATCH_AUDIT.md
 - Typography and bundled font: docs/TYPOGRAPHY.md
