@@ -2243,7 +2243,7 @@ static size_t sf_home_ui_collect_items(char items[12][128], unsigned int *displa
         } else if (g_selected_tab == SF_LOCAL_TAB) {
             const SfLocalVideo *video = sf_local_library_get(i);
             if (video != NULL) label = video->title;
-        } else if (g_selected_tab == SF_PROVIDER_TAB) {
+        } else if (g_selected_tab == SF_PROVIDER_TAB && g_provider_nav_mode != 4) {
             if (g_provider_nav_mode == 0) {
                 static const char *languages[] = {
                     "Italiano", "English", "Espanol", "Francais",
