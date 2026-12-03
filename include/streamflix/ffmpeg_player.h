@@ -23,6 +23,7 @@ typedef struct {
     unsigned int height;
     unsigned char is_live;
     unsigned char has_audio;
+    char error_stage[32];
 } SfFfmpegPlayerStatus;
 
 /* Starts an HTTPS HLS session asynchronously. H.264 + AAC are required. */
