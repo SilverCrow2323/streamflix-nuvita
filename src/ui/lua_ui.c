@@ -157,6 +157,17 @@ int sf_lua_ui_ready(void)
     return g_ready && g_lua != NULL;
 }
 
+void sf_lua_ui_invalidate_posters(void)
+{
+    int i;
+    for (i = 0; i < 4; ++i) {
+        if (g_posters[i] != NULL) {
+            vita2d_free_texture(g_posters[i]);
+            g_posters[i] = NULL;
+        }
+    }
+}
+
 void sf_lua_ui_draw(
     unsigned int tab,
     unsigned int selected,
