@@ -20,6 +20,19 @@
     } \
 } while (0)
 
+static int test_streamingcommunity_archive_url(void)
+{
+    char url[256];
+    CHECK(sf_sc_build_archive_url("streamingunity.fun", "it", 1, "movie", url, sizeof(url)) == SF_PROVIDER_OK);
+    CHECK(strcmp(url, "https://streamingunity.fun/api/archive?lang=it&offset=0&type=movie") == 0);
+    CHECK(sf_sc_build_archive_url("streamingunity.fun", "en", 2, "tv", url, sizeof(url)) == SF_PROVIDER_OK);
+    CHECK(strcmp(url, "https://streamingunity.fun/api/archive?lang=en&offset=60&type=tv") == 0);
+    CHECK(sf_sc_build_archive_url("bad/domain", "it", 1, "movie", url, sizeof(url)) == SF_PROVIDER_ERR_PARSE);
+    CHECK(sf_sc_build_archive_url("streamingunity.fun", "it", 1, "other", url, sizeof(url)) == SF_PROVIDER_ERR_PARSE);
+    CHECK(sf_sc_build_archive_url("streamingunity.fun", "it", 1, "movie", url, 8) == SF_PROVIDER_ERR_CAPACITY);
+    return 0;
+}
+
 static int test_streamingcommunity_details(void)
 {
  static const char details[]="{\"props\":{\"title\":{\"id\":\"99\",\"slug\":\"serie\",\"name\":\"Serie Completa\",\"type\":\"tv\",\"plot\":\"Trama\",\"last_air_date\":\"2023-01-02\",\"score\":\"9.1\",\"runtime\":45,\"images\":[{\"type\":\"poster\",\"filename\":\"p.jpg\"},{\"type\":\"background\",\"filename\":\"b.jpg\"}],\"seasons\":[{\"number\":\"1\",\"name\":\"Prima stagione\"},{\"number\":\"2\",\"name\":\"Seconda stagione\"}]}}}";
@@ -678,6 +691,7 @@ int main(void)
         test_vitaiptv_hls_parser() != 0 ||
         test_vitaiptv_vod_container_probe() != 0 ||
         test_https_url_policy() != 0 ||
+        test_streamingcommunity_archive_url() != 0 ||
         test_streamingcommunity_details() != 0 ||
         test_streamingcommunity_parser() != 0 ||
         test_catalogue() != 0 ||

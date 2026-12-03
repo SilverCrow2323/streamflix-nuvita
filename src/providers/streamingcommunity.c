@@ -24,12 +24,25 @@ SfProviderResult sf_sc_search(const char*domain,const char*language,const char*q
  n=snprintf(url,sizeof(url),"https://%s/%s/search?q=%s&page=%u&lang=%s",domain,language,encoded,page,language);
  if(n<0||(size_t)n>=sizeof(url))return SF_PROVIDER_ERR_CAPACITY;return sc_fetch_parse(url,"data",language,domain,items,capacity,written);
 }
+SfProviderResult sf_sc_build_archive_url(
+    const char *domain, const char *language, unsigned int page,
+    const char *type, char *url, size_t url_capacity
+){
+ unsigned int offset;int n;
+ if(!sc_valid_domain(domain)||!sc_valid_language(language)||!type||(!strcmp(type,"movie")==0 && !strcmp(type,"tv")==0) || !url || url_capacity==0)
+     return SF_PROVIDER_ERR_PARSE;
+ if(page==0)page=1;if(page>500)page=500;offset=(page-1)*60;
+ n=snprintf(url,url_capacity,"https://%s/api/archive?lang=%s&offset=%u&type=%s",domain,language,offset,type);
+ if(n<0||(size_t)n>=url_capacity)return SF_PROVIDER_ERR_CAPACITY;
+ return SF_PROVIDER_OK;
+}
 static SfProviderResult sc_archive(const char*domain,const char*language,unsigned int page,const char*type,SfMediaItem*items,size_t capacity,size_t*written){
- char url[SC_URL_CAPACITY];unsigned int offset;int n;
- if(!sc_valid_domain(domain)||!sc_valid_language(language)||(!items&&capacity)||!written)return SF_PROVIDER_ERR_PARSE;
- *written=0;if(page==0)page=1;if(page>500)page=500;offset=(page-1)*60;
- n=snprintf(url,sizeof(url),"https://%s/%s/api/archive?offset=%u&type=%s",domain,language,offset,type);
- if(n<0||(size_t)n>=sizeof(url))return SF_PROVIDER_ERR_CAPACITY;return sc_fetch_parse(url,"titles",language,domain,items,capacity,written);
+ char url[SC_URL_CAPACITY];SfProviderResult r;
+ if((!items&&capacity)||!written)return SF_PROVIDER_ERR_PARSE;
+ *written=0;
+ r=sf_sc_build_archive_url(domain,language,page,type,url,sizeof(url));
+ if(r!=SF_PROVIDER_OK)return r;
+ return sc_fetch_parse(url,"titles",language,domain,items,capacity,written);
 }
 SfProviderResult sf_sc_get_movies(const char*d,const char*l,unsigned int p,SfMediaItem*i,size_t c,size_t*w){return sc_archive(d,l,p,"movie",i,c,w);}
 SfProviderResult sf_sc_get_tv_shows(const char*d,const char*l,unsigned int p,SfMediaItem*i,size_t c,size_t*w){return sc_archive(d,l,p,"tv",i,c,w);}

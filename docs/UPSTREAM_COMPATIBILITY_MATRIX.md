@@ -255,6 +255,10 @@ controller-driven channel catalogue (first 256 entries shown). Search/favorites,
 EPG and network playback remain open. The regional Pluto TV providers reuse their
 audited Reborn playlist mappings and are marked EXPERIMENTAL, not AVAILABLE.
 
+## Provider port progress
+
+- StreamingCommunity archive requests now match the upstream root API route and include the required `lang` query parameter. A pure URL-builder test covers Italian and English pagination and rejects invalid domains/types. This fixes the request route but does not yet make the complete provider flow AVAILABLE.
+
 ## Extractor port progress
 
 - Dailymotion has a native Vita request path and a bounded response parser. The adapter sends explicit User-Agent, Referer and language headers and selects only a verified-HTTPS HLS manifest from `qualities.auto`. DASH-only responses remain unsupported. The extractor remains PORTABLE rather than AVAILABLE until live-service and physical-Vita playback verification.
