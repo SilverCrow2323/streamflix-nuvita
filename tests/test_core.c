@@ -45,7 +45,7 @@ static int test_provider_registry(void)
     CHECK(tmdb != NULL);
     CHECK(strcmp(tmdb->name, "TMDb") == 0);
     CHECK(tmdb->kind == SF_PROVIDER_METADATA);
-    CHECK(tmdb->status == SF_PROVIDER_PLANNED);
+    CHECK(tmdb->status == SF_PROVIDER_AVAILABLE);
     CHECK((tmdb->capabilities & SF_PROVIDER_CAP_SEARCH) != 0);
     CHECK((tmdb->capabilities & SF_PROVIDER_CAP_STREAMS) == 0);
 
@@ -61,7 +61,7 @@ static int test_provider_registry(void)
     CHECK(strcmp(sf_provider_registry_find("wiflix")->language, "fr") == 0);
     CHECK(strcmp(sf_provider_registry_find("iptv-org")->language, "en") == 0);
     CHECK(sf_provider_registry_find("vavoo-en") != NULL);
-    CHECK(sf_provider_registry_find("iptv-org") != NULL);
+    CHECK(sf_provider_registry_find("iptv-org") != NULL);\n    CHECK(sf_provider_registry_find("iptv-org")->status == SF_PROVIDER_AVAILABLE);\n    CHECK(sf_provider_registry_find("iptv-org")->capabilities == SF_PROVIDER_CAP_LIVE);
     CHECK(sf_provider_registry_find("not-a-provider") == NULL);
     CHECK(sf_provider_registry_find(NULL) == NULL);
     CHECK(sf_provider_registry_find("") == NULL);
@@ -135,16 +135,16 @@ static int test_extractor_registry(void)
 {
     const SfExtractorDescriptor *first;
     const SfExtractorDescriptor *filemoon;
-    const SfExtractorDescriptor *nested;
+    const SfExtractorDescriptor *nested;\n    const SfExtractorDescriptor *direct;
 
-    CHECK(sf_extractor_registry_count() == 111);
+    CHECK(sf_extractor_registry_count() == 112);
     first = sf_extractor_registry_get(0);
     CHECK(first != NULL);
     CHECK(first->status == SF_EXTRACTOR_RESEARCH);
     filemoon = sf_extractor_registry_find("filemoon");
     CHECK(filemoon != NULL);
     CHECK(strcmp(filemoon->upstream_class, "FilemoonExtractor()") == 0);
-    nested = sf_extractor_registry_find("rabbitstream-extractor-megacloud");
+    direct = sf_extractor_registry_find("direct-hls");\n    CHECK(direct != NULL && direct->status == SF_EXTRACTOR_AVAILABLE);\n    nested = sf_extractor_registry_find("rabbitstream-extractor-megacloud");
     CHECK(nested != NULL);
     CHECK(sf_extractor_registry_get(sf_extractor_registry_count()) == NULL);
     CHECK(sf_extractor_registry_find(NULL) == NULL);
@@ -508,6 +508,28 @@ static int test_https_url_policy(void)
     return 0;
 }
 
+
+static int test_direct_hls_extractor(void)
+{
+    SfStream stream;
+    memset(&stream, 0, sizeof(stream));
+    CHECK(sf_extractor_resolve_direct_hls(
+        "https://cdn.example.test/live/index.m3u8?token=abc", &stream
+    ) == SF_PROVIDER_OK);
+    CHECK(stream.protocol == SF_STREAM_HLS);
+    CHECK(strcmp(stream.mime_type, "application/vnd.apple.mpegurl") == 0);
+    CHECK(strcmp(stream.url, "https://cdn.example.test/live/index.m3u8?token=abc") == 0);
+    CHECK(sf_extractor_resolve_direct_hls("http://cdn.example.test/live.m3u8", &stream)
+        == SF_PROVIDER_ERR_PARSE);
+    CHECK(sf_extractor_resolve_direct_hls("https://cdn.example.test/player?id=1", &stream)
+        == SF_PROVIDER_ERR_UNSUPPORTED);
+    CHECK(sf_extractor_resolve_direct_hls("https://user@cdn.example.test/live.m3u8", &stream)
+        == SF_PROVIDER_ERR_PARSE);
+    CHECK(sf_extractor_resolve_direct_hls("https://cdn.example.test/live.m3u8", NULL)
+        == SF_PROVIDER_ERR_PARSE);
+    return 0;
+}
+
 int main(void)
 {
     if (test_yuv420sp_to_rgba8888() != 0 ||
@@ -518,7 +540,7 @@ int main(void)
         test_provider_registry() != 0 ||
         test_iptv_presets() != 0 ||
         test_iptv_m3u_parser() != 0 ||
-        test_extractor_registry() != 0 ||
+        test_extractor_registry() != 0 ||\n        test_direct_hls_extractor() != 0 ||
         test_tmdb_movie_parser() != 0 ||
         test_tmdb_search_capacity_ignores_invalid_rows() != 0 ||
         test_tmdb_genre_parser() != 0 ||
