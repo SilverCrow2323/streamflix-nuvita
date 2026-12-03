@@ -357,7 +357,7 @@ static int sf_ff_player_worker(SceSize args, void *argp)
                 g_ff_player.video_start_pts_us = UINT64_MAX;
                 g_ff_player.frame_ready = 0;
                 if (g_ff_player.mutex >= 0)
-                    sceKernelUnlockMutex(g_ff_player.mutex, 1, NULL);
+                    sceKernelUnlockMutex(g_ff_player.mutex, 1);
             }
         }
         result = av_read_frame(format, packet);
