@@ -324,7 +324,6 @@ static int sf_ff_player_worker(SceSize args, void *argp)
     int result = 0;
     int out_width = 0, out_height = 0;
     int last_src_width = 0, last_src_height = 0, last_src_format = -1;
-    AVChannelLayout out_layout = AV_CHANNEL_LAYOUT_STEREO;
 
     (void)args;
     (void)argp;
@@ -502,6 +501,9 @@ static int sf_ff_player_worker(SceSize args, void *argp)
                 g_ff_player.audio_clock_us = requested_seek_ms * 1000U;
                 g_ff_player.video_start_pts_us = UINT64_MAX;
                 g_ff_player.frame_ready = 0;
+                g_ff_player.subtitle_text[0] = '\0';
+                g_ff_player.subtitle_start_ms = 0;
+                g_ff_player.subtitle_end_ms = 0;
                 if (g_ff_player.mutex >= 0)
                     sceKernelUnlockMutex(g_ff_player.mutex, 1);
             }
