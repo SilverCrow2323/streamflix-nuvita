@@ -760,6 +760,18 @@ void sf_home_update(const SceCtrlData *pad)
         } else if (pressed & SCE_CTRL_CROSS) {
             sf_ffmpeg_player_set_paused(
                 network_status.state != SF_FFMPEG_PLAYER_PAUSED);
+        } else if ((pressed & SCE_CTRL_LEFT) && !network_status.is_live) {
+            uint64_t target = network_status.position_ms > 10000U
+                ? network_status.position_ms - 10000U : 0U;
+            sf_ffmpeg_player_seek(target);
+        } else if ((pressed & SCE_CTRL_RIGHT) && !network_status.is_live) {
+            sf_ffmpeg_player_seek(network_status.position_ms + 10000U);
+        } else if (pressed & SCE_CTRL_UP) {
+            if (g_player_volume < 10) ++g_player_volume;
+            sf_ffmpeg_player_set_volume(g_player_volume);
+        } else if (pressed & SCE_CTRL_DOWN) {
+            if (g_player_volume > 0) --g_player_volume;
+            sf_ffmpeg_player_set_volume(g_player_volume);
         }
         return;
     }
@@ -1901,7 +1913,24 @@ void sf_home_draw(void)
             snprintf(status_line, sizeof(status_line), sf_i18n_translate("STREAM ERROR: %d"), network_status.error_code);
             sf_text(34, 38, SF_COLOR_WARNING, 0.72f, status_line);
         }
-        sf_text(34, 524, SF_COLOR_TEXT, 0.58f, sf_i18n_translate("X PAUSE / RESUME  O STOP"));
+        if (!network_status.is_live && network_status.duration_ms > 0U) {
+            char current[24], duration[24];
+            sf_format_player_time(network_status.position_ms, current, sizeof(current));
+            sf_format_player_time(network_status.duration_ms, duration, sizeof(duration));
+            vita2d_draw_rectangle(48, 480, 864, 5, SF_COLOR_PANEL_2);
+            {
+                float ratio = (float)network_status.position_ms /
+                              (float)network_status.duration_ms;
+                if (ratio > 1.0f) ratio = 1.0f;
+                vita2d_draw_rectangle(48, 480, 864.0f * ratio, 5, SF_COLOR_ACCENT);
+            }
+            sf_text(48, 510, SF_COLOR_TEXT, 0.58f, current);
+            sf_text(850, 510, SF_COLOR_TEXT, 0.58f, duration);
+        } else {
+            sf_text(48, 510, SF_COLOR_MUTED, 0.58f, "LIVE STREAM");
+        }
+        sf_text(34, 536, SF_COLOR_TEXT, 0.52f,
+            sf_i18n_translate("X PAUSE  LEFT/RIGHT +/-10S (VOD)  UP/DOWN VOLUME  O STOP"));
         return;
     }
 #endif
