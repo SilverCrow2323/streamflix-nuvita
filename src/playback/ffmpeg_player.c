@@ -310,6 +310,8 @@ static int sf_ff_player_worker(SceSize args, void *argp)
 
     (void)args;
     (void)argp;
+    memset(discovered_audio, 0, sizeof(discovered_audio));
+    memset(discovered_subtitles, 0, sizeof(discovered_subtitles));
 
     sf_ff_player_set_stage("decoder modules");
     if (sceSysmoduleLoadModule(SCE_SYSMODULE_AVCDEC) < 0 ||
