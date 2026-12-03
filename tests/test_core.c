@@ -142,6 +142,7 @@ static int test_iptv_m3u_parser(void)
         "https://stream.example/rai1.m3u8\n"
         "#EXTINF:-1 group-title=\"News\",News Channel\n"
         "#EXTVLCOPT:http-user-agent=NuVita-Test-Agent\n"
+        "#EXTVLCOPT:http-referrer=https://guide.example.test/channel\n"
         "http://stream.example/news.m3u8\n"
         "#EXTINF:-1,Blocked invalid\n"
         "javascript:alert(1)\n"
@@ -158,6 +159,8 @@ static int test_iptv_m3u_parser(void)
     CHECK(strcmp(channels[0].url, "https://stream.example/rai1.m3u8") == 0);
     CHECK(strcmp(channels[1].name, "News Channel") == 0);
     CHECK(strcmp(channels[1].user_agent, "NuVita-Test-Agent") == 0);
+    CHECK(strcmp(channels[1].referrer,
+        "https://guide.example.test/channel") == 0);
     CHECK(strcmp(channels[1].url, "http://stream.example/news.m3u8") == 0);
 
     written = 0;
