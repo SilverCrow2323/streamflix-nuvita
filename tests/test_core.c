@@ -74,15 +74,20 @@ static int test_provider_registry(void)
 static int test_iptv_presets(void)
 {
     const SfIptvPreset *italy;
+    const SfIptvPreset *iptv_org;
     const SfIptvPreset *sports;
 
     CHECK(sf_iptv_presets_count() >= 15);
     CHECK(sf_iptv_presets_get(0) != NULL);
     CHECK(sf_iptv_presets_get(sf_iptv_presets_count()) == NULL);
     italy = sf_iptv_presets_find("italy");
+    iptv_org = sf_iptv_presets_find("iptv-org");
     sports = sf_iptv_presets_find("sports");
     CHECK(italy != NULL);
     CHECK(italy->group == SF_IPTV_GROUP_COUNTRY);
+    CHECK(iptv_org != NULL);
+    CHECK(strcmp(iptv_org->playlist_url, italy->playlist_url) == 0);
+    CHECK(iptv_org->group == SF_IPTV_GROUP_COUNTRY);
     CHECK(strcmp(italy->playlist_url,
         "https://iptv-org.github.io/iptv/countries/it.m3u") == 0);
     CHECK(sports != NULL);
