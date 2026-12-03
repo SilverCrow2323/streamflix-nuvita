@@ -22,11 +22,11 @@ static const SfProviderDescriptor g_providers[] = {
         SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES
     },
     {
-        "streaming-community-it", "Streaming Community", "it", SF_PROVIDER_ON_DEMAND, SF_PROVIDER_PLANNED,
+        "streaming-community-it", "Streaming Community", "it", SF_PROVIDER_ON_DEMAND, SF_PROVIDER_EXPERIMENTAL,
         SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_MOVIES | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES
     },
     {
-        "streaming-community-en", "Streaming Community", "en", SF_PROVIDER_ON_DEMAND, SF_PROVIDER_PLANNED,
+        "streaming-community-en", "Streaming Community", "en", SF_PROVIDER_ON_DEMAND, SF_PROVIDER_EXPERIMENTAL,
         SF_PROVIDER_CAP_HOME | SF_PROVIDER_CAP_SEARCH | SF_PROVIDER_CAP_DETAILS | SF_PROVIDER_CAP_MOVIES | SF_PROVIDER_CAP_TV_SHOWS | SF_PROVIDER_CAP_EPISODES
     },
     {
