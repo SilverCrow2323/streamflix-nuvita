@@ -12,6 +12,7 @@ void sf_lua_ui_invalidate_posters(void);
 void sf_lua_ui_draw(
     unsigned int tab,
     unsigned int selected,
+    unsigned int keyboard_index,
     const char *status,
     int searching,
     const char *query,
