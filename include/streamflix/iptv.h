@@ -8,6 +8,11 @@
 #define SF_IPTV_CHANNEL_URL_MAX 512
 #define SF_IPTV_CHANNEL_LOGO_MAX 256
 #define SF_IPTV_CHANNEL_GROUP_MAX 64
+#define SF_IPTV_CHANNEL_TVG_ID_MAX 128
+#define SF_IPTV_CHANNEL_TVG_NAME_MAX 128
+#define SF_IPTV_CHANNEL_TVG_LANGUAGE_MAX 32
+#define SF_IPTV_CHANNEL_TVG_COUNTRY_MAX 16
+#define SF_IPTV_CHANNEL_EPG_URL_MAX 512
 #define SF_IPTV_CHANNELS_MAX 256
 #define SF_IPTV_REMOTE_BODY_MAX (2u * 1024u * 1024u)
 
@@ -16,6 +21,12 @@ typedef struct {
     char url[SF_IPTV_CHANNEL_URL_MAX];
     char logo[SF_IPTV_CHANNEL_LOGO_MAX];
     char group[SF_IPTV_CHANNEL_GROUP_MAX];
+    char tvg_id[SF_IPTV_CHANNEL_TVG_ID_MAX];
+    char tvg_name[SF_IPTV_CHANNEL_TVG_NAME_MAX];
+    char tvg_language[SF_IPTV_CHANNEL_TVG_LANGUAGE_MAX];
+    char tvg_country[SF_IPTV_CHANNEL_TVG_COUNTRY_MAX];
+    char epg_url[SF_IPTV_CHANNEL_EPG_URL_MAX];
+    unsigned int source_index;
     char user_agent[128];
     char referrer[SF_IPTV_CHANNEL_URL_MAX];
 } SfIptvChannel;
