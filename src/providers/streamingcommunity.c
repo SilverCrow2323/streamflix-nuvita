@@ -28,7 +28,7 @@ static SfProviderResult sc_archive(const char*domain,const char*language,unsigne
  char url[SC_URL_CAPACITY];unsigned int offset;int n;
  if(!sc_valid_domain(domain)||!sc_valid_language(language)||(!items&&capacity)||!written)return SF_PROVIDER_ERR_PARSE;
  *written=0;if(page==0)page=1;if(page>500)page=500;offset=(page-1)*60;
- n=snprintf(url,sizeof(url),"https://%s/api/archive?lang=%s&offset=%u&type=%s",domain,language,offset,type);
+ n=snprintf(url,sizeof(url),"https://%s/%s/api/archive?offset=%u&type=%s",domain,language,offset,type);
  if(n<0||(size_t)n>=sizeof(url))return SF_PROVIDER_ERR_CAPACITY;return sc_fetch_parse(url,"titles",language,domain,items,capacity,written);
 }
 SfProviderResult sf_sc_get_movies(const char*d,const char*l,unsigned int p,SfMediaItem*i,size_t c,size_t*w){return sc_archive(d,l,p,"movie",i,c,w);}
