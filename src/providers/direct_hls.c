@@ -30,7 +30,7 @@ SfProviderResult sf_extractor_resolve_direct_stream(const char *url, SfStream *s
     if (url == NULL || stream == NULL) return SF_PROVIDER_ERR_PARSE;
     memset(stream, 0, sizeof(*stream));
     if (!sf_http_stream_url_is_allowed(url)) return SF_PROVIDER_ERR_PARSE;
-    if (!sf_url_has_suffix(url, "m3u8") && !sf_url_has_suffix(url, "ts"))
+    if (sf_url_has_suffix(url, "mpd") || sf_url_has_suffix(url, "m3u"))
         return SF_PROVIDER_ERR_UNSUPPORTED;
     length = strlen(url);
     if (length >= sizeof(stream->url)) return SF_PROVIDER_ERR_CAPACITY;
@@ -39,9 +39,13 @@ SfProviderResult sf_extractor_resolve_direct_stream(const char *url, SfStream *s
         memcpy(stream->mime_type, "application/vnd.apple.mpegurl",
             sizeof("application/vnd.apple.mpegurl"));
         stream->protocol = SF_STREAM_HLS;
-    } else {
+    } else if (sf_url_has_suffix(url, "ts")) {
         memcpy(stream->mime_type, "video/mp2t", sizeof("video/mp2t"));
         stream->protocol = SF_STREAM_MPEG_TS;
+    } else {
+        memcpy(stream->mime_type, "application/octet-stream",
+            sizeof("application/octet-stream"));
+        stream->protocol = SF_STREAM_AUTO;
     }
     return SF_PROVIDER_OK;
 }
