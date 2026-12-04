@@ -245,5 +245,6 @@ vita_create_vpk(
     NAME "${VITA_APP_NAME}"
     FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/Outfit-Variable.ttf assets/fonts/Outfit-Variable.ttf
     FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/OFL-Outfit.txt assets/fonts/OFL-Outfit.txt
+    FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/streamflix-nu-vita_nulogo.png assets/fonts/streamflix-nu-vita_nulogo.png
     FILE ${CMAKE_CURRENT_SOURCE_DIR}/ui/main.lua ui/main.lua
 )

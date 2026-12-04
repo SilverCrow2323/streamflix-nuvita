@@ -95,9 +95,8 @@ local function draw_boot()
 
     -- Logo / wordmark
     if not sf.logo(px + 60, py + 40, pw - 120, ph - 120) then
-        text(px + 80, py + 100, 56, C.white,  "STREAMFLiX")
-        text(px + 80, py + 165, 28, C.accent, "NU")
-        text(px + 120,py + 165, 36, C.white,  "VITA")
+        text(px + 80, py + 112, 52, C.white,  "STREAMFLIX")
+        text(px + 80, py + 170, 30, C.accent, "NUVITA")
     end
 
     -- Progress bar
@@ -106,7 +105,7 @@ local function draw_boot()
     rect(bar_x, py + ph - 36, bar_w, 4, C.line)
     rect(bar_x, py + ph - 36, math.floor(bar_w * t), 4, C.accent)
 
-    text(bar_x,            py + ph - 20, 14, C.muted,  "INITIALIZING")
+    text(bar_x,            py + ph - 20, 14, C.muted,  "AVVIO NUVITA")
     local pct = tostring(math.floor(t * 100)) .. "%"
     text(bar_x + bar_w - #pct * 8,
          py + ph - 20, 14,
