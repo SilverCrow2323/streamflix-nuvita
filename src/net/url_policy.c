@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+int sf_http_url_same_origin(const char *left, const char *right);
+
 static int sf_ascii_alnum(char value)
 {
     return (value >= 'a' && value <= 'z') ||
