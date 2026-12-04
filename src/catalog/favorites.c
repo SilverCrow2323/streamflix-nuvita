@@ -3,14 +3,12 @@
 #include <string.h>
 
 #include <jansson.h>
-#include <psp2/io/fcntl.h>
 #include <psp2/io/stat.h>
 
 #include "streamflix/favorites.h"
+#include "streamflix/persist.h"
 
 #define SF_FAVORITES_PATH "ux0:data/streamflix-nuvita/favorites.json"
-#define SF_FAVORITES_TEMP "ux0:data/streamflix-nuvita/favorites.json.tmp"
-#define SF_FAVORITES_BACKUP "ux0:data/streamflix-nuvita/favorites.json.bak"
 #define SF_FAVORITES_BUFFER (128u * 1024u)
 
 static SfMediaItem g_favorites[SF_FAVORITES_MAX];
@@ -41,14 +39,24 @@ static int sf_favorite_matches(const SfMediaItem *left, const SfMediaItem *right
         strcmp(left->provider_id, right->provider_id) == 0;
 }
 
+static int sf_favorites_document_valid(const char *data, size_t size, void *context)
+{
+    json_t *root = json_loadb(data, size, JSON_REJECT_DUPLICATES, NULL);
+    int valid = json_is_array(root);
+    (void)context;
+    if (root != NULL) {
+        json_decref(root);
+    }
+    return valid;
+}
+
 static SfProviderResult sf_favorites_save(void)
 {
     json_t *root = json_array();
     char *serialized;
     size_t i;
-    SceUID file;
-    int bytes;
     size_t length;
+    int stored;
 
     if (root == NULL) {
         return SF_PROVIDER_ERR_CAPACITY;
@@ -91,41 +99,19 @@ static SfProviderResult sf_favorites_save(void)
     }
 
     sceIoMkdir("ux0:data/streamflix-nuvita", 0777);
-    file = sceIoOpen(
-        SF_FAVORITES_TEMP,
-        SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC,
-        0666
-    );
-    if (file < 0) {
-        free(serialized);
-        return SF_PROVIDER_ERR_NETWORK;
-    }
-
-    bytes = sceIoWrite(file, serialized, (unsigned int)length);
-    sceIoClose(file);
+    stored = sf_persist_write(SF_FAVORITES_PATH, serialized, length);
     free(serialized);
-
-    if (bytes < 0 || (size_t)bytes != length) {
-        sceIoRemove(SF_FAVORITES_TEMP);
+    if (stored != 0) {
         return SF_PROVIDER_ERR_NETWORK;
     }
-
-    sceIoRemove(SF_FAVORITES_BACKUP);
-    sceIoRename(SF_FAVORITES_PATH, SF_FAVORITES_BACKUP);
-    if (sceIoRename(SF_FAVORITES_TEMP, SF_FAVORITES_PATH) < 0) {
-        sceIoRename(SF_FAVORITES_BACKUP, SF_FAVORITES_PATH);
-        sceIoRemove(SF_FAVORITES_TEMP);
-        return SF_PROVIDER_ERR_NETWORK;
-    }
-    sceIoRemove(SF_FAVORITES_BACKUP);
 
     return SF_PROVIDER_OK;
 }
 
 SfProviderResult sf_favorites_load(void)
 {
-    SceUID file;
-    int bytes;
+    size_t bytes = 0;
+    int loaded;
     json_error_t error;
     json_t *root;
     size_t i;
@@ -133,24 +119,17 @@ SfProviderResult sf_favorites_load(void)
     g_favorites_count = 0;
     memset(g_favorites, 0, sizeof(g_favorites));
 
-    file = sceIoOpen(SF_FAVORITES_PATH, SCE_O_RDONLY, 0);
-    if (file < 0) {
+    /* Falls back to favorites.json.tmp / .bak after an interrupted save. */
+    loaded = sf_persist_read(SF_FAVORITES_PATH, g_favorites_buffer,
+        sizeof(g_favorites_buffer), &bytes, sf_favorites_document_valid, NULL, NULL);
+    if (loaded == 0) {
         return SF_PROVIDER_OK;
     }
-
-    bytes = sceIoRead(file, g_favorites_buffer,
-        (unsigned int)(sizeof(g_favorites_buffer) - 1));
-    sceIoClose(file);
-
-    if (bytes < 0) {
-        return SF_PROVIDER_ERR_NETWORK;
-    }
-    if ((size_t)bytes >= sizeof(g_favorites_buffer) - 1) {
-        return SF_PROVIDER_ERR_CAPACITY;
+    if (loaded < 0) {
+        return SF_PROVIDER_ERR_PARSE;
     }
 
-    g_favorites_buffer[bytes] = '\0';
-    root = json_loadb(g_favorites_buffer, (size_t)bytes,
+    root = json_loadb(g_favorites_buffer, bytes,
         JSON_REJECT_DUPLICATES, &error);
     if (!json_is_array(root)) {
         if (root != NULL) {

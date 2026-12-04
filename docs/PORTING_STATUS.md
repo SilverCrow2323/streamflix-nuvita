@@ -219,3 +219,12 @@ The FFmpeg-enabled build now links the LGPL-only FFmpeg-vita libraries into NuVi
 - [x] Rebuild the standard VitaSDK VPK and run host-side tests successfully (run 46995702475).
 - [x] Rebuild the FFmpeg-enabled VPK successfully (run 46995702465).
 - [ ] Confirm the updated font weight, layout and controller behavior on physical PS Vita hardware.
+
+
+## Milestone 13 — Crash-tolerant favorites persistence (2026-12-03)
+
+- [x] Add `sf_persist_write()` / `sf_persist_read()` (ISO C): the new content is fully written to `path.tmp` before the old file is moved to `path.bak`; reads try `path`, `path.tmp`, `path.bak` and take the first copy that validates.
+- [x] `favorites.c` uses it for save and load. Previously a crash between the two renames left no `favorites.json`, load returned an empty list, and the next toggle deleted the backup for good.
+- [x] Host tests: every interrupted-save state, truncated main, oversized copy, argument validation, and `test_favorites_survive_interrupted_save` (favorites.c compiled on host against a one-function Vita stub).
+- [ ] Verify on a PS Vita build that newlib `fopen`/`rename`/`remove` behave on `ux0:` paths (not run; only host tests).
+- [ ] Move `player_resume.c` to the same module.
