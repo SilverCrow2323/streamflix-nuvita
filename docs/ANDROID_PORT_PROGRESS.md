@@ -63,7 +63,8 @@ These Android dependencies (Retrofit, OkHttp, Jsoup, WebView, coroutines, Media3
 - [x] Host CI tests passed on commit `d25746c934ddbd60b9823bc75123fe4667498871` (4/4).
 - [x] VitaSDK cross-build completed on that commit.
 - [x] `streamflix_nuvita.elf`, `eboot.bin` and `streamflix_nuvita.vpk` were generated and uploaded as workflow artifact.
-- [ ] Re-run host CI and VitaSDK cross-build after the IPTV adapter changes.
+- [x] Host CI re-run after the IPTV adapter changes: 4/4 test suites passed on commit `32b3d5b77beb518745a964861a8bc0c172ca7eb0`.
+- [ ] VitaSDK cross-build after the IPTV adapter changes: running as workflow run `47300207126`.
 - [ ] Add host fixtures for each native anime/movie provider and each supported extractor.
 - [ ] Verify live provider endpoints and playlist availability independently of compilation.
 - [ ] Install the VPK on a PS Vita OLED and test search, details, episodes, server selection, HLS playback, audio, subtitles, seek and resume.
