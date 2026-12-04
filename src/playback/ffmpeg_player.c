@@ -674,6 +674,7 @@ static int sf_ffmpeg_player_open_protocol(const char *url,
 int sf_ffmpeg_player_open(const char *url,
     const SfHttpStreamHeader *headers, size_t header_count)
 {
+    if (!sf_http_url_is_allowed(url)) return -1;
     return sf_ffmpeg_player_open_protocol(url, headers, header_count, SF_STREAM_HLS);
 }
 
