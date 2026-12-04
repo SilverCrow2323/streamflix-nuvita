@@ -687,7 +687,7 @@ static int sf_search_worker(SceSize args, void *argp)
         break;
     }
     case SF_TASK_PROVIDER_M3U:
-        g_search_result = sf_iptv_load_preset(
+        g_search_result = sf_iptv_load_provider(
             g_iptv_preset_id, g_iptv_channels,
             SF_IPTV_CHANNEL_VIEW_MAX, &g_iptv_channel_count
         );
@@ -1362,7 +1362,7 @@ void sf_home_update(const SceCtrlData *pad)
                     sf_search_clear_results();
                     snprintf(g_search_message, sizeof(g_search_message),
                         "StreamingCommunity ready. Press START to search.");
-                } else if (provider != NULL && sf_iptv_presets_find(provider->id) != NULL) {
+                } else if (provider != NULL && sf_iptv_provider_adapter_find(provider->id) != NULL) {
                     snprintf(g_iptv_preset_id, sizeof(g_iptv_preset_id), "%s", provider->id);
                     g_iptv_channel_count = 0;
                     memset(g_iptv_channels, 0, sizeof(g_iptv_channels));
