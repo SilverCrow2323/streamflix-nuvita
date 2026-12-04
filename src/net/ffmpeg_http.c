@@ -12,7 +12,7 @@
 #include "streamflix/http.h"
 
 #define SF_FFMPEG_HTTP_BUFFER_SIZE (32u * 1024u)
-#define SF_FFMPEG_HTTP_RESOURCE_LIMIT (32u * 1024u * 1024u)
+#define SF_FFMPEG_HTTP_RESOURCE_LIMIT (512u * 1024u * 1024u)
 
 typedef struct {
     SfHttpStream *stream;
@@ -86,7 +86,7 @@ static int sf_ffmpeg_http_open_resource(
         SfHttpStreamHeader filtered[SF_HTTP_STREAM_HEADER_MAX];
         size_t filtered_count = 0, i;
         int same_origin = session->root_url[0] == '\0' ||
-            sf_http_url_same_origin(session->root_url, url);
+            sf_http_stream_url_same_origin(session->root_url, url);
         for (i = 0; i < session->header_count; ++i) {
             const char *name = session->headers[i].name;
             int credential = strcasecmp(name, "Authorization") == 0 ||
