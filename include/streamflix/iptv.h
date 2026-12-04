@@ -43,6 +43,19 @@ int sf_iptv_parse_m3u(
     SfIptvChannel *channels, size_t capacity, size_t *written
 );
 
+typedef struct {
+    const SfProviderDescriptor *descriptor;
+    const char *preset_id;
+} SfIptvProviderAdapter;
+
+/* Native channel-provider adapters. Vavoo is deliberately excluded until its
+ * MediaHub session/signature flow is ported; it is not an M3U preset. */
+const SfIptvProviderAdapter *sf_iptv_provider_adapter_find(const char *provider_id);
+
+/* Downloads the playlist mapped to a live provider and parses its channels. */
+SfProviderResult sf_iptv_load_provider(const char *provider_id,
+    SfIptvChannel *channels, size_t capacity, size_t *written);
+
 /* Downloads a public preset over verified HTTPS, then parses its M3U entries. */
 SfProviderResult sf_iptv_load_preset(
     const char *preset_id,
