@@ -47,7 +47,7 @@ int sf_ffmpeg_player_open(
     size_t header_count
 );
 
-/* Opens direct HLS or MPEG-TS provider/IPTV streams; unsupported protocols fail explicitly. */
+/* Opens direct HLS, MPEG-TS or auto-probed provider/IPTV streams; DASH and playlist files are rejected. */
 int sf_ffmpeg_player_open_stream(const SfStream *stream);
 int sf_ffmpeg_player_open_media(const SfMediaItem *media, const SfStream *stream);
 int sf_ffmpeg_player_load_external_subtitles(const char *subtitle_path);
