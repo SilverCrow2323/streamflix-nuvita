@@ -409,7 +409,7 @@ static SfProviderResult sc_vixcloud_extract(const char *embed_url,
         "https://%s/playlist/%s?token=%s&expires=%s%s%s&language=%s",
         host, video_id, encoded_token, encoded_expires,
         strstr(sc_response, "b=1") ? "&b=1" : "",
-        strstr(sc_response, "window.canPlayFHD = true") ? "&h=1" : "",
+        strstr(embed_url, "canPlayFHD") ? "&h=1" : "",
         language);
     if (n < 0 || (size_t)n >= sizeof(final_url) ||
         !sf_http_url_is_allowed(final_url)) return SF_PROVIDER_ERR_CAPACITY;
@@ -436,7 +436,7 @@ SfProviderResult sf_sc_get_stream(const char *domain, const char *language,
     char iframe_url[SC_URL_CAPACITY], iframe_src[SC_URL_CAPACITY];
     char title_id[SF_MEDIA_ID_MAX];
     const char *dash;
-    SfHttpStreamHeader headers[4];
+    SfHttpStreamHeader headers[6];
     size_t bytes = 0;
     int status = 0, n;
     SfProviderResult result;
@@ -468,9 +468,14 @@ SfProviderResult sf_sc_get_stream(const char *domain, const char *language,
     snprintf(headers[1].value, sizeof(headers[1].value), "https://%s/%s/", domain, language);
     snprintf(headers[2].name, sizeof(headers[2].name), "Accept");
     snprintf(headers[2].value, sizeof(headers[2].value), "text/html,application/xhtml+xml");
-    snprintf(headers[3].name, sizeof(headers[3].name), "Cookie");
-    snprintf(headers[3].value, sizeof(headers[3].value), "language=%s", language);
-    result = sf_http_get_with_headers(iframe_url, headers, 4, sc_response,
+    snprintf(headers[3].name, sizeof(headers[3].name), "Accept-Language");
+    snprintf(headers[3].value, sizeof(headers[3].value), "%s",
+        strcmp(language, "en") == 0 ? "en-US,en;q=0.9" : "it-IT,it;q=0.9");
+    snprintf(headers[4].name, sizeof(headers[4].name), "Cookie");
+    snprintf(headers[4].value, sizeof(headers[4].value), "language=%s", language);
+    snprintf(headers[5].name, sizeof(headers[5].name), "X-Requested-With");
+    snprintf(headers[5].value, sizeof(headers[5].value), "XMLHttpRequest");
+    result = sf_http_get_with_headers(iframe_url, headers, 6, sc_response,
         sizeof(sc_response), &bytes, &status);
     if (result != SF_PROVIDER_OK) return result;
     if (!sc_html_iframe_src(sc_response, bytes, iframe_src, sizeof(iframe_src)))
