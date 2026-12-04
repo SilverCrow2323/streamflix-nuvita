@@ -53,29 +53,25 @@ static int sf_lua_text(lua_State *L)
     size = (size * 120u + 99u) / 100u;
     if (size > 52u) size = 52u;
     /*
-     * Outfit's variable face can rasterize too lightly on the Vita OLED.
-     * Use a dark offset edge and a 3x2 foreground overprint so small labels
-     * remain distinct from cards and background without relying on color alone.
+     * Use a crisp dark outline rather than repeated foreground overprinting.
+     * The latter made Outfit's counters close up at Vita UI sizes. A one-pixel
+     * edge preserves the letter shapes while separating text from cards.
      */
     if (g_font != NULL) {
-        unsigned int edge = RGBA8(0, 0, 0, 220);
-        vita2d_font_draw_text(g_font, (int)x + 2, (int)y + 2, edge, size, value);
+        unsigned int edge = RGBA8(0, 0, 0, 235);
+        vita2d_font_draw_text(g_font, (int)x - 1, (int)y,     edge, size, value);
+        vita2d_font_draw_text(g_font, (int)x + 1, (int)y,     edge, size, value);
+        vita2d_font_draw_text(g_font, (int)x,     (int)y - 1, edge, size, value);
+        vita2d_font_draw_text(g_font, (int)x,     (int)y + 1, edge, size, value);
         vita2d_font_draw_text(g_font, (int)x,     (int)y,     color, size, value);
-        vita2d_font_draw_text(g_font, (int)x + 1, (int)y,     color, size, value);
-        vita2d_font_draw_text(g_font, (int)x + 2, (int)y,     color, size, value);
-        vita2d_font_draw_text(g_font, (int)x,     (int)y + 1, color, size, value);
-        vita2d_font_draw_text(g_font, (int)x + 1, (int)y + 1, color, size, value);
-        vita2d_font_draw_text(g_font, (int)x + 2, (int)y + 1, color, size, value);
     } else if (g_fallback != NULL) {
         float scale = (float)size / 30.0f;
-        unsigned int edge = RGBA8(0, 0, 0, 220);
-        vita2d_pgf_draw_text(g_fallback, x + 2.0f, y + 2.0f, edge, scale, value);
+        unsigned int edge = RGBA8(0, 0, 0, 235);
+        vita2d_pgf_draw_text(g_fallback, x - 1.0f, y,        edge, scale, value);
+        vita2d_pgf_draw_text(g_fallback, x + 1.0f, y,        edge, scale, value);
+        vita2d_pgf_draw_text(g_fallback, x,        y - 1.0f, edge, scale, value);
+        vita2d_pgf_draw_text(g_fallback, x,        y + 1.0f, edge, scale, value);
         vita2d_pgf_draw_text(g_fallback, x,        y,        color, scale, value);
-        vita2d_pgf_draw_text(g_fallback, x + 1.0f,  y,        color, scale, value);
-        vita2d_pgf_draw_text(g_fallback, x + 2.0f,  y,        color, scale, value);
-        vita2d_pgf_draw_text(g_fallback, x,        y + 1.0f, color, scale, value);
-        vita2d_pgf_draw_text(g_fallback, x + 1.0f,  y + 1.0f, color, scale, value);
-        vita2d_pgf_draw_text(g_fallback, x + 2.0f,  y + 1.0f, color, scale, value);
     }
     return 0;
 }
