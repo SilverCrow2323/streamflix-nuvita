@@ -5,7 +5,7 @@
 #include "streamflix/streamingcommunity.h"
 #include "streamflix/http.h"
 #include "streamflix/http_stream.h"
-#define SC_RESPONSE_CAPACITY SF_HTTP_MAX_BODY
+#define SC_RESPONSE_CAPACITY (1024u * 1024u)
 #define SC_URL_CAPACITY 2048
 static char sc_response[SC_RESPONSE_CAPACITY];
 static int sc_encode(const char *src,char *dst,size_t cap){
