@@ -139,6 +139,16 @@ static unsigned int g_iptv_selected_preset;
 static char g_iptv_preset_id[48];
 static const char *g_provider_languages[] = { "it", "en", "es", "fr", "de", "pl" };
 #define SF_PROVIDER_LANGUAGE_COUNT (sizeof(g_provider_languages) / sizeof(g_provider_languages[0]))
+
+static const char *sf_sc_selected_provider_id(void)
+{
+    if (g_provider_language >= SF_PROVIDER_LANGUAGE_COUNT) return NULL;
+    if (strcmp(g_provider_languages[g_provider_language], "it") == 0)
+        return "streaming-community-it";
+    if (strcmp(g_provider_languages[g_provider_language], "en") == 0)
+        return "streaming-community-en";
+    return NULL;
+}
 #define SF_CONTENT_LANGUAGE_PATH "ux0:data/streamflix-nuvita/content_languages.cfg"
 #define SF_CONTENT_LANGUAGE_ALL ((1u << SF_PROVIDER_LANGUAGE_COUNT) - 1u)
 static unsigned int g_content_language_mask = 1u;
@@ -613,36 +623,69 @@ static int sf_search_worker(SceSize args, void *argp)
         if (g_search_result == SF_PROVIDER_OK)
             sf_iptv_attach_epg();
         break;
-    case SF_TASK_SC_SEARCH:
-        g_search_result = sf_sc_search(g_sc_domain,
-            g_provider_languages[g_provider_language], g_search_query, 1,
-            g_search_results, SF_SEARCH_RESULT_MAX, &g_search_count);
+    case SF_TASK_SC_SEARCH: {
+        const SfProviderAdapter *adapter =
+            sf_provider_adapter_find(sf_sc_selected_provider_id());
+        if (adapter == NULL || adapter->ops == NULL || adapter->ops->search == NULL)
+            g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
+        else
+            g_search_result = adapter->ops->search(adapter->context, g_search_query, 1,
+                g_search_results, SF_SEARCH_RESULT_MAX, &g_search_count);
         break;
-    case SF_TASK_SC_DETAILS:
-        if (g_selected_card < g_search_count)
-            g_search_result = sf_sc_get_details(g_sc_domain,
-                g_provider_languages[g_provider_language],
+    }
+    case SF_TASK_SC_DETAILS: {
+        const SfProviderAdapter *adapter =
+            sf_provider_adapter_find(sf_sc_selected_provider_id());
+        if (adapter == NULL || adapter->ops == NULL || adapter->ops->get_details == NULL)
+            g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
+        else if (g_selected_card < g_search_count)
+            g_search_result = adapter->ops->get_details(adapter->context,
                 g_search_results[g_selected_card].id, &g_detail_item);
         else g_search_result = SF_PROVIDER_ERR_PARSE;
         break;
-    case SF_TASK_SC_SEASONS:
-        g_search_result = sf_sc_get_seasons(g_sc_domain,
-            g_provider_languages[g_provider_language], g_detail_item.id,
-            g_seasons, SF_TV_SEASONS_MAX, &g_season_count);
+    }
+    case SF_TASK_SC_SEASONS: {
+        const SfProviderAdapter *adapter =
+            sf_provider_adapter_find(sf_sc_selected_provider_id());
+        if (adapter == NULL || adapter->ops == NULL || adapter->ops->get_seasons == NULL)
+            g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
+        else
+            g_search_result = adapter->ops->get_seasons(adapter->context,
+                g_detail_item.id, g_seasons, SF_TV_SEASONS_MAX, &g_season_count);
         break;
-    case SF_TASK_SC_EPISODES:
-        if (g_selected_season < g_season_count)
-            g_search_result = sf_sc_get_episodes(g_sc_domain,
-                g_provider_languages[g_provider_language], g_detail_item.id,
-                (unsigned int)g_seasons[g_selected_season].season_number,
+    }
+    case SF_TASK_SC_EPISODES: {
+        const SfProviderAdapter *adapter =
+            sf_provider_adapter_find(sf_sc_selected_provider_id());
+        if (adapter == NULL || adapter->ops == NULL || adapter->ops->get_episodes == NULL)
+            g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
+        else if (g_selected_season < g_season_count)
+            g_search_result = adapter->ops->get_episodes(adapter->context,
+                g_detail_item.id, g_seasons[g_selected_season].season_number,
                 g_episodes, SF_TV_EPISODES_MAX, &g_episode_count);
         else g_search_result = SF_PROVIDER_ERR_PARSE;
         break;
-    case SF_TASK_SC_PLAY:
-        g_search_result = sf_sc_get_stream(g_sc_domain,
-            g_provider_languages[g_provider_language], g_detail_item.id,
-            g_sc_episode_id[0] ? g_sc_episode_id : NULL, &g_sc_stream);
+    }
+    case SF_TASK_SC_PLAY: {
+        const SfProviderAdapter *adapter =
+            sf_provider_adapter_find(sf_sc_selected_provider_id());
+        SfServerCandidate server;
+        size_t server_count = 0;
+        if (adapter == NULL || adapter->ops == NULL ||
+            adapter->ops->get_servers == NULL || adapter->ops->get_video == NULL) {
+            g_search_result = SF_PROVIDER_ERR_NOT_IMPLEMENTED;
+        } else {
+            g_search_result = adapter->ops->get_servers(adapter->context,
+                g_detail_item.id, g_sc_episode_id[0] ? g_sc_episode_id : NULL,
+                &server, 1, &server_count);
+            if (g_search_result == SF_PROVIDER_OK && server_count > 0)
+                g_search_result = adapter->ops->get_video(adapter->context,
+                    &server, &g_sc_stream);
+            else if (g_search_result == SF_PROVIDER_OK)
+                g_search_result = SF_PROVIDER_ERR_UNSUPPORTED;
+        }
         break;
+    }
     case SF_TASK_PROVIDER_M3U:
         g_search_result = sf_iptv_load_preset(
             g_iptv_preset_id, g_iptv_channels,
