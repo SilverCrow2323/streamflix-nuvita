@@ -32,7 +32,7 @@ const SfIptvProviderAdapter *sf_iptv_provider_adapter_find(const char *provider_
 {
     static SfIptvProviderAdapter adapter;
     size_t i;
-    if (provider_id == NULL || provider_id[0] == '\\0') return NULL;
+    if (provider_id == NULL || provider_id[0] == '\0') return NULL;
     for (i = 0; i < sizeof(g_iptv_provider_map) / sizeof(g_iptv_provider_map[0]); ++i) {
         if (strcmp(provider_id, g_iptv_provider_map[i].provider_id) == 0) {
             const SfProviderDescriptor *descriptor =
