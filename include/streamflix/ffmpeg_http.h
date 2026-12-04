@@ -10,9 +10,9 @@
 typedef struct SfFfmpegHttpSession SfFfmpegHttpSession;
 
 /*
- * Installs a verified HTTPS AVIOContext on an AVFormatContext. The HLS
- * demuxer uses io_open/io_close2 for child playlists, keys and segments.
- * Only HTTPS is accepted; each response is independently bounded.
+ * Installs an AVIOContext for a media stream. HTTPS is verified; HTTP is
+ * accepted only by the explicit IPTV stream path. HLS child playlists and
+ * segments are independently bounded.
  */
 int sf_ffmpeg_http_open(
     AVFormatContext *format,
