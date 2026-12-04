@@ -346,7 +346,7 @@ local kb_keys = {
 
 local function draw_keyboard(state)
     local ki = tonumber(state.keyboard_index) or 0
-    text(SAFE_X, 230, 14, C.accent, "SELEZIONA UN TASTO E PREMI CROCE")
+    text(SAFE_X, 230, 14, C.accent, "SCEGLI UNA LETTERA E CONFERMA CON ✕")
     for i, k in ipairs(kb_keys) do
         local row = math.floor((i - 1) / 10)
         local col = (i - 1) % 10
@@ -359,7 +359,7 @@ local function draw_keyboard(state)
         text(kx + off, ky + 30, sz, sel and C.white or C.muted, k)
     end
     text(SAFE_X, 476, 13, C.muted,
-         "TRIANGOLO CERCA   CERCHIO CANCELLA   QUADRATO PULISCI")
+         "△ CERCA   ○ INDIETRO   □ PULISCI")
 end
 
 local function draw_catalog(state, title, section_muted)
@@ -594,7 +594,7 @@ function draw(state)
         draw_footer({
             { "✕", "Apri"   },
             { "△", "Cerca"  },
-            { "L/R", "Sezioni" },
+            { "◀/▶", "Sezioni" },
         })
 
     elseif active == 5 and state.provider then
@@ -622,7 +622,7 @@ function draw(state)
             draw_footer({
                 { "✕", "Apri"    }, { "○", "Indietro" },
                 { "△", "Cerca"   }, { "□", "Genere"   },
-                { "L/R", "Pagine" },
+                { "◀/▶", "Pagine" },
             })
         end
     end
