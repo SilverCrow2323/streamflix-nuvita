@@ -22,6 +22,7 @@ if(SF_BUILD_TESTS)
         src/providers/streamingcommunity_adapter.c
         src/providers/extractor_adapters.c
         src/providers/iptv_presets.c
+        src/providers/iptv_adapter.c
         src/providers/iptv_parser.c
     src/providers/xmltv.c
         src/providers/extractor_registry.c
@@ -154,6 +155,7 @@ add_executable(${PROJECT_NAME}.elf
     src/providers/streamingcommunity_adapter.c
     src/providers/extractor_adapters.c
     src/providers/iptv_presets.c
+    src/providers/iptv_adapter.c
     src/providers/iptv_parser.c
     src/providers/xmltv.c
     src/providers/iptv.c
