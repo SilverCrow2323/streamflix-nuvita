@@ -1,35 +1,28 @@
 # StreamingCommunity native port — current scope
 
-The Android source defines StreamingCommunity search as `GET /{language}/search?q={query}&page={page}&lang={language}` and archive pagination as `GET /{language}/api/archive?offset={(page-1)*60}&type=movie|tv`. Search responses expose a `data` array; archive responses expose a `titles` array. The native parser maps `id`, `slug`, `name`, `type`, `last_air_date`, `score`, and the `images[]` entry whose type is `poster`.
+The bundled Android provider is the compatibility reference. It declares `streamingunity.fun` as its default host and uses the following routes:
+
+- Search: `/{language}/search?q={query}&page={page}&lang={language}` (JSON `data` array).
+- Archive pagination: `/api/archive?lang={language}&offset={(page-1)*60}&type=movie|tv` (JSON `titles`NaN`/{language}/titles/{id}?lang={language}` using the Inertia version handshake.
+- Season episodes: `/{language}/titles/{id}/season-{number}?lang={language}` using the Inertia version handshake.
+- Server discovery: `/{language}/iframe/{id}?language={language}` followed by a Vixcloud iframe and its HLS playlist.
 
 ## Implemented in Vita C
 
 - Bounded JSON parsing for search, archive, title details, seasons and episode payloads.
 - Provider IDs distinguish Italian and English instances.
 - Movie / TV-show typing, year, rating, title and poster URL mapping.
-- HTTPS GET wrappers for search, movies and TV shows.
-- Query URL encoding, language allow-list, hostname validation and page/offset bounds.
-- Host-side parser tests for search, archive, details, seasons, episodes, malformed hostnames and output-capacity handling.
+- Search and archive URL construction, query encoding, language allow-list, hostname validation and page/offset bounds.
+- Inertia bootstrap parser and version-aware detail/episode requests with a bounded retry on version mismatch.
+- Iframe discovery and a native Vixcloud token/playlist resolver with User-Agent, Referer, language and cookie headers.
+- Host-side fixtures for search, archive, details, seasons, episodes, Inertia bootstrap and malformed input.
 
-## Not yet implemented
+## Known limits — do not advertise as stable
 
-- Home/Inertia slider parsing and genre navigation.
-- Live details, season and episode HTTP requests (the payload parsers are implemented, but the Inertia/version-header handshake is not yet ported).
-- Iframe discovery, Vixcloud / Vixsrc resolution and stream headers.
-- Redirect/domain rotation and the Android app's SSL fallback behaviour.
-- Wiring these functions into the interactive provider selector and catalog UI.
+- The adapter remains `EXPERIMENTAL` and has not been validated against a live, authorized source on physical Vita hardware.
+- The default hostname follows the bundled Android source, but domain availability and redirects are not guaranteed. It is not a permanent or independently verified endpoint.
+- Home sliders, full genre navigation, Vixsrc, automatic domain rotation and the Android app's unsafe SSL fallback are not ported.
+- TLS verification remains enabled. No certificate bypass or access-control workaround is implemented.
+- HLS playback is limited by the Vita decoder path and the codecs currently built into FFmpeg-vita.
 
-The native implementation intentionally does not disable TLS verification or reproduce the Android `trustAll` fallback. The provider registry remains `PLANNED` until the missing flows are implemented and verified on-device. The default upstream host in the Android source is `streamingunity.fun`; pass a currently valid hostname explicitly rather than assuming it will remain stable.
-
-## Inertia bootstrap and live details
-
-The Vita adapter now includes a bounded HTML `#app[data-page]` parser that decodes the HTML entities used by the upstream page and extracts the Inertia JSON payload and `version`. The live details path follows the upstream Retrofit contract:
-
-- bootstrap version from `GET /{language}/`
-- request `GET /{language}/titles/{id}?lang={language}`
-- send `X-Inertia: true`, `X-Inertia-Version`, `X-Requested-With: XMLHttpRequest`, `Accept: application/json, text/plain, */*`, `Referer`, and the language cookie
-- if the server responds with HTTP 409 (Inertia version mismatch), refresh the bootstrap page and retry once
-
-Public API: `sf_sc_get_details(domain, language, media_id, item)`.
-
-The request continues to use the Vita HTTP layer with TLS verification enabled. This does not use the Android source's unsafe SSL fallback. The implementation is committed but still requires a successful host-test run and on-device verification against the live provider before the provider registry should advertise full detail support.
+The native adapter must remain visibly experimental until an authorized source passes host tests, network integration tests and a physical Vita playback test. Do not silently substitute third-party mirror domains when the configured host is unavailable.
