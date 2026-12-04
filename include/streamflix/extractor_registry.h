@@ -24,6 +24,14 @@ typedef struct {
     SfExtractorStatus status;
 } SfExtractorDescriptor;
 
+typedef struct {
+    const SfExtractorDescriptor *descriptor;
+    const SfExtractorOps *ops;
+} SfExtractorAdapter;
+
+/* Operational native adapters only; inventoried extractors return NULL. */
+const SfExtractorAdapter *sf_extractor_adapter_find(const char *extractor_id);
+
 /* Full upstream inventory plus native Vita resolvers. */
 size_t sf_extractor_registry_count(void);
 const SfExtractorDescriptor *sf_extractor_registry_get(size_t index);
