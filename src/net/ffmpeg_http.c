@@ -77,6 +77,10 @@ static int sf_ffmpeg_http_open_resource(
     SfProviderResult result;
     if (session == NULL || url == NULL || resource_out == NULL || io_out == NULL)
         return AVERROR(EINVAL);
+    if (session->root_url[0] != '\0' &&
+        strncmp(session->root_url, "https://", 8u) == 0 &&
+        strncmp(url, "http://", 7u) == 0)
+        return AVERROR(EACCES);
     *resource_out = NULL;
     *io_out = NULL;
 
