@@ -476,37 +476,60 @@ static const char *sf_search_error_text(SfProviderResult result)
 
 static void sf_iptv_attach_epg(void)
 {
-    size_t count = 0, i;
-    char epg_url[SF_IPTV_CHANNEL_EPG_URL_MAX] = {0};
+    size_t i, j;
     SceDateTime now;
     int64_t now_epoch;
-    for (i = 0; i < g_iptv_channel_count; ++i) {
-        if (g_iptv_channels[i].epg_url[0] != '\0') {
-            snprintf(epg_url, sizeof(epg_url), "%s", g_iptv_channels[i].epg_url);
-            break;
-        }
-    }
-    if (epg_url[0] == '\0' ||
-        sf_iptv_load_epg(epg_url, g_iptv_epg_programmes, SF_XMLTV_MAX_PROGRAMMES, &count)
-            != SF_PROVIDER_OK || count == 0) return;
+
     if (sceRtcGetCurrentClock(&now, 0) < 0) return;
     now_epoch = sf_xmltv_datetime_to_epoch(now.year, now.month, now.day,
         now.hour, now.minute, now.second);
     if (now_epoch < 0) return;
+
+    /*
+     * M3U playlists may declare more than one XMLTV source. Process each
+     * distinct URL once and attach its programmes only to channels that
+     * reference that same source; never mix unrelated guide namespaces.
+     */
     for (i = 0; i < g_iptv_channel_count; ++i) {
-        SfXmltvProgramme current, next;
-        const char *id = g_iptv_channels[i].tvg_id[0] != '\0'
-            ? g_iptv_channels[i].tvg_id : g_iptv_channels[i].tvg_name;
-        int found;
-        if (id[0] == '\0') continue;
-        found = sf_xmltv_find_current_next(g_iptv_epg_programmes, count, id,
-            now_epoch, &current, &next);
-        if (found & 1)
-            snprintf(g_iptv_channels[i].current_programme,
-                sizeof(g_iptv_channels[i].current_programme), "%s", current.title);
-        if (found & 2)
-            snprintf(g_iptv_channels[i].next_programme,
-                sizeof(g_iptv_channels[i].next_programme), "%s", next.title);
+        const char *epg_url = g_iptv_channels[i].epg_url;
+        size_t count = 0;
+        int already_processed = 0;
+
+        g_iptv_channels[i].current_programme[0] = '\0';
+        g_iptv_channels[i].next_programme[0] = '\0';
+        if (epg_url[0] == '\0') continue;
+
+        for (j = 0; j < i; ++j) {
+            if (strcmp(g_iptv_channels[j].epg_url, epg_url) == 0) {
+                already_processed = 1;
+                break;
+            }
+        }
+        if (already_processed) continue;
+
+        if (sf_iptv_load_epg(epg_url, g_iptv_epg_programmes,
+                SF_XMLTV_MAX_PROGRAMMES, &count) != SF_PROVIDER_OK || count == 0)
+            continue;
+
+        for (j = i; j < g_iptv_channel_count; ++j) {
+            SfXmltvProgramme current, next;
+            const char *id;
+            int found;
+            if (strcmp(g_iptv_channels[j].epg_url, epg_url) != 0) continue;
+            id = g_iptv_channels[j].tvg_id[0] != '\0'
+                ? g_iptv_channels[j].tvg_id : g_iptv_channels[j].tvg_name;
+            if (id[0] == '\0') continue;
+            found = sf_xmltv_find_current_next(g_iptv_epg_programmes,
+                count, id, now_epoch, &current, &next);
+            if (found & 1)
+                snprintf(g_iptv_channels[j].current_programme,
+                    sizeof(g_iptv_channels[j].current_programme), "%s",
+                    current.title);
+            if (found & 2)
+                snprintf(g_iptv_channels[j].next_programme,
+                    sizeof(g_iptv_channels[j].next_programme), "%s",
+                    next.title);
+        }
     }
 }
 
