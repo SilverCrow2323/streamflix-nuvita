@@ -52,7 +52,9 @@ SfProviderResult sf_extractor_resolve_direct_stream(const char *url, SfStream *s
 
 SfProviderResult sf_extractor_resolve_direct_hls(const char *url, SfStream *stream)
 {
-    SfProviderResult result = sf_extractor_resolve_direct_stream(url, stream);
+    SfProviderResult result;
+    if (!sf_http_url_is_allowed(url)) return SF_PROVIDER_ERR_PARSE;
+    result = sf_extractor_resolve_direct_stream(url, stream);
     if (result == SF_PROVIDER_OK && stream->protocol != SF_STREAM_HLS)
         return SF_PROVIDER_ERR_UNSUPPORTED;
     return result;
