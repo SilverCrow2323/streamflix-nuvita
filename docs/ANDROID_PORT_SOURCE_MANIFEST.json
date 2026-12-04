@@ -497,7 +497,27 @@
     "nuvita_native_registry": {
       "provider_descriptor_count": 79,
       "extractor_descriptor_count": 113,
-      "note": "Descriptor counts are not implementation counts; reconcile native-only entries and aliases individually."
+      "note": "Descriptor counts are not implementation counts; reconcile native-only entries and aliases individually.",
+      "provider_native_additions": [
+        "TMDb",
+        "IPTV-Org News",
+        "IPTV-Org Sports",
+        "IPTV-Org Documentary",
+        "IPTV-Org Movies",
+        "IPTV-Org Kids",
+        "IPTV-Org Music",
+        "IPTV-Org English"
+      ],
+      "extractor_native_additions": [
+        "VixcloudExtractor()",
+        "NativeDirectHlsExtractor"
+      ],
+      "reconciled_against_imported_android": {
+        "provider_instances": 71,
+        "extractor_instances": 111,
+        "provider_additions": 8,
+        "extractor_additions": 2
+      }
     }
   },
   "confirmed_deltas": {
