@@ -717,6 +717,11 @@ static int test_direct_hls_extractor(void)
     CHECK(sf_extractor_resolve_direct_stream("http://cdn.example.test/live/123.ts", &stream)
         == SF_PROVIDER_OK);
     CHECK(stream.protocol == SF_STREAM_MPEG_TS);
+    CHECK(sf_extractor_resolve_direct_stream("https://cdn.example.test/live/channel?id=42", &stream)
+        == SF_PROVIDER_OK);
+    CHECK(stream.protocol == SF_STREAM_AUTO);
+    CHECK(sf_extractor_resolve_direct_stream("https://cdn.example.test/live/manifest.mpd", &stream)
+        == SF_PROVIDER_ERR_UNSUPPORTED);
     CHECK(sf_extractor_resolve_direct_stream("https://cdn.example.test/player?id=1", &stream)
         == SF_PROVIDER_ERR_UNSUPPORTED);
     CHECK(sf_extractor_resolve_direct_stream("https://user@cdn.example.test/live.m3u8", &stream)
