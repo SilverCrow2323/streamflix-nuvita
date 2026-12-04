@@ -19,7 +19,8 @@ Acceptance: host parser/registry tests pass; metadata requests are bounded and H
 
 ## Phase 3 — Local state and resource budgets
 - [ ] Define a bounded artwork cache with eviction and corrupt-file recovery.
-- [ ] Persist favorites and viewing history atomically; preserve the current 64-title favorites ceiling unless profiling justifies a documented change.
+- [x] Persist favorites atomically with recovery from an interrupted save (`persist` module: path.tmp / path.bak); the 64-title ceiling is unchanged.
+- [ ] Persist viewing history (resume points) atomically; `player_resume.c` still truncates in place.
 - [ ] Add storage-full and low-memory handling.
 - [ ] Measure cache, JSON and image-decoding memory on Vita hardware.
 

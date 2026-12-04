@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Favorites are no longer lost when power is cut during a save: loading now recovers from `favorites.json.tmp` / `.bak` instead of starting empty and then overwriting the backup on the next change. A corrupt favorites file is reported instead of being silently emptied.
+
+### Added
+- `persist` module (crash-tolerant write and recovering read) with host regression tests, including an end-to-end favorites interrupted-save test.
+
 ## 0.2.0 — 2026-12-02 — development build
 
 ### Added

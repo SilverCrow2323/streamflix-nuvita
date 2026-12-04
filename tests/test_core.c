@@ -1,6 +1,9 @@
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 
+#include "streamflix/persist.h"
+#include "streamflix/favorites.h"
 #include "streamflix/catalog.h"
 #include "streamflix/provider_registry.h"
 #include "streamflix/iptv_presets.h"
@@ -254,6 +257,197 @@ static int test_iptv_m3u_parser(void)
         CHECK(strcmp(multi[0].epg_url, "https://epg.example/one.xml") == 0);
         CHECK(strcmp(multi[1].epg_url, "https://epg.example/global.xml") == 0);
     }
+    return 0;
+}
+
+#define SF_TEST_PERSIST "sf_persist_test.json"
+
+static int sf_test_json_array(const char *data, size_t size, void *context)
+{
+    (void)context;
+    return size >= 2 && data[0] == '[' && data[size - 1] == ']';
+}
+
+static void sf_test_persist_put(const char *suffix, const char *text)
+{
+    char name[64];
+    FILE *file;
+    snprintf(name, sizeof(name), "%s%s", SF_TEST_PERSIST, suffix);
+    file = fopen(name, "wb");
+    if (file != NULL) {
+        fwrite(text, 1, strlen(text), file);
+        fclose(file);
+    }
+}
+
+static int sf_test_persist_exists(const char *suffix)
+{
+    char name[64];
+    FILE *file;
+    snprintf(name, sizeof(name), "%s%s", SF_TEST_PERSIST, suffix);
+    file = fopen(name, "rb");
+    if (file == NULL) return 0;
+    fclose(file);
+    return 1;
+}
+
+static void sf_test_persist_clean(void)
+{
+    remove(SF_TEST_PERSIST);
+    remove(SF_TEST_PERSIST ".tmp");
+    remove(SF_TEST_PERSIST ".bak");
+}
+
+static int test_persist_atomic_files(void)
+{
+    char buffer[64];
+    size_t size = 99;
+    SfPersistSource source = SF_PERSIST_FROM_NONE;
+
+    sf_test_persist_clean();
+
+    /* Nothing stored yet. */
+    CHECK(sf_persist_read(SF_TEST_PERSIST, buffer, sizeof(buffer), &size,
+        sf_test_json_array, NULL, &source) == 0);
+    CHECK(size == 0 && source == SF_PERSIST_FROM_NONE);
+
+    /* First write and overwrite leave exactly one file behind. */
+    CHECK(sf_persist_write(SF_TEST_PERSIST, "[1]", 3) == 0);
+    CHECK(sf_persist_write(SF_TEST_PERSIST, "[1,2]", 5) == 0);
+    CHECK(!sf_test_persist_exists(".tmp") && !sf_test_persist_exists(".bak"));
+    CHECK(sf_persist_read(SF_TEST_PERSIST, buffer, sizeof(buffer), &size,
+        sf_test_json_array, NULL, &source) == 1);
+    CHECK(size == 5 && strcmp(buffer, "[1,2]") == 0);
+    CHECK(source == SF_PERSIST_FROM_MAIN);
+
+    /* Power loss after main -> .bak but before .tmp -> main: newest wins. */
+    sf_test_persist_clean();
+    sf_test_persist_put(".bak", "[old]");
+    sf_test_persist_put(".tmp", "[new]");
+    CHECK(sf_persist_read(SF_TEST_PERSIST, buffer, sizeof(buffer), &size,
+        sf_test_json_array, NULL, &source) == 1);
+    CHECK(strcmp(buffer, "[new]") == 0 && source == SF_PERSIST_FROM_TEMP);
+
+    /* Same crash, but .tmp is missing or was cut short: fall back to .bak. */
+    sf_test_persist_clean();
+    sf_test_persist_put(".bak", "[old]");
+    CHECK(sf_persist_read(SF_TEST_PERSIST, buffer, sizeof(buffer), &size,
+        sf_test_json_array, NULL, &source) == 1);
+    CHECK(strcmp(buffer, "[old]") == 0 && source == SF_PERSIST_FROM_BACKUP);
+    sf_test_persist_put(".tmp", "[ne");
+    CHECK(sf_persist_read(SF_TEST_PERSIST, buffer, sizeof(buffer), &size,
+        sf_test_json_array, NULL, &source) == 1);
+    CHECK(strcmp(buffer, "[old]") == 0 && source == SF_PERSIST_FROM_BACKUP);
+
+    /* Corrupt main with a good backup recovers instead of failing. */
+    sf_test_persist_clean();
+    sf_test_persist_put("", "[corr");
+    sf_test_persist_put(".bak", "[old]");
+    CHECK(sf_persist_read(SF_TEST_PERSIST, buffer, sizeof(buffer), &size,
+        sf_test_json_array, NULL, &source) == 1);
+    CHECK(strcmp(buffer, "[old]") == 0 && source == SF_PERSIST_FROM_BACKUP);
+
+    /* A valid main beats a leftover complete .tmp (crash before the swap). */
+    sf_test_persist_clean();
+    sf_test_persist_put("", "[main]");
+    sf_test_persist_put(".tmp", "[tmp]");
+    CHECK(sf_persist_read(SF_TEST_PERSIST, buffer, sizeof(buffer), &size,
+        sf_test_json_array, NULL, &source) == 1);
+    CHECK(strcmp(buffer, "[main]") == 0 && source == SF_PERSIST_FROM_MAIN);
+
+    /* Files exist but none is usable: reported as -1, never as "empty". */
+    sf_test_persist_clean();
+    sf_test_persist_put("", "garbage");
+    CHECK(sf_persist_read(SF_TEST_PERSIST, buffer, sizeof(buffer), &size,
+        sf_test_json_array, NULL, &source) == -1);
+    CHECK(size == 0 && source == SF_PERSIST_FROM_NONE);
+
+    /* A copy that does not fit the buffer is unusable, even if valid. */
+    sf_test_persist_clean();
+    sf_test_persist_put("", "[0123456789]");
+    CHECK(sf_persist_read(SF_TEST_PERSIST, buffer, 8, &size,
+        sf_test_json_array, NULL, &source) == -1);
+    CHECK(sf_persist_read(SF_TEST_PERSIST, buffer, 13, &size,
+        sf_test_json_array, NULL, &source) == 1);
+    CHECK(size == 12);
+
+    /* Argument validation. */
+    CHECK(sf_persist_write(NULL, "x", 1) == -1);
+    CHECK(sf_persist_write("", "x", 1) == -1);
+    CHECK(sf_persist_write(SF_TEST_PERSIST, NULL, 1) == -1);
+    CHECK(sf_persist_read(NULL, buffer, sizeof(buffer), &size, NULL, NULL, &source) == -1);
+    CHECK(sf_persist_read(SF_TEST_PERSIST, NULL, sizeof(buffer), &size, NULL, NULL, &source) == -1);
+    CHECK(sf_persist_read(SF_TEST_PERSIST, buffer, 1, &size, NULL, NULL, &source) == -1);
+
+    sf_test_persist_clean();
+    return 0;
+}
+
+#define SF_TEST_FAV_DIR "ux0:data/streamflix-nuvita"
+#define SF_TEST_FAV SF_TEST_FAV_DIR "/favorites.json"
+
+static void sf_test_fav_item(SfMediaItem *item, const char *id, const char *title)
+{
+    memset(item, 0, sizeof(*item));
+    snprintf(item->id, sizeof(item->id), "%s", id);
+    snprintf(item->provider_id, sizeof(item->provider_id), "%s", "test");
+    snprintf(item->title, sizeof(item->title), "%s", title);
+    item->type = SF_MEDIA_MOVIE;
+}
+
+static void sf_test_fav_clean(void)
+{
+    remove(SF_TEST_FAV);
+    remove(SF_TEST_FAV ".tmp");
+    remove(SF_TEST_FAV ".bak");
+}
+
+static int test_favorites_survive_interrupted_save(void)
+{
+    SfMediaItem first, second, third;
+    FILE *file;
+
+    /* Directories are relative to the test's working directory. */
+    mkdir("ux0:data", 0777);
+    mkdir(SF_TEST_FAV_DIR, 0777);
+    sf_test_fav_clean();
+    sf_test_fav_item(&first, "1", "First");
+    sf_test_fav_item(&second, "2", "Second");
+    sf_test_fav_item(&third, "3", "Third");
+
+    CHECK(sf_favorites_load() == SF_PROVIDER_OK && sf_favorites_count() == 0);
+    CHECK(sf_favorites_toggle(&first) == SF_PROVIDER_OK);
+    CHECK(sf_favorites_toggle(&second) == SF_PROVIDER_OK);
+    CHECK(sf_favorites_count() == 2);
+    CHECK(sf_favorites_load() == SF_PROVIDER_OK && sf_favorites_count() == 2);
+
+    /* Power loss between "main -> .bak" and ".tmp -> main": main is gone. */
+    CHECK(rename(SF_TEST_FAV, SF_TEST_FAV ".bak") == 0);
+    CHECK(sf_favorites_load() == SF_PROVIDER_OK);
+    CHECK(sf_favorites_count() == 2);
+    CHECK(sf_favorites_contains(&first) && sf_favorites_contains(&second));
+
+    /* The next save must not destroy the recovered list. */
+    CHECK(sf_favorites_toggle(&third) == SF_PROVIDER_OK);
+    CHECK(sf_favorites_load() == SF_PROVIDER_OK && sf_favorites_count() == 3);
+
+    /* Main truncated on disk while a good backup is present. */
+    CHECK(rename(SF_TEST_FAV, SF_TEST_FAV ".bak") == 0);
+    file = fopen(SF_TEST_FAV, "wb");
+    CHECK(file != NULL);
+    fputs("[{\"id\":\"1\",", file);
+    fclose(file);
+    CHECK(sf_favorites_load() == SF_PROVIDER_OK && sf_favorites_count() == 3);
+
+    /* Every copy unusable: reported, not silently emptied. */
+    sf_test_fav_clean();
+    file = fopen(SF_TEST_FAV, "wb");
+    CHECK(file != NULL);
+    fputs("not json", file);
+    fclose(file);
+    CHECK(sf_favorites_load() == SF_PROVIDER_ERR_PARSE);
+
+    sf_test_fav_clean();
     return 0;
 }
 
@@ -794,6 +988,8 @@ int main(void)
         test_catalogue() != 0 ||
         test_provider_registry() != 0 ||
         test_iptv_presets() != 0 ||
+        test_persist_atomic_files() != 0 ||
+        test_favorites_survive_interrupted_save() != 0 ||
         test_iptv_m3u_parser() != 0 ||
         test_xmltv_parser() != 0 ||
         test_extractor_registry() != 0 ||

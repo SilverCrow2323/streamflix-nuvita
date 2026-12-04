@@ -18,6 +18,8 @@ if(SF_BUILD_TESTS)
 
     add_library(streamflix_core STATIC
         src/catalog/catalog.c
+        src/catalog/persist.c
+        src/catalog/favorites.c
         src/providers/provider_registry.c
         src/providers/iptv_presets.c
         src/providers/iptv_parser.c
@@ -36,10 +38,14 @@ if(SF_BUILD_TESTS)
         third_party/vitaiptv/src/vod.c
     )
     target_include_directories(streamflix_core PUBLIC include third_party/vitaiptv/include)
+    # Host stand-ins for the few PS Vita headers favorites.c includes.
+    target_include_directories(streamflix_core PRIVATE tests/stubs)
+    target_compile_definitions(streamflix_core PRIVATE _POSIX_C_SOURCE=200809L)
     target_link_libraries(streamflix_core PUBLIC ${JANSSON_LIBRARY})
     target_compile_options(streamflix_core PRIVATE -Wall -Wextra -Wpedantic)
 
     add_executable(streamflix_core_tests tests/test_core.c)
+    target_compile_definitions(streamflix_core_tests PRIVATE _POSIX_C_SOURCE=200809L)
     target_link_libraries(streamflix_core_tests PRIVATE streamflix_core)
     target_compile_options(streamflix_core_tests PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -137,6 +143,7 @@ add_executable(${PROJECT_NAME}.elf
     src/ui/lua_ui.c
     src/catalog/catalog.c
     src/catalog/favorites.c
+    src/catalog/persist.c
     src/catalog/local_library.c
     src/providers/provider_registry.c
     src/providers/iptv_presets.c
