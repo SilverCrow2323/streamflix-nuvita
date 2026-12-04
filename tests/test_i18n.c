@@ -24,8 +24,8 @@ int main(void)
     CHECK(strcmp(sf_i18n_translate("Français"), "Francese") == 0);
     CHECK(strcmp(sf_i18n_translate("Deutsch"), "Tedesco") == 0);
     CHECK(strcmp(sf_i18n_translate("Polski"), "Polacco") == 0);
-    CHECK(strcmp(sf_i18n_translate("O BACK TO PROVIDERS"), "O TORNA AI PROVIDER") == 0);
-    CHECK(strcmp(sf_i18n_translate("X PLAY CHANNEL"), "X RIPRODUCI CANALE") == 0);
+    CHECK(strcmp(sf_i18n_translate("○ BACK TO PROVIDERS"), "○ TORNA AI PROVIDER") == 0);
+    CHECK(strcmp(sf_i18n_translate("✕ PLAY CHANNEL"), "✕ RIPRODUCI CANALE") == 0);
     CHECK(strcmp(sf_i18n_translate("STREAM ENDED"), "FLUSSO TERMINATO") == 0);
     sf_i18n_set_language(SF_LANG_EN);
     CHECK(strcmp(sf_i18n_translate("CONTINUA A GUARDARE"), "CONTINUE WATCHING") == 0);
