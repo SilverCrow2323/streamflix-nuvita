@@ -91,9 +91,18 @@ static int sf_lua_logo(lua_State *L)
         lua_pushboolean(L, 0);
         return 1;
     }
-    vita2d_draw_texture_scale(g_logo, x, y,
-        w / (float)vita2d_texture_get_width(g_logo),
-        h / (float)vita2d_texture_get_height(g_logo));
+    /* Keep the source artwork's proportions: the boot splash supplies a
+     * bounding box, not a forced aspect ratio. Center the PNG inside it. */
+    float image_w = (float)vita2d_texture_get_width(g_logo);
+    float image_h = (float)vita2d_texture_get_height(g_logo);
+    float scale_x = w / image_w;
+    float scale_y = h / image_h;
+    float scale = scale_x < scale_y ? scale_x : scale_y;
+    float draw_w = image_w * scale;
+    float draw_h = image_h * scale;
+    float draw_x = x + (w - draw_w) * 0.5f;
+    float draw_y = y + (h - draw_h) * 0.5f;
+    vita2d_draw_texture_scale(g_logo, draw_x, draw_y, scale, scale);
     lua_pushboolean(L, 1);
     return 1;
 }
