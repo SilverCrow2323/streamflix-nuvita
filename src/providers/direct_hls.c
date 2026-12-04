@@ -24,28 +24,31 @@ static int sf_url_has_suffix(const char *url, const char *suffix)
     return (size_t)(end - dot) == suffix_len && strncasecmp(dot, suffix, suffix_len) == 0;
 }
 
-static int sf_url_contains_case(const char *text, const char *needle)
+static int sf_url_contains_case_n(const char *text, size_t length, const char *needle)
 {
     size_t n = strlen(needle);
-    if (text == NULL || needle == NULL || n == 0) return 0;
-    for (; *text != '\\0'; ++text) {
-        if (strncasecmp(text, needle, n) == 0) return 1;
+    if (text == NULL || needle == NULL || n == 0 || length < n) return 0;
+    for (size_t i = 0; i + n <= length; ++i) {
+        if (strncasecmp(text + i, needle, n) == 0) return 1;
     }
     return 0;
 }
 
 static int sf_url_is_likely_stream_endpoint(const char *url)
 {
-    const char *path = strstr(url, "://");
+    const char *scheme = strstr(url, "://");
+    const char *path;
+    const char *end;
     static const char *const tokens[] = {
         "live", "stream", "channel", "video", "movie", "episode", "hls", "vod"
     };
+    if (scheme == NULL) return 0;
+    path = strchr(scheme + 3, '/');
     if (path == NULL) return 0;
-    path += 3;
-    path = strchr(path, '/');
-    if (path == NULL) return 0;
+    end = strpbrk(path, "?#");
+    if (end == NULL) end = url + strlen(url);
     for (size_t i = 0; i < sizeof(tokens) / sizeof(tokens[0]); ++i) {
-        if (sf_url_contains_case(path, tokens[i])) return 1;
+        if (sf_url_contains_case_n(path, (size_t)(end - path), tokens[i])) return 1;
     }
     return 0;
 }
