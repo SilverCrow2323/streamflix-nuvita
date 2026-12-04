@@ -115,3 +115,25 @@ The common extractor flow returns a normalized video object. The source examples
 - [ ] Run host tests, VitaSDK build, VPK package validation, and physical Vita OLED tests.
 
 This audit records source contents only. It does not claim that every third-party endpoint currently works or that every provider is legally authorized in every region.
+
+
+## Reconciliation with the imported Android tree (2026-12-04)
+
+The split Dropbox archives have now been extracted as text and their Kotlin file inventories enumerated. The provider ZIP contains 79 Kotlin files (77 named provider implementation/adapter files plus the shared Provider contract and HDFilme adapter). The extractor ZIP contains 96 Kotlin files (95 named extractor/helper/resolver files plus the shared Extractor contract). These are source-file counts, not counts of active services or registered extractor instances.
+
+The existing NuVita compatibility matrix records 71 configured provider instances and 111 configured extractor instances. The native C registries currently contain 79 provider descriptors and 113 extractor descriptors. These figures are not directly interchangeable: provider descriptors include metadata and language-specific instances; extractor source archives contain helpers and resolver classes; the Dropbox split archives are not byte-for-byte the same snapshot as the Android source tree already imported under streamflix-reborn-android. The two inventories must be reconciled by canonical class name, nested variant, language/region, source file and upstream registration before marking coverage complete.
+
+The earlier audit statement that the main 8.56 MiB ZIP could not be inspected through Dropbox text extraction still applies. The two smaller ZIPs are now confirmed extractable, but this does not replace inspection of the main archive's build setup, complete models/utilities/player/resources and licensing notices. The imported Android tree and its LICENSE remain the working reference until the Dropbox main archive can be inspected.
+
+## Porting boundary
+
+The target is a native PS Vita port, not an Android runtime. Preserve upstream behavior where portable, but reimplement transport and parsing with VitaSDK-compatible C libraries and bounded memory. Android UI, Retrofit/OkHttp, Jsoup, coroutines, Room, Supabase and Media3 are not Vita dependencies. The Lua layer is presentation only; provider and extractor logic belongs in native C modules. Keep a source-to-port manifest and retain upstream attribution/license notices. Do not copy secrets or local.properties values.
+
+## New verification items
+
+- [x] Re-extracted Dropbox provider and extractor archives on 2026-12-04 and enumerated their Kotlin source files.
+- [ ] Reconcile all 77 provider implementation/adapter files against the Android provider registration map and NuVita descriptors.
+- [ ] Reconcile all 95 extractor/helper/resolver files against the Android extractor registration map and NuVita descriptors.
+- [ ] Explain every count difference (language-specific instance, nested variant, helper, removed/added class, or stale snapshot) in a machine-readable import manifest.
+- [ ] Audit the complete Android project ZIP and license notices before copying any upstream implementation code.
+- [ ] Implement native adapters incrementally, with host fixtures and VitaSDK build coverage for each portable class.
