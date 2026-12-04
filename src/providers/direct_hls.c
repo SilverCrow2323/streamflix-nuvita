@@ -3,16 +3,13 @@
 
 #include "streamflix/extractor_registry.h"
 #include "streamflix/http.h"
+#include "streamflix/http_stream.h"
 
-static int sf_has_hls_suffix(const char *url)
+static int sf_url_has_suffix(const char *url, const char *suffix)
 {
-    const char *path;
-    const char *end;
-    const char *slash;
-    const char *dot;
-    size_t length;
-
-    if (url == NULL) return 0;
+    const char *path, *end, *slash, *dot;
+    size_t suffix_len;
+    if (url == NULL || suffix == NULL) return 0;
     path = strstr(url, "://");
     if (path == NULL) return 0;
     path += 3;
@@ -23,22 +20,36 @@ static int sf_has_hls_suffix(const char *url)
     dot = end;
     while (dot > slash && dot[-1] != '.') --dot;
     if (dot <= slash || dot[-1] != '.') return 0;
-    length = (size_t)(end - dot);
-    return length == 4u && strncasecmp(dot, "m3u8", 4u) == 0;
+    suffix_len = strlen(suffix);
+    return (size_t)(end - dot) == suffix_len && strncasecmp(dot, suffix, suffix_len) == 0;
 }
 
-SfProviderResult sf_extractor_resolve_direct_hls(const char *url, SfStream *stream)
+SfProviderResult sf_extractor_resolve_direct_stream(const char *url, SfStream *stream)
 {
     size_t length;
     if (url == NULL || stream == NULL) return SF_PROVIDER_ERR_PARSE;
     memset(stream, 0, sizeof(*stream));
-    if (!sf_http_url_is_allowed(url)) return SF_PROVIDER_ERR_PARSE;
-    if (!sf_has_hls_suffix(url)) return SF_PROVIDER_ERR_UNSUPPORTED;
+    if (!sf_http_stream_url_is_allowed(url)) return SF_PROVIDER_ERR_PARSE;
+    if (!sf_url_has_suffix(url, "m3u8") && !sf_url_has_suffix(url, "ts"))
+        return SF_PROVIDER_ERR_UNSUPPORTED;
     length = strlen(url);
     if (length >= sizeof(stream->url)) return SF_PROVIDER_ERR_CAPACITY;
     memcpy(stream->url, url, length + 1u);
-    memcpy(stream->mime_type, "application/vnd.apple.mpegurl",
-        sizeof("application/vnd.apple.mpegurl"));
-    stream->protocol = SF_STREAM_HLS;
+    if (sf_url_has_suffix(url, "m3u8")) {
+        memcpy(stream->mime_type, "application/vnd.apple.mpegurl",
+            sizeof("application/vnd.apple.mpegurl"));
+        stream->protocol = SF_STREAM_HLS;
+    } else {
+        memcpy(stream->mime_type, "video/mp2t", sizeof("video/mp2t"));
+        stream->protocol = SF_STREAM_MPEG_TS;
+    }
     return SF_PROVIDER_OK;
+}
+
+SfProviderResult sf_extractor_resolve_direct_hls(const char *url, SfStream *stream)
+{
+    SfProviderResult result = sf_extractor_resolve_direct_stream(url, stream);
+    if (result == SF_PROVIDER_OK && stream->protocol != SF_STREAM_HLS)
+        return SF_PROVIDER_ERR_UNSUPPORTED;
+    return result;
 }
