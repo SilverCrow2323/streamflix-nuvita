@@ -84,9 +84,11 @@ static int sf_http_stream_redirect(int request, int status_code,
     (void)request;
     (void)status_code;
     (void)method;
-    if (stream == NULL || !sf_http_url_is_allowed(location)) return -1;
+    if (stream == NULL || !sf_http_stream_url_is_allowed(location)) return -1;
+    if (strncmp(stream->original_url, "https://", 8u) == 0 &&
+        strncmp(location, "http://", 7u) == 0) return -1;
     if (!stream->allow_cross_origin &&
-        !sf_http_url_same_origin(stream->original_url, location)) return -1;
+        !sf_http_stream_url_same_origin(stream->original_url, location)) return -1;
     return 0;
 }
 
@@ -152,7 +154,7 @@ SfProviderResult sf_http_stream_open(
         (headers == NULL && header_count != 0)) return SF_PROVIDER_ERR_PARSE;
     *out_stream = NULL;
     if (content_length != NULL) *content_length = 0;
-    if (!sf_http_url_is_allowed(url)) return SF_PROVIDER_ERR_PARSE;
+    if (!sf_http_stream_url_is_allowed(url)) return SF_PROVIDER_ERR_PARSE;
 
     result = sf_http_init();
     if (result != SF_PROVIDER_OK) return result;
