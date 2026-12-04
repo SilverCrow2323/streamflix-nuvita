@@ -279,7 +279,7 @@ static void sf_iptv_sort_channels(void)
             sizeof(g_iptv_channels[0]), sf_iptv_channel_compare);
 }
 
-static char g_search_message[112] = "Enter a title, then press TRIANGLE to search.";
+static char g_search_message[112] = "Enter a title, then press △ to search.";
 
 static void sf_catalog_load_discover(int is_tv);
 static void sf_free_list_posters(void);
@@ -820,7 +820,7 @@ static void sf_search_poll(void)
             g_active_genre_id = 0;
             g_genres_tv = completed_task == SF_TASK_GENRES_TV;
             snprintf(g_search_message, sizeof(g_search_message),
-                sf_i18n_translate("%u genres loaded. Press SQUARE to cycle filters."),
+                sf_i18n_translate("%u genres loaded. Press □ to cycle filters."),
                 (unsigned int)g_genre_count);
         } else {
             g_genre_count = 0;
@@ -1729,7 +1729,7 @@ static void sf_draw_provider_directory(void)
             sf_text(58, 350, SF_COLOR_MUTED, 0.62f,
                 sf_i18n_translate("Native playlist catalogue adapter is available for this region."));
             sf_text(58, 382, SF_COLOR_WARNING, 0.60f,
-                sf_i18n_translate("X OPEN LIVE CHANNEL CATALOGUE"));
+                sf_i18n_translate("✕ OPEN LIVE CHANNEL CATALOGUE"));
         } else {
             sf_text(58, 350, SF_COLOR_MUTED, 0.62f,
                 sf_i18n_translate("This source is inventoried, but its Vita adapter is not implemented."));
@@ -2028,15 +2028,15 @@ static void sf_draw_detail_page(void)
     }
     sf_text(56, 425, SF_COLOR_WARNING, 0.62f,
         sf_favorites_contains(item)
-            ? sf_i18n_translate("SQUARE  REMOVE FROM FAVORITES")
-            : sf_i18n_translate("SQUARE  ADD TO FAVORITES"));
+            ? sf_i18n_translate("□  REMOVE FROM FAVORITES")
+            : sf_i18n_translate("□  ADD TO FAVORITES"));
     if (item->type == SF_MEDIA_TV_SHOW) {
         sf_text(56, 450, SF_COLOR_TEXT, 0.60f,
-            sf_i18n_translate("X  OPEN SEASONS AND EPISODES"));
+            sf_i18n_translate("✕  OPEN SEASONS AND EPISODES"));
     }
     sf_text(56, 475, SF_COLOR_MUTED, 0.55f, g_search_message);
     sf_text(34, 500, SF_COLOR_MUTED, 0.55f,
-        sf_i18n_translate("Playback is not connected yet. Press O to return to results."));
+        sf_i18n_translate("Playback is not connected yet. Press ○ to return to results."));
 }
 
 static void sf_draw_placeholder_page(void)
@@ -2062,8 +2062,8 @@ static void sf_draw_search(void)
 
     sf_text(34, 155, SF_COLOR_TEXT, 1.02f, sf_i18n_translate("TMDb SEARCH"));
     sf_text(34, 181, SF_COLOR_MUTED, 0.62f,
-        g_search_tv ? sf_i18n_translate("TV SERIES  /  R CHANGE MODE") :
-                      sf_i18n_translate("MOVIES  /  R CHANGE MODE"));
+        g_search_tv ? sf_i18n_translate("TV SERIES  /  ◀/▶ CHANGE MODE") :
+                      sf_i18n_translate("MOVIES  /  ◀/▶ CHANGE MODE"));
 
     vita2d_draw_rectangle(34, 195, 892, 38, SF_COLOR_PANEL);
     sf_text(48, 221, SF_COLOR_TEXT, 0.78f,
