@@ -124,3 +124,9 @@ Do not implement DRM circumvention, CAPTCHA bypass, credential theft, access-con
 - Every AVAILABLE item has repeatable physical-device evidence.
 - The VPK, docs, attribution and release notes are reproducible.
 - No provider or extractor is called functional merely because its name appears in a menu or registry.
+
+## Confirmed upstream registry snapshot deltas
+
+The Dropbox split archives' own Kotlin registries parse to 71 provider instances and 108 extractor instances. The Android source tree already imported on main parses to 71 provider instances and 111 extractor instances. The three extractor registration differences are VidnestTmdbResolver(), AbyssExtractor() and EmbedbanditExtractor(). VidnestTmdbResolver.kt is present in the Dropbox source archive but is not registered by its Extractor.kt; AbyssExtractor.kt and EmbedbanditExtractor.kt are not present in the Dropbox extractor ZIP. Preserve both snapshots in the manifest and use the imported main-branch Android tree as the current 111-instance baseline unless the full Dropbox archive proves otherwise.
+
+NuVita currently has 79 provider descriptors and 113 extractor descriptors. The eight provider and two extractor descriptor differences from the imported upstream registry must be individually explained as native services, aliases, variants or stale entries. Do not silently drop them or count them as upstream coverage.
