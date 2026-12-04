@@ -24,6 +24,22 @@ static int sf_url_has_suffix(const char *url, const char *suffix)
     return (size_t)(end - dot) == suffix_len && strncasecmp(dot, suffix, suffix_len) == 0;
 }
 
+static int sf_url_is_likely_stream_endpoint(const char *url)
+{
+    const char *path = strstr(url, "://");
+    static const char *const tokens[] = {
+        "live", "stream", "channel", "video", "movie", "episode", "hls", "vod"
+    };
+    if (path == NULL) return 0;
+    path += 3;
+    path = strchr(path, '/');
+    if (path == NULL) return 0;
+    for (size_t i = 0; i < sizeof(tokens) / sizeof(tokens[0]); ++i) {
+        if (strcasestr(path, tokens[i]) != NULL) return 1;
+    }
+    return 0;
+}
+
 SfProviderResult sf_extractor_resolve_direct_stream(const char *url, SfStream *stream)
 {
     size_t length;
@@ -43,6 +59,10 @@ SfProviderResult sf_extractor_resolve_direct_stream(const char *url, SfStream *s
         memcpy(stream->mime_type, "video/mp2t", sizeof("video/mp2t"));
         stream->protocol = SF_STREAM_MPEG_TS;
     } else {
+        /* Extensionless IPTV endpoints exist, but a normal web page must not
+         * be treated as a stream merely because its URL is HTTPS. */
+        if (!sf_url_is_likely_stream_endpoint(url))
+            return SF_PROVIDER_ERR_UNSUPPORTED;
         memcpy(stream->mime_type, "application/octet-stream",
             sizeof("application/octet-stream"));
         stream->protocol = SF_STREAM_AUTO;
