@@ -137,3 +137,10 @@ The target is a native PS Vita port, not an Android runtime. Preserve upstream b
 - [ ] Explain every count difference (language-specific instance, nested variant, helper, removed/added class, or stale snapshot) in a machine-readable import manifest.
 - [ ] Audit the complete Android project ZIP and license notices before copying any upstream implementation code.
 - [ ] Implement native adapters incrementally, with host fixtures and VitaSDK build coverage for each portable class.
+
+
+### Exact configured-instance comparison
+
+A direct parse of the Dropbox Provider.kt registry confirms **71 configured provider instances**, matching the upstream compatibility matrix. A direct parse of the Dropbox Extractor.kt registry confirms **108 configured extractor instances**. The imported Android source tree on this repository's main branch registers **111** extractor instances. The three entries present in the imported main-branch registry but absent from the Dropbox split-archive registry are VidnestTmdbResolver(), AbyssExtractor() and EmbedbanditExtractor(). VidnestTmdbResolver.kt exists in the Dropbox source archive but is not registered there; AbyssExtractor.kt and EmbedbanditExtractor.kt are absent from the Dropbox extractor archive inventory. Treat this as a source-snapshot delta, not as three already-ported extractors.
+
+The native NuVita extractor registry currently has **113 descriptors**, so it also needs reconciliation against the 111-entry imported Android registry (and its two native-specific entries/variants must be explicitly identified). The native provider registry has **79 descriptors** compared with 71 upstream configured instances; map the eight additional descriptors to TMDb/native entries or explain them individually. No count alone is evidence of functional coverage.
