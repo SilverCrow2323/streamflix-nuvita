@@ -130,6 +130,40 @@ int sf_http_url_is_allowed(const char *url)
     return 1;
 }
 
+static int sf_http_stream_normalize(const char *url, char *out, size_t capacity)
+{
+    int length;
+    if (url == NULL || out == NULL || capacity < 9u) return 0;
+    if (strncmp(url, "https://", 8u) == 0) {
+        if (!sf_http_url_is_allowed(url)) return 0;
+        length = snprintf(out, capacity, "%s", url);
+    } else if (strncmp(url, "http://", 7u) == 0) {
+        length = snprintf(out, capacity, "https://%s", url + 7);
+    } else {
+        return 0;
+    }
+    return length > 0 && (size_t)length < capacity && sf_http_url_is_allowed(out);
+}
+
+int sf_http_stream_url_is_allowed(const char *url)
+{
+    char normalized[2048];
+    return sf_http_stream_normalize(url, normalized, sizeof(normalized));
+}
+
+int sf_http_stream_url_same_origin(const char *left, const char *right)
+{
+    char normalized_left[2048], normalized_right[2048];
+    int left_http, right_http;
+    if (left == NULL || right == NULL) return 0;
+    left_http = strncmp(left, "http://", 7u) == 0;
+    right_http = strncmp(right, "http://", 7u) == 0;
+    if (left_http != right_http) return 0;
+    if (!sf_http_stream_normalize(left, normalized_left, sizeof(normalized_left)) ||
+        !sf_http_stream_normalize(right, normalized_right, sizeof(normalized_right))) return 0;
+    return sf_http_url_same_origin(normalized_left, normalized_right);
+}
+
 static int sf_https_authority(const char *url, char *out, size_t capacity)
 {
     const char *start;
