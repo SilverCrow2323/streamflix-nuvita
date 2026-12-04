@@ -198,7 +198,7 @@ local function draw_language_setup(state)
 
     line(px + 30, py + ph - 60, pw - 60)
     text(px + 30, py + ph - 36, 15, C.white,
-         "SU/GIÙ MUOVI   CROCE ATTIVA   TRIANGOLO CONTINUA")
+         "↑/↓ NAVIGA   ✕ SELEZIONA   △ CONFERMA")
 end
 
 -- ─── Sidebar ─────────────────────────────────────────────────────────────────
@@ -229,7 +229,7 @@ local function draw_sidebar(active)
     text(20, 516, 13, C.muted, "PS VITA  960×544")
     -- L/R hint
     rect(20, 526, 60, 14, C.raised)
-    text(23, 538, 11, C.accent, "L/R  SEZIONI")
+    text(23, 538, 11, C.accent, "◀/▶  SEZIONI")
 end
 
 -- ─── Top header ──────────────────────────────────────────────────────────────
@@ -543,7 +543,7 @@ local function draw_player(state)
     -- Title + controls hint
     text(20, 508, 18, C.white, trunc(state.player_title or "IN RIPRODUZIONE", 40))
     text(20, 530, 13, C.muted,
-         "CROCE PAUSA   SX/DX SEEK   SU/GIÙ VOLUME   QUADRATO AUDIO   CERCHIO STOP")
+         "✕ PAUSA   ◀/▶ 10s   ▲/▼ VOLUME   □ AUDIO   ○ STOP")
 
     -- Playback position bar if available
     local pos = tonumber(state.player_pos)   or 0
