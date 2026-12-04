@@ -53,6 +53,11 @@ jobs:
       - name: Fetch pinned Lua 5.4.8 runtime
         run: bash tools/fetch-lua-vita.sh
 
+      - name: Validate Lua UI syntax
+        run: |
+          make -C build/deps/lua-src linux -j2
+          build/deps/lua-src/src/luac -p ui/main.lua
+
       - name: Configure VitaSDK cross build with network playback
         run: |
           test -x "$VITASDK/bin/arm-vita-eabi-gcc"
