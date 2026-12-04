@@ -9,6 +9,7 @@ typedef struct {
     const char *preset_id;
 } SfIptvProviderMap;
 
+/* Every entry maps a registry live-TV ID to its dedicated channel playlist. */
 static const SfIptvProviderMap g_iptv_provider_map[] = {
     { "iptv-org", "iptv-org" },
     { "iptv-org-news", "iptv-org-news" },
