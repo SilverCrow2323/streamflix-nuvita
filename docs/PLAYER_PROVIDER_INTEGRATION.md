@@ -11,13 +11,13 @@ The IPTV and regional Pluto playlist flows now construct this same `SfStream` co
 ## Supported playback paths
 
 - Local MP4: SceAvPlayer; device codec/profile compatibility still requires hardware validation.
-- Network HLS and direct MPEG-TS: optional FFmpeg-vita backend, H.264 video and AAC audio decode path, bounded custom HTTP I/O. HTTPS is verified; direct IPTV may use HTTP where a playlist requires it. Cross-build success does not equal hardware playback validation.
+- Network HLS, direct MPEG-TS and auto-probed direct media: optional FFmpeg-vita backend, H.264 video and AAC audio decode path, bounded custom HTTP I/O. HTTPS is verified; direct IPTV may use HTTP where a playlist requires it. Cross-build success does not equal hardware playback validation.
 - Remote MP4: not enabled; current custom HTTP I/O is sequential/non-seekable and the FFmpeg build does not expose a verified remote MP4 path.
 - DASH, DRM, encrypted HLS and browser-challenge streams: unsupported.
 
 ## Provider integration status
 
-- IPTV-Org and IPTV Spain are wired directly to the provider browser through native preset-backed entries: Italy, Spain (Spanish-language), English-language, News, Sports, Documentary, Movies, Kids and Music. Each entry downloads its corresponding public M3U playlist. The player accepts direct HLS (.m3u8) and MPEG-TS (.ts) URLs over HTTPS or HTTP; HTTPS is verified, while HTTP is limited to the explicit media-stream path.
+- IPTV-Org and IPTV Spain are wired directly to the provider browser through native preset-backed entries: Italy, Spain (Spanish-language), English-language, News, Sports, Documentary, Movies, Kids and Music. Each entry downloads its corresponding public M3U playlist. The player accepts direct HLS (.m3u8), MPEG-TS (.ts) and auto-probed extensionless media URLs over HTTPS or HTTP; HTTPS is verified, while HTTP is limited to the explicit media-stream path. DASH (.mpd) and M3U playlist documents are not playback streams.
 - Regional Pluto playlist mappings can provide channel URLs to the HLS player when the third-party playlist is reachable and contains compatible HLS streams; these remain EXPERIMENTAL until independently verified.
 - The 71 Reborn provider descriptors and 111 extractor descriptors are an inventory, not 71 working Vita adapters or 111 working resolvers.
 - StreamingCommunity IT/EN have an experimental native search/details/seasons/episode and Vixcloud resolver path. The default domain follows the bundled Reborn provider source; domain availability, redirects, catalogue responses and playback are not hardware-verified. Keep the provider EXPERIMENTAL until an authorized source and physical Vita test pass.
