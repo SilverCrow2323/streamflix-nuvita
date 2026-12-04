@@ -74,6 +74,9 @@ typedef struct {
     char id[SF_SERVER_ID_MAX];
     char label[SF_SERVER_LABEL_MAX];
     char url[SF_STREAM_URL_MAX];
+    /* Optional title/episode context required by provider-owned resolvers. */
+    char media_id[SF_MEDIA_ID_MAX];
+    char episode_id[SF_MEDIA_ID_MAX];
 } SfServerCandidate;
 
 /*
