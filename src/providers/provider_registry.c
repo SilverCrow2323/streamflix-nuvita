@@ -5,7 +5,7 @@
 /*
  * Every configured Streamflix Reborn provider instance is represented here.
  * PLANNED means inventoried only: it is not a working Vita network adapter.
- * Native IPTV entries expose public M3U catalogues; playback is limited to direct HTTPS HLS.
+ * Native IPTV entries expose public M3U catalogues; the optional player accepts direct HLS and MPEG-TS URLs.
  */
 static const SfProviderDescriptor g_providers[] = {
     {
