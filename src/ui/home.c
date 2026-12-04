@@ -1653,7 +1653,7 @@ static void sf_draw_provider_directory(void)
         sf_text(34, 430, SF_COLOR_MUTED, 0.62f,
             sf_i18n_translate("Languages are based on upstream provider declarations."));
         sf_text(34, 514, SF_COLOR_MUTED, 0.56f,
-            sf_i18n_translate("UP/DOWN SELECT LANGUAGE  X CONTINUE"));
+            sf_i18n_translate("▲/▼ LINGUA  ✕ CONTINUA"));
         return;
     }
 
@@ -1678,7 +1678,7 @@ static void sf_draw_provider_directory(void)
             sf_text(52, 250, SF_COLOR_WARNING, 0.78f,
                 sf_i18n_translate("No provider is registered for this language."));
         sf_text(34, 514, SF_COLOR_MUTED, 0.56f,
-            sf_i18n_translate("UP/DOWN SELECT PROVIDER  X DETAILS  O BACK"));
+            sf_i18n_translate("▲/▼ PROVIDER  ✕ DETTAGLI  ○ INDIETRO"));
         return;
     }
 
@@ -1708,14 +1708,14 @@ static void sf_draw_provider_directory(void)
             sf_text(494, 360, SF_COLOR_MUTED, 0.48f, channel->url);
 #ifdef SF_ENABLE_FFMPEG_HLS
             sf_text(494, 418, SF_COLOR_ACCENT, 0.58f,
-                sf_i18n_translate("X PLAY CHANNEL"));
+                sf_i18n_translate("✕ RIPRODUCI CANALE"));
 #else
             sf_text(494, 418, SF_COLOR_WARNING, 0.55f,
                 sf_i18n_translate("Network player is not included in this build."));
 #endif
         }
         sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
-            sf_i18n_translate("UP/DOWN SELECT CHANNEL  X PLAY  O BACK"));
+            sf_i18n_translate("▲/▼ SELEZIONA CANALE  ✕ RIPRODUCI  ○ INDIETRO"));
         return;
     }
 
@@ -1738,7 +1738,7 @@ static void sf_draw_provider_directory(void)
         }
     }
     sf_text(34, 514, SF_COLOR_MUTED, 0.56f,
-        sf_i18n_translate("O BACK TO PROVIDERS"));
+        sf_i18n_translate("○ TORNA AI PROVIDER"));
 }
 
 static void sf_draw_iptv_presets(void)
@@ -1767,14 +1767,14 @@ static void sf_draw_iptv_presets(void)
             sf_text(494, 360, SF_COLOR_MUTED, 0.48f, selected->url);
 #ifdef SF_ENABLE_FFMPEG_HLS
             sf_text(494, 418, SF_COLOR_ACCENT, 0.58f,
-                sf_i18n_translate("X PLAY CHANNEL"));
+                sf_i18n_translate("✕ RIPRODUCI CANALE"));
 #else
             sf_text(494, 418, SF_COLOR_WARNING, 0.55f,
                 sf_i18n_translate("Network player is not included in this build."));
 #endif
         }
         sf_text(34, 516, SF_COLOR_MUTED, 0.56f,
-            sf_i18n_translate("UP/DOWN SELECT CHANNEL  X PLAY  O BACK"));
+            sf_i18n_translate("▲/▼ SELEZIONA CANALE  ✕ RIPRODUCI  ○ INDIETRO"));
         return;
     }
 
@@ -1824,7 +1824,7 @@ static void sf_draw_iptv_presets(void)
     }
     vita2d_draw_rectangle(34, 486, 892, 1, SF_COLOR_PANEL_2);
     sf_text(34, 516, SF_COLOR_MUTED, 0.58f,
-        sf_i18n_translate("D-PAD UP/DOWN  X LOAD CHANNELS  /  O BACK"));
+        sf_i18n_translate("▲/▼ NAVIGA  ✕ CARICA CANALI  /  ○ INDIETRO"));
 }
 
 static void sf_draw_home_placeholder(void)
@@ -2154,7 +2154,7 @@ static void sf_draw_local_library(void)
 
     vita2d_draw_rectangle(34, 478, 892, 1, SF_COLOR_PANEL_2);
     sf_text(34, 514, SF_COLOR_MUTED, 0.56f,
-        sf_i18n_translate("D-PAD SELECT  X PLAY  TRIANGLE RESCAN"));
+        sf_i18n_translate("▲/▼ SELEZIONA  ✕ RIPRODUCI  △ AGGIORNA"));
     sf_text(760, 514, SF_COLOR_ACCENT, 0.56f,
         sf_i18n_translate("SCAN AGAIN"));
 }
@@ -2226,7 +2226,7 @@ static void sf_draw_player(void)
     }
 
     sf_text(30, 458, SF_COLOR_MUTED, 0.54f,
-        sf_i18n_translate("X PAUSE/RESUME  LEFT/RIGHT SEEK  UP/DOWN VOLUME  O STOP"));
+        sf_i18n_translate("✕ PAUSA/RIPRENDI  ◀/▶ CERCA  ▲/▼ VOLUME  ○ FERMA"));
 }
 
 static void sf_home_draw_legacy(void)
@@ -2304,7 +2304,7 @@ static void sf_home_draw_legacy(void)
             sf_text(880, 508, SF_COLOR_MUTED, 0.56f, duration);
         }
         sf_text(34, 532, SF_COLOR_TEXT, 0.58f,
-            sf_i18n_translate("X PAUSE / RESUME  O STOP"));
+            sf_i18n_translate("✕ PAUSA / RIPRENDI  ○ FERMA"));
         return;
     }
 #endif
