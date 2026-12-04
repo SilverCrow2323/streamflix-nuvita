@@ -16,7 +16,7 @@ typedef struct {
 
 typedef struct SfHttpStream SfHttpStream;
 
-/* Opens one verified-HTTPS response for bounded sequential reading. */
+/* Opens a bounded media response. HTTPS is verified; HTTP is allowed only for explicit public IPTV streams. */
 SfProviderResult sf_http_stream_open(
     const char *url,
     const SfHttpStreamHeader *headers,
@@ -25,6 +25,9 @@ SfProviderResult sf_http_stream_open(
     SfHttpStream **out_stream,
     unsigned long long *content_length
 );
+
+int sf_http_stream_url_is_allowed(const char *url);
+int sf_http_stream_url_same_origin(const char *left, const char *right);
 
 /* Returns bytes read, 0 at EOF, or a negative value on failure. */
 int sf_http_stream_read(SfHttpStream *stream, void *buffer, size_t capacity);
