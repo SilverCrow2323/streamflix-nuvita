@@ -766,6 +766,23 @@ static int test_iptv_provider_adapters(void)
     CHECK(adapter != NULL && strcmp(adapter->preset_id, "pluto-tv-it") == 0);
     adapter = sf_iptv_provider_adapter_find("pluto-tv-fr");
     CHECK(adapter != NULL && strcmp(adapter->preset_id, "pluto-tv-fr") == 0);
+    {
+        static const char *const supported[] = {
+            "iptv-org", "iptv-org-news", "iptv-org-sports",
+            "iptv-org-documentary", "iptv-org-movies", "iptv-org-kids",
+            "iptv-org-music", "iptv-org-english", "iptv-spain",
+            "pluto-tv-it", "pluto-tv-us", "pluto-tv-es", "pluto-tv-fr",
+            "pluto-tv-de", "pluto-tv-mx", "pluto-tv-ar"
+        };
+        size_t i;
+        for (i = 0; i < sizeof(supported) / sizeof(supported[0]); ++i) {
+            adapter = sf_iptv_provider_adapter_find(supported[i]);
+            CHECK(adapter != NULL);
+            CHECK(adapter->descriptor != NULL);
+            CHECK(adapter->descriptor->kind == SF_PROVIDER_LIVE_TV);
+            CHECK(strcmp(adapter->preset_id, supported[i]) == 0);
+        }
+    }
     CHECK(sf_iptv_provider_adapter_find("vavoo-it") == NULL);
     CHECK(sf_iptv_provider_adapter_find("anime-world") == NULL);
     CHECK(sf_iptv_provider_adapter_find(NULL) == NULL);
