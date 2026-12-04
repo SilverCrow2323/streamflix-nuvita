@@ -42,7 +42,8 @@ typedef enum {
     SF_STREAM_MP4,
     SF_STREAM_HLS,
     SF_STREAM_DASH,
-    SF_STREAM_MPEG_TS
+    SF_STREAM_MPEG_TS,
+    SF_STREAM_AUTO
 } SfStreamProtocol;
 
 typedef struct {
