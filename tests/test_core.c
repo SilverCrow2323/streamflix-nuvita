@@ -629,6 +629,11 @@ static int test_https_url_policy(void)
     CHECK(!sf_http_url_same_origin("https://example.test/a", "https://cdn.example.test/b"));
     CHECK(!sf_http_url_same_origin("https://example.test:8443/a", "https://example.test/b"));
     CHECK(!sf_http_url_same_origin("https://example.test/a", "http://example.test/b"));
+    CHECK(sf_http_stream_url_is_allowed("https://example.test/live/index.m3u8"));
+    CHECK(sf_http_stream_url_is_allowed("http://example.test/live/index.m3u8"));
+    CHECK(!sf_http_stream_url_is_allowed("ftp://example.test/live.ts"));
+    CHECK(sf_http_stream_url_same_origin("http://example.test/a", "http://EXAMPLE.test/b"));
+    CHECK(!sf_http_stream_url_same_origin("http://example.test/a", "https://example.test/b"));
     CHECK(!sf_http_url_is_allowed(NULL));
     CHECK(!sf_http_url_is_allowed(""));
     CHECK(!sf_http_url_is_allowed("http://example.test/path"));
@@ -696,23 +701,30 @@ static int test_direct_hls_extractor(void)
 {
     SfStream stream;
     memset(&stream, 0, sizeof(stream));
-    CHECK(sf_extractor_resolve_direct_hls(
+    CHECK(sf_extractor_resolve_direct_stream(
         "https://cdn.example.test/live/index.m3u8?token=abc", &stream
     ) == SF_PROVIDER_OK);
     CHECK(stream.protocol == SF_STREAM_HLS);
     CHECK(strcmp(stream.mime_type, "application/vnd.apple.mpegurl") == 0);
     CHECK(strcmp(stream.url, "https://cdn.example.test/live/index.m3u8?token=abc") == 0);
-    CHECK(sf_extractor_resolve_direct_hls("http://cdn.example.test/live.m3u8", &stream)
-        == SF_PROVIDER_ERR_PARSE);
-    CHECK(sf_extractor_resolve_direct_hls("https://cdn.example.test/player?id=1", &stream)
+    CHECK(sf_extractor_resolve_direct_stream("http://cdn.example.test/live.m3u8", &stream)
+        == SF_PROVIDER_OK);
+    CHECK(stream.protocol == SF_STREAM_HLS);
+    CHECK(sf_extractor_resolve_direct_stream("https://cdn.example.test/live/123.ts?token=abc", &stream)
+        == SF_PROVIDER_OK);
+    CHECK(stream.protocol == SF_STREAM_MPEG_TS);
+    CHECK(strcmp(stream.mime_type, "video/mp2t") == 0);
+    CHECK(sf_extractor_resolve_direct_stream("http://cdn.example.test/live/123.ts", &stream)
+        == SF_PROVIDER_OK);
+    CHECK(stream.protocol == SF_STREAM_MPEG_TS);
+    CHECK(sf_extractor_resolve_direct_stream("https://cdn.example.test/player?id=1", &stream)
         == SF_PROVIDER_ERR_UNSUPPORTED);
-    CHECK(sf_extractor_resolve_direct_hls("https://user@cdn.example.test/live.m3u8", &stream)
+    CHECK(sf_extractor_resolve_direct_stream("https://user@cdn.example.test/live.m3u8", &stream)
         == SF_PROVIDER_ERR_PARSE);
-    CHECK(sf_extractor_resolve_direct_hls("https://cdn.example.test/live.m3u8", NULL)
+    CHECK(sf_extractor_resolve_direct_stream("https://cdn.example.test/live.m3u8", NULL)
         == SF_PROVIDER_ERR_PARSE);
     return 0;
 }
-
 
 static int test_streamingcommunity_inertia_page(void)
 {
