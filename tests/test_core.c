@@ -753,6 +753,33 @@ static int test_streamingcommunity_inertia_page(void)
 }
 
 
+
+static int test_iptv_provider_adapters(void)
+{
+    const SfIptvProviderAdapter *adapter;
+    adapter = sf_iptv_provider_adapter_find("iptv-org");
+    CHECK(adapter != NULL);
+    CHECK(strcmp(adapter->preset_id, "iptv-org") == 0);
+    CHECK(adapter->descriptor != NULL &&
+        adapter->descriptor->kind == SF_PROVIDER_LIVE_TV);
+    adapter = sf_iptv_provider_adapter_find("pluto-tv-it");
+    CHECK(adapter != NULL && strcmp(adapter->preset_id, "pluto-tv-it") == 0);
+    adapter = sf_iptv_provider_adapter_find("pluto-tv-fr");
+    CHECK(adapter != NULL && strcmp(adapter->preset_id, "pluto-tv-fr") == 0);
+    CHECK(sf_iptv_provider_adapter_find("vavoo-it") == NULL);
+    CHECK(sf_iptv_provider_adapter_find("anime-world") == NULL);
+    CHECK(sf_iptv_provider_adapter_find(NULL) == NULL);
+    CHECK(sf_iptv_provider_adapter_find("") == NULL);
+    {
+        SfIptvChannel channels[1];
+        size_t written = 17;
+        CHECK(sf_iptv_load_provider("vavoo-it", channels, 1, &written)
+            == SF_PROVIDER_ERR_NOT_IMPLEMENTED);
+        CHECK(written == 0);
+    }
+    return 0;
+}
+
 static int test_xmltv_parser(void)
 {
     static const char xml[] =
@@ -795,6 +822,7 @@ int main(void)
         test_provider_registry() != 0 ||
         test_iptv_presets() != 0 ||
         test_iptv_m3u_parser() != 0 ||
+        test_iptv_provider_adapters() != 0 ||
         test_xmltv_parser() != 0 ||
         test_extractor_registry() != 0 ||
         test_direct_hls_extractor() != 0 ||
