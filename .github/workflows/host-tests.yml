@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main, lua-ui-rebuild]
   workflow_dispatch:
+  issue_comment:
+    types: [created]
 
 concurrency:
   group: host-core-${{ github.ref }}
@@ -13,6 +15,7 @@ concurrency:
 
 jobs:
   host-core:
+    if: github.event_name != 'issue_comment' || contains(github.event.comment.body, '/run-nuvita-ci')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
