@@ -20,6 +20,16 @@ static SfScAdapterContext g_sc_en = {
     "streaming-community-en", "en", SF_SC_DEFAULT_DOMAIN
 };
 
+static void sc_tag_items(
+    const SfScAdapterContext *sc, SfMediaItem *items, size_t count
+)
+{
+    size_t i;
+    if (sc == NULL || items == NULL) return;
+    for (i = 0; i < count; ++i)
+        snprintf(items[i].provider_id, sizeof(items[i].provider_id), "%s", sc->provider_id);
+}
+
 static SfProviderResult sc_get_home(
     void *context, SfCategory *categories, size_t capacity, size_t *written
 )
@@ -44,8 +54,11 @@ static SfProviderResult sc_get_movies(
 )
 {
     const SfScAdapterContext *sc = (const SfScAdapterContext *)context;
-    if (sc == NULL) return SF_PROVIDER_ERR_PARSE;
-    return sf_sc_get_movies(sc->domain, sc->language, page, items, capacity, written);
+    SfProviderResult result;
+    if (sc == NULL || written == NULL) return SF_PROVIDER_ERR_PARSE;
+    result = sf_sc_get_movies(sc->domain, sc->language, page, items, capacity, written);
+    if (result == SF_PROVIDER_OK) sc_tag_items(sc, items, *written);
+    return result;
 }
 
 static SfProviderResult sc_get_tv_shows(
@@ -54,8 +67,11 @@ static SfProviderResult sc_get_tv_shows(
 )
 {
     const SfScAdapterContext *sc = (const SfScAdapterContext *)context;
-    if (sc == NULL) return SF_PROVIDER_ERR_PARSE;
-    return sf_sc_get_tv_shows(sc->domain, sc->language, page, items, capacity, written);
+    SfProviderResult result;
+    if (sc == NULL || written == NULL) return SF_PROVIDER_ERR_PARSE;
+    result = sf_sc_get_tv_shows(sc->domain, sc->language, page, items, capacity, written);
+    if (result == SF_PROVIDER_OK) sc_tag_items(sc, items, *written);
+    return result;
 }
 
 static SfProviderResult sc_get_category(
@@ -78,8 +94,11 @@ static SfProviderResult sc_search(
 )
 {
     const SfScAdapterContext *sc = (const SfScAdapterContext *)context;
-    if (sc == NULL) return SF_PROVIDER_ERR_PARSE;
-    return sf_sc_search(sc->domain, sc->language, query, page, items, capacity, written);
+    SfProviderResult result;
+    if (sc == NULL || written == NULL) return SF_PROVIDER_ERR_PARSE;
+    result = sf_sc_search(sc->domain, sc->language, query, page, items, capacity, written);
+    if (result == SF_PROVIDER_OK) sc_tag_items(sc, items, *written);
+    return result;
 }
 
 static SfProviderResult sc_get_details(
@@ -88,9 +107,9 @@ static SfProviderResult sc_get_details(
 {
     const SfScAdapterContext *sc = (const SfScAdapterContext *)context;
     SfProviderResult result;
-    if (sc == NULL) return SF_PROVIDER_ERR_PARSE;
+    if (sc == NULL || item == NULL) return SF_PROVIDER_ERR_PARSE;
     result = sf_sc_get_details(sc->domain, sc->language, media_id, item);
-    if (result == SF_PROVIDER_OK && item != NULL)
+    if (result == SF_PROVIDER_OK)
         snprintf(item->provider_id, sizeof(item->provider_id), "%s", sc->provider_id);
     return result;
 }
@@ -166,17 +185,25 @@ static const SfProviderOps g_sc_ops = {
     sc_get_video
 };
 
-static const SfProviderAdapter g_sc_it_adapter = {
+static SfProviderAdapter g_sc_it_adapter = {
     NULL, &g_sc_ops, &g_sc_it
 };
-static const SfProviderAdapter g_sc_en_adapter = {
+static SfProviderAdapter g_sc_en_adapter = {
     NULL, &g_sc_ops, &g_sc_en
 };
 
 const SfProviderAdapter *sf_streamingcommunity_adapter_find(const char *provider_id)
 {
+    SfProviderAdapter *adapter = NULL;
     if (provider_id == NULL) return NULL;
-    if (strcmp(provider_id, g_sc_it.provider_id) == 0) return &g_sc_it_adapter;
-    if (strcmp(provider_id, g_sc_en.provider_id) == 0) return &g_sc_en_adapter;
-    return NULL;
+    if (strcmp(provider_id, g_sc_it.provider_id) == 0) adapter = &g_sc_it_adapter;
+    else if (strcmp(provider_id, g_sc_en.provider_id) == 0) adapter = &g_sc_en_adapter;
+    if (adapter == NULL) return NULL;
+    adapter->descriptor = sf_provider_registry_find(provider_id);
+    return adapter->descriptor != NULL ? adapter : NULL;
+}
+
+const SfProviderAdapter *sf_provider_adapter_find(const char *provider_id)
+{
+    return sf_streamingcommunity_adapter_find(provider_id);
 }
