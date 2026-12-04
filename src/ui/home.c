@@ -132,6 +132,11 @@ static SfStream g_sc_stream;
 static SfIptvChannel g_iptv_channels[SF_IPTV_CHANNEL_VIEW_MAX];
 static SfXmltvProgramme g_iptv_epg_programmes[SF_XMLTV_MAX_PROGRAMMES];
 static size_t g_iptv_channel_count;
+#define SF_IPTV_PAGE_SIZE SF_IPTV_CHANNEL_VIEW_MAX
+static size_t g_iptv_page_offset;       /* first channel of the visible page */
+static size_t g_iptv_request_offset;    /* page the worker is loading */
+static int g_iptv_has_more;             /* visible page is followed by more */
+static int g_iptv_request_has_more;     /* worker output, committed on success */
 static unsigned int g_iptv_nav_mode;
 static unsigned int g_iptv_sort_mode;
 static int g_iptv_group_mode;
@@ -340,6 +345,10 @@ void sf_home_init(void)
     g_iptv_selected_preset = 0;
     g_iptv_preset_id[0] = 0;
     g_iptv_channel_count = 0;
+    g_iptv_page_offset = 0;
+    g_iptv_request_offset = 0;
+    g_iptv_has_more = 0;
+    g_iptv_request_has_more = 0;
     memset(g_iptv_channels, 0, sizeof(g_iptv_channels));
     g_catalog_page = 1;
     g_genre_count = 0;
@@ -644,9 +653,10 @@ static int sf_search_worker(SceSize args, void *argp)
             g_sc_episode_id[0] ? g_sc_episode_id : NULL, &g_sc_stream);
         break;
     case SF_TASK_PROVIDER_M3U:
-        g_search_result = sf_iptv_load_preset(
-            g_iptv_preset_id, g_iptv_channels,
-            SF_IPTV_CHANNEL_VIEW_MAX, &g_iptv_channel_count
+        g_search_result = sf_iptv_load_preset_page(
+            g_iptv_preset_id, g_iptv_request_offset, g_iptv_channels,
+            SF_IPTV_CHANNEL_VIEW_MAX, &g_iptv_channel_count,
+            &g_iptv_request_has_more
         );
         if (g_search_result == SF_PROVIDER_OK)
             sf_iptv_attach_epg();
@@ -695,6 +705,22 @@ static int sf_search_worker(SceSize args, void *argp)
 
     g_search_complete = 1;
     return sceKernelExitDeleteThread(0);
+}
+
+static void sf_iptv_commit_page(void)
+{
+    g_iptv_page_offset = g_iptv_request_offset;
+    g_iptv_has_more = g_iptv_request_has_more;
+}
+
+static void sf_iptv_page_message(void)
+{
+    unsigned int first = (unsigned int)g_iptv_page_offset + 1u;
+    unsigned int last = (unsigned int)(g_iptv_page_offset + g_iptv_channel_count);
+    if (g_iptv_channel_count == 0) first = last = (unsigned int)g_iptv_page_offset;
+    snprintf(g_search_message, sizeof(g_search_message),
+        sf_i18n_translate("Channels %u-%u loaded (page %u). LEFT/RIGHT: change page."),
+        first, last, (unsigned int)(g_iptv_page_offset / SF_IPTV_PAGE_SIZE) + 1u);
 }
 
 static void sf_search_poll(void)
@@ -775,13 +801,17 @@ static void sf_search_poll(void)
     }
 
     if (completed_task == SF_TASK_PROVIDER_M3U) {
-        if (g_search_result == SF_PROVIDER_OK ||
-            (g_search_result == SF_PROVIDER_ERR_CAPACITY && g_iptv_channel_count > 0)) {
+        if (g_search_result == SF_PROVIDER_OK) {
             g_provider_nav_mode = 3;
             g_selected_card = 0;
-            snprintf(g_search_message, sizeof(g_search_message),
-                sf_i18n_translate("%u channels loaded from provider playlist."),
-                (unsigned int)g_iptv_channel_count);
+            sf_iptv_commit_page();
+            if (g_iptv_page_offset == 0 && !g_iptv_has_more) {
+                snprintf(g_search_message, sizeof(g_search_message),
+                    sf_i18n_translate("%u channels loaded from provider playlist."),
+                    (unsigned int)g_iptv_channel_count);
+            } else {
+                sf_iptv_page_message();
+            }
         } else {
             g_iptv_channel_count = 0;
             snprintf(g_search_message, sizeof(g_search_message), "%s",
@@ -791,15 +821,13 @@ static void sf_search_poll(void)
     }
 
     if (completed_task == SF_TASK_IPTV_PRESET) {
-        if (g_search_result == SF_PROVIDER_OK ||
-            (g_search_result == SF_PROVIDER_ERR_CAPACITY && g_iptv_channel_count > 0)) {
+        if (g_search_result == SF_PROVIDER_OK) {
             g_iptv_nav_mode = 1;
             g_selected_card = 0;
+            sf_iptv_commit_page();
             sf_iptv_sort_channels();
-            if (g_search_result == SF_PROVIDER_ERR_CAPACITY) {
-                snprintf(g_search_message, sizeof(g_search_message),
-                    sf_i18n_translate("Showing first %u channels; more pages are not implemented."),
-                    (unsigned int)g_iptv_channel_count);
+            if (g_iptv_page_offset != 0 || g_iptv_has_more) {
+                sf_iptv_page_message();
             } else {
                 snprintf(g_search_message, sizeof(g_search_message),
                     sf_i18n_translate("%u channels loaded from GitHub playlist."),
@@ -1040,6 +1068,23 @@ static void sf_change_language(void)
     }
 }
 
+static void sf_iptv_change_page(int forward, SfTmdbTask task)
+{
+    size_t offset;
+    if (forward) {
+        if (!g_iptv_has_more) return;
+        offset = g_iptv_page_offset + SF_IPTV_PAGE_SIZE;
+    } else {
+        if (g_iptv_page_offset == 0) return;
+        offset = g_iptv_page_offset >= SF_IPTV_PAGE_SIZE
+            ? g_iptv_page_offset - SF_IPTV_PAGE_SIZE : 0;
+    }
+    g_iptv_request_offset = offset;
+    g_iptv_channel_count = 0;
+    memset(g_iptv_channels, 0, sizeof(g_iptv_channels));
+    sf_start_tmdb_task(task, sf_i18n_translate("Loading channel page..."));
+}
+
 void sf_home_update(const SceCtrlData *pad)
 {
     static unsigned int previous_buttons;
@@ -1233,6 +1278,10 @@ void sf_home_update(const SceCtrlData *pad)
                     g_iptv_group_mode ? "ON" : "OFF");
                 return;
             }
+            if (pressed & (SCE_CTRL_LEFT | SCE_CTRL_RIGHT)) {
+                sf_iptv_change_page((pressed & SCE_CTRL_RIGHT) != 0, SF_TASK_IPTV_PRESET);
+                return;
+            }
             if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
             if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < g_iptv_channel_count) ++g_selected_card;
 #ifdef SF_ENABLE_FFMPEG_HLS
@@ -1249,6 +1298,9 @@ void sf_home_update(const SceCtrlData *pad)
                 snprintf(g_iptv_preset_id, sizeof(g_iptv_preset_id), "%s", preset->id);
                 g_iptv_selected_preset = g_selected_card;
                 g_iptv_channel_count = 0;
+                g_iptv_page_offset = 0;
+                g_iptv_request_offset = 0;
+                g_iptv_has_more = 0;
                 memset(g_iptv_channels, 0, sizeof(g_iptv_channels));
                 sf_start_tmdb_task(SF_TASK_IPTV_PRESET,
                     sf_i18n_translate("Downloading and parsing public playlist..."));
@@ -1295,6 +1347,10 @@ void sf_home_update(const SceCtrlData *pad)
                 g_provider_nav_mode = 2;
                 return;
             }
+            if (pressed & (SCE_CTRL_LEFT | SCE_CTRL_RIGHT)) {
+                sf_iptv_change_page((pressed & SCE_CTRL_RIGHT) != 0, SF_TASK_PROVIDER_M3U);
+                return;
+            }
             if ((pressed & SCE_CTRL_UP) && g_selected_card > 0) --g_selected_card;
             if ((pressed & SCE_CTRL_DOWN) && g_selected_card + 1 < g_iptv_channel_count) ++g_selected_card;
 #ifdef SF_ENABLE_FFMPEG_HLS
@@ -1322,6 +1378,9 @@ void sf_home_update(const SceCtrlData *pad)
                 } else if (provider != NULL && sf_iptv_presets_find(provider->id) != NULL) {
                     snprintf(g_iptv_preset_id, sizeof(g_iptv_preset_id), "%s", provider->id);
                     g_iptv_channel_count = 0;
+                    g_iptv_page_offset = 0;
+                    g_iptv_request_offset = 0;
+                    g_iptv_has_more = 0;
                     memset(g_iptv_channels, 0, sizeof(g_iptv_channels));
                     sf_start_tmdb_task(SF_TASK_PROVIDER_M3U,
                         sf_i18n_translate("Loading provider live catalogue..."));

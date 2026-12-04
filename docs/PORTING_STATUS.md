@@ -159,7 +159,7 @@ The language-first screen is a navigation milestone, not a finished provider run
 - [x] Add verified-HTTPS remote preset loading with a 2 MiB response bound.
 - [x] Load playlists on a worker thread and expose the parsed channel catalogue in the IPTV screen.
 - [x] Keep the selected channel URL visible for inspection.
-- [ ] Add robust pagination for playlists larger than the current 96-channel UI window.
+- [x] Add robust pagination for playlists larger than the UI window (superseded by 256-channel pages, see Milestone 12).
 - [x] Implement and cross-build the optional FFmpeg-vita HTTPS HLS playback backend; the standard SceAvPlayer path remains local-file only.
 - [ ] Validate playlist availability, stream rights and playback on physical Vita hardware.
 
@@ -183,7 +183,7 @@ The IPTV preset workflow now downloads and parses actual public M3U channel list
 - [x] Mark these entries EXPERIMENTAL rather than AVAILABLE because physical-console playback has not yet been validated.
 - [x] Keep direct stream URLs and optional request headers in bounded channel records.
 - [x] Implement and compile the optional native HTTPS HLS playback backend for supported non-DRM H.264/AAC streams. Remote MP4 playback is not claimed.
-- [ ] Add catalogue paging beyond the first 256 channels.
+- [x] Add catalogue paging beyond the first 256 channels (see Milestone 12).
 - [ ] Verify the third-party playlist source's availability and content rights before any public release.
 - [ ] Validate each regional catalogue and playback on physical PS Vita hardware.
 
@@ -219,3 +219,15 @@ The FFmpeg-enabled build now links the LGPL-only FFmpeg-vita libraries into NuVi
 - [x] Rebuild the standard VitaSDK VPK and run host-side tests successfully (run 46995702475).
 - [x] Rebuild the FFmpeg-enabled VPK successfully (run 46995702465).
 - [ ] Confirm the updated font weight, layout and controller behavior on physical PS Vita hardware.
+
+
+## Milestone 12 — Paged IPTV / provider channel catalogues (2026-12-03)
+
+- [x] Add `sf_iptv_parse_m3u_page()`: skips the first `skip` valid channels, fills one page and reports `has_more`; `source_index` stays the absolute playlist position so playlist-order sorting is stable across pages.
+- [x] Add `sf_iptv_load_preset_page()`: page 1 always downloads a fresh playlist; later pages re-parse the same in-memory snapshot (no extra request, no drift between pages). `sf_iptv_parse_m3u()` / `sf_iptv_load_preset()` keep their original first-page `-2` / `CAPACITY` contract.
+- [x] IPTV and Provider live-channel lists show 256 channels per page; LEFT/RIGHT change page. The page offset is committed only when a load succeeds, so a failed page load can be retried.
+- [x] Host regression `test_iptv_m3u_paging` covers invalid rows, page boundaries, exactly-full last page, offsets past the end and the legacy API.
+- [ ] Playlists above the 2 MiB body limit still fail with a capacity error; streaming/chunked parsing is not implemented.
+- [ ] Sorting (SQUARE) orders only the visible page.
+- [ ] Verify page switching on physical PS Vita hardware (VitaSDK build not run for this change; only host tests and a syntax check of the touched Vita-only files).
+
