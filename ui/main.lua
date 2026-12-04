@@ -1,5 +1,6 @@
 -- ═══════════════════════════════════════════════════════════════════
 --  STREAMFLIX NUVITA — ui/main.lua
+--  Navigation mirrors the seven native sections exposed by src/ui/home.c.
 --  Lua presentation layer. C engine calls draw(state) every frame.
 --  API: sf.rect(x,y,w,h,col)  sf.text(x,y,sz,col,str)
 --       sf.poster(slot,x,y,w,h)->bool  sf.logo(x,y,w,h)->bool
