@@ -7,6 +7,10 @@ on:
     branches: [main, lua-ui-rebuild]
   workflow_dispatch:
 
+concurrency:
+  group: host-core-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   host-core:
     runs-on: ubuntu-latest
