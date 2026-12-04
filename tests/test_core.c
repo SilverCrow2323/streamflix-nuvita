@@ -724,6 +724,8 @@ static int test_direct_hls_extractor(void)
         == SF_PROVIDER_ERR_UNSUPPORTED);
     CHECK(sf_extractor_resolve_direct_stream("https://cdn.example.test/player?id=1", &stream)
         == SF_PROVIDER_ERR_UNSUPPORTED);
+    CHECK(sf_extractor_resolve_direct_stream("https://cdn.example.test/player?id=live", &stream)
+        == SF_PROVIDER_ERR_UNSUPPORTED);
     CHECK(sf_extractor_resolve_direct_stream("https://user@cdn.example.test/live.m3u8", &stream)
         == SF_PROVIDER_ERR_PARSE);
     CHECK(sf_extractor_resolve_direct_stream("https://cdn.example.test/live.m3u8", NULL)
