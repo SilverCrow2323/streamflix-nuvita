@@ -66,6 +66,7 @@ typedef struct {
     unsigned int texture_width;
     unsigned int texture_height;
     char url[1024];
+    SfStreamProtocol protocol;
     SfHttpStreamHeader headers[SF_HTTP_STREAM_HEADER_MAX];
     size_t header_count;
 } SfFfmpegPlayer;
@@ -330,9 +331,11 @@ static int sf_ff_player_worker(SceSize args, void *argp)
         g_ff_player.headers, g_ff_player.header_count, &http_session);
     if (result < 0) goto cleanup;
 
-    sf_ff_player_set_stage("HLS demux");
+    sf_ff_player_set_stage(g_ff_player.protocol == SF_STREAM_MPEG_TS
+        ? "MPEG-TS demux" : "HLS demux");
     result = avformat_open_input(&format, g_ff_player.url,
-        av_find_input_format("hls"), NULL);
+        av_find_input_format(g_ff_player.protocol == SF_STREAM_MPEG_TS
+            ? "mpegts" : "hls"), NULL);
     if (result < 0) goto cleanup;
     sf_ff_player_set_stage("stream discovery");
     result = avformat_find_stream_info(format, NULL);
@@ -605,13 +608,15 @@ cleanup:
     return result;
 }
 
-int sf_ffmpeg_player_open(const char *url,
-    const SfHttpStreamHeader *headers, size_t header_count)
+static int sf_ffmpeg_player_open_protocol(const char *url,
+    const SfHttpStreamHeader *headers, size_t header_count,
+    SfStreamProtocol protocol)
 {
     int result;
     if (url == NULL || header_count > SF_HTTP_STREAM_HEADER_MAX ||
         (headers == NULL && header_count != 0) ||
-        !sf_http_url_is_allowed(url)) return -1;
+        (protocol != SF_STREAM_HLS && protocol != SF_STREAM_MPEG_TS) ||
+        !sf_http_stream_url_is_allowed(url)) return -1;
 
     sf_ffmpeg_player_stop();
     if (!g_resume_key_pending) g_resume_media_key[0] = '\0';
@@ -630,6 +635,7 @@ int sf_ffmpeg_player_open(const char *url,
     } else {
         g_ff_player.header_count = 0;
     }
+    g_ff_player.protocol = protocol;
     g_ff_player.running = 1;
     g_ff_player.paused = 0;
     g_ff_player.seek_pending = 0;
@@ -665,6 +671,12 @@ int sf_ffmpeg_player_open(const char *url,
     return 0;
 }
 
+int sf_ffmpeg_player_open(const char *url,
+    const SfHttpStreamHeader *headers, size_t header_count)
+{
+    return sf_ffmpeg_player_open_protocol(url, headers, header_count, SF_STREAM_HLS);
+}
+
 int sf_ffmpeg_player_open_stream(const SfStream *stream)
 {
     SfHttpStreamHeader headers[SF_HTTP_STREAM_HEADER_MAX];
@@ -672,7 +684,8 @@ int sf_ffmpeg_player_open_stream(const SfStream *stream)
 
     if (stream == NULL || stream->url[0] == '\0' ||
         memchr(stream->url, '\0', sizeof(stream->url)) == NULL ||
-        stream->protocol != SF_STREAM_HLS ||
+        (stream->protocol != SF_STREAM_HLS &&
+         stream->protocol != SF_STREAM_MPEG_TS) ||
         stream->header_count > SF_HTTP_STREAM_HEADER_MAX) {
         return AVERROR(EINVAL);
     }
@@ -692,7 +705,8 @@ int sf_ffmpeg_player_open_stream(const SfStream *stream)
         }
     }
 
-    return sf_ffmpeg_player_open(stream->url, headers, stream->header_count);
+    return sf_ffmpeg_player_open_protocol(stream->url, headers,
+        stream->header_count, stream->protocol);
 }
 
 int sf_ffmpeg_player_open_media(const SfMediaItem *media, const SfStream *stream)
