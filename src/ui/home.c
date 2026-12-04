@@ -1590,7 +1590,7 @@ static void sf_start_ffmpeg_channel(const SfIptvChannel *channel)
     memset(&stream, 0, sizeof(stream));
     if (sf_extractor_resolve_direct_stream(channel->url, &stream) != SF_PROVIDER_OK) {
         snprintf(g_search_message, sizeof(g_search_message), "%s",
-            sf_i18n_translate("Unsupported stream URL: use a direct HLS (.m3u8) or MPEG-TS (.ts) stream."));
+            sf_i18n_translate("Unsupported stream URL: use HLS, MPEG-TS or an auto-detectable direct stream (DASH/M3U files are not supported)."));
         return;
     }
     if (channel->user_agent[0] != '\0') {
