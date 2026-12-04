@@ -2338,10 +2338,10 @@ static void sf_home_draw_legacy(void)
 
     if (g_search_active) {
         sf_text(34, 524, SF_COLOR_TEXT, 0.62f,
-            sf_i18n_translate("START CLOSE  TRIANGLE SEARCH  R MOVIES/TV  O DELETE LAST  SQUARE CLEAR"));
+            sf_i18n_translate("△ CERCA   ○ INDIETRO   □ PULISCI"));
     } else {
         sf_text(34, 500, SF_COLOR_MUTED, 0.60f,
-            sf_i18n_translate("L/R SWITCH SECTIONS  START SEARCH  SELECT LANGUAGE"));
+            sf_i18n_translate("◀/▶ SEZIONI   ◎ LINGUA"));
         if ((g_selected_tab == 1 || g_selected_tab == 2 ||
              g_selected_tab == SF_FAVORITES_TAB) && g_detail_mode && g_tv_nav_mode == 1) {
             sf_text(34, 524, SF_COLOR_MUTED, 0.55f, sf_i18n_get(SF_TXT_SEASON_HINT));
