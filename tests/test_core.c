@@ -238,6 +238,22 @@ static int test_iptv_m3u_parser(void)
     written = 99;
     CHECK(sf_iptv_parse_m3u(NULL, 0, channels, 2, &written) == -1);
     CHECK(written == 0);
+
+    {
+        static const char multi_epg[] =
+            "#EXTM3U url-tvg=\"https://epg.example/global.xml\"\\n"
+            "#EXTINF:-1 tvg-id=\"one\" tvg-url=\"https://epg.example/one.xml\",One\\n"
+            "https://stream.example/one.m3u8\\n"
+            "#EXTINF:-1 tvg-id=\"two\",Two\\n"
+            "https://stream.example/two.m3u8\\n";
+        SfIptvChannel multi[2];
+        written = 0;
+        CHECK(sf_iptv_parse_m3u(multi_epg, sizeof(multi_epg) - 1,
+            multi, 2, &written) == 0);
+        CHECK(written == 2);
+        CHECK(strcmp(multi[0].epg_url, "https://epg.example/one.xml") == 0);
+        CHECK(strcmp(multi[1].epg_url, "https://epg.example/global.xml") == 0);
+    }
     return 0;
 }
 
