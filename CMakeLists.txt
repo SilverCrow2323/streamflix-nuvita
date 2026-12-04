@@ -20,6 +20,8 @@ if(SF_BUILD_TESTS)
         src/catalog/catalog.c
         src/providers/provider_registry.c
         src/providers/streamingcommunity_adapter.c
+    src/providers/extractor_adapters.c
+        src/providers/extractor_adapters.c
         src/providers/iptv_presets.c
         src/providers/iptv_parser.c
     src/providers/xmltv.c
@@ -50,6 +52,11 @@ if(SF_BUILD_TESTS)
     target_link_libraries(streamflix_provider_adapter_tests PRIVATE streamflix_core)
     target_compile_options(streamflix_provider_adapter_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME streamflix_provider_adapter_tests COMMAND streamflix_provider_adapter_tests)
+
+    add_executable(streamflix_extractor_adapter_tests tests/test_extractor_adapter.c)
+    target_link_libraries(streamflix_extractor_adapter_tests PRIVATE streamflix_core)
+    target_compile_options(streamflix_extractor_adapter_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME streamflix_extractor_adapter_tests COMMAND streamflix_extractor_adapter_tests)
 
     add_executable(streamflix_i18n_tests tests/test_i18n.c src/i18n.c)
     target_include_directories(streamflix_i18n_tests PRIVATE include)
