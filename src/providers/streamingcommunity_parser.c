@@ -26,7 +26,7 @@ SfProviderResult sf_sc_build_archive_url(const char *domain, const char *languag
     if (page == 0) page = 1;
     if (page > 500) page = 500;
     offset = (page - 1) * 60;
-    n = snprintf(url, url_capacity, "https://%s/%s/api/archive?offset=%u&type=%s",
+    n = snprintf(url, url_capacity, "https://%s/api/archive?lang=%s&offset=%u&type=%s",
         domain, language, offset, type);
     if (n < 0 || (size_t)n >= url_capacity) return SF_PROVIDER_ERR_CAPACITY;
     return SF_PROVIDER_OK;
