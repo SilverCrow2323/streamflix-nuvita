@@ -25,9 +25,9 @@ static int test_streamingcommunity_archive_url(void)
 {
     char url[256];
     CHECK(sf_sc_build_archive_url("streamingunity.fun", "it", 1, "movie", url, sizeof(url)) == SF_PROVIDER_OK);
-    CHECK(strcmp(url, "https://streamingunity.fun/it/api/archive?offset=0&type=movie") == 0);
+    CHECK(strcmp(url, "https://streamingunity.fun/api/archive?lang=it&offset=0&type=movie") == 0);
     CHECK(sf_sc_build_archive_url("streamingunity.fun", "en", 2, "tv", url, sizeof(url)) == SF_PROVIDER_OK);
-    CHECK(strcmp(url, "https://streamingunity.fun/en/api/archive?offset=60&type=tv") == 0);
+    CHECK(strcmp(url, "https://streamingunity.fun/api/archive?lang=en&offset=60&type=tv") == 0);
     CHECK(sf_sc_build_archive_url("bad/domain", "it", 1, "movie", url, sizeof(url)) == SF_PROVIDER_ERR_PARSE);
     CHECK(sf_sc_build_archive_url("streamingunity.fun", "it", 1, "other", url, sizeof(url)) == SF_PROVIDER_ERR_PARSE);
     CHECK(sf_sc_build_archive_url("streamingunity.fun", "it", 1, "movie", url, 8) == SF_PROVIDER_ERR_CAPACITY);
