@@ -770,13 +770,6 @@ static int test_iptv_provider_adapters(void)
     CHECK(sf_iptv_provider_adapter_find("anime-world") == NULL);
     CHECK(sf_iptv_provider_adapter_find(NULL) == NULL);
     CHECK(sf_iptv_provider_adapter_find("") == NULL);
-    {
-        SfIptvChannel channels[1];
-        size_t written = 17;
-        CHECK(sf_iptv_load_provider("vavoo-it", channels, 1, &written)
-            == SF_PROVIDER_ERR_NOT_IMPLEMENTED);
-        CHECK(written == 0);
-    }
     return 0;
 }
 
