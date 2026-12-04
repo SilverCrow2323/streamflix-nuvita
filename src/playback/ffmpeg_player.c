@@ -332,10 +332,13 @@ static int sf_ff_player_worker(SceSize args, void *argp)
     if (result < 0) goto cleanup;
 
     sf_ff_player_set_stage(g_ff_player.protocol == SF_STREAM_MPEG_TS
-        ? "MPEG-TS demux" : "HLS demux");
+        ? "MPEG-TS demux" : (g_ff_player.protocol == SF_STREAM_HLS
+            ? "HLS demux" : "stream probe"));
     result = avformat_open_input(&format, g_ff_player.url,
-        av_find_input_format(g_ff_player.protocol == SF_STREAM_MPEG_TS
-            ? "mpegts" : "hls"), NULL);
+        g_ff_player.protocol == SF_STREAM_MPEG_TS
+            ? av_find_input_format("mpegts")
+            : (g_ff_player.protocol == SF_STREAM_HLS
+                ? av_find_input_format("hls") : NULL), NULL);
     if (result < 0) goto cleanup;
     sf_ff_player_set_stage("stream discovery");
     result = avformat_find_stream_info(format, NULL);
@@ -615,7 +618,8 @@ static int sf_ffmpeg_player_open_protocol(const char *url,
     int result;
     if (url == NULL || header_count > SF_HTTP_STREAM_HEADER_MAX ||
         (headers == NULL && header_count != 0) ||
-        (protocol != SF_STREAM_HLS && protocol != SF_STREAM_MPEG_TS) ||
+        (protocol != SF_STREAM_HLS && protocol != SF_STREAM_MPEG_TS &&
+         protocol != SF_STREAM_AUTO) ||
         !sf_http_stream_url_is_allowed(url)) return -1;
 
     sf_ffmpeg_player_stop();
@@ -686,7 +690,8 @@ int sf_ffmpeg_player_open_stream(const SfStream *stream)
     if (stream == NULL || stream->url[0] == '\0' ||
         memchr(stream->url, '\0', sizeof(stream->url)) == NULL ||
         (stream->protocol != SF_STREAM_HLS &&
-         stream->protocol != SF_STREAM_MPEG_TS) ||
+         stream->protocol != SF_STREAM_MPEG_TS &&
+         stream->protocol != SF_STREAM_AUTO) ||
         stream->header_count > SF_HTTP_STREAM_HEADER_MAX) {
         return AVERROR(EINVAL);
     }
