@@ -3,6 +3,7 @@
 #include "streamflix/http.h"
 #include "streamflix/iptv.h"
 #include "streamflix/iptv_presets.h"
+#include "streamflix/provider_registry.h"
 
 static char g_iptv_remote_body[SF_IPTV_REMOTE_BODY_MAX];
 static char g_iptv_epg_body[SF_IPTV_REMOTE_BODY_MAX];
